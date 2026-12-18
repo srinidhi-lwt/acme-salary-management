@@ -1,6 +1,7 @@
 class Employee < ApplicationRecord
   CODE_FORMAT = "ACM-%05d".freeze
   EMPLOYMENT_TYPES = %w[full_time contractor].freeze
+  EMAIL_TAKEN = "is already used by another employee".freeze
 
   belongs_to :country
   has_many :salary_histories, -> { chronological }, dependent: :restrict_with_exception, inverse_of: :employee
@@ -16,7 +17,7 @@ class Employee < ApplicationRecord
   normalizes :full_name, with: ->(name) { name.squish }
 
   validates :full_name, presence: true, length: { maximum: 120 }
-  validates :email, presence: true, uniqueness: true,
+  validates :email, presence: true, uniqueness: { message: EMAIL_TAKEN },
                     format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :employment_type, inclusion: { in: EMPLOYMENT_TYPES }
   validates :joined_on, presence: true

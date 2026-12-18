@@ -2,7 +2,7 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
   namespace :api do
-    resources :employees, only: %i[index show] do
+    resources :employees, only: %i[index show update] do
       resource :exit, only: %i[create] do
         resource :cancellation, only: %i[create], controller: "exit_cancellations"
       end

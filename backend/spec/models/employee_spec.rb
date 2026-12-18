@@ -18,7 +18,7 @@ RSpec.describe Employee do
       duplicate = build(:employee, email: "  Ananya.Rao@ACME.example ")
 
       expect(duplicate).not_to be_valid
-      expect(duplicate.errors[:email]).to include("has already been taken")
+      expect(duplicate.errors[:email]).to include("is already used by another employee")
     end
 
     it "rejects an email without a domain" do
