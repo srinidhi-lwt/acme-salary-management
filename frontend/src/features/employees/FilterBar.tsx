@@ -34,6 +34,7 @@ export function FilterBar({ query, update, options }: Props) {
             onChange={(status) => update({ status: status as Status })}
             data={[
               { value: 'active', label: 'Active' },
+              { value: 'on_notice', label: 'On notice' },
               { value: 'left', label: 'Left' },
               { value: 'all', label: 'All' },
             ]}

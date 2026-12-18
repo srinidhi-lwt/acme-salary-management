@@ -72,6 +72,18 @@ describe('EmployeesPage', () => {
     expect(screen.getByRole('button', { name: 'Remove People who left' })).toBeInTheDocument()
   })
 
+  it('lists the people on notice', async () => {
+    const fetchMock = fakeApi()
+    renderWithProviders(<EmployeesPage />)
+    await screen.findByText('Ananya Rao')
+
+    await userEvent.click(screen.getByRole('radio', { name: 'On notice' }))
+
+    await waitFor(() => expect(employeeRequests(fetchMock).at(-1)).toContain('status=on_notice'))
+    expect(window.location.search).toBe('?status=on_notice')
+    expect(screen.getByRole('button', { name: 'Remove On notice' })).toBeInTheDocument()
+  })
+
   it('says when no one matches, and Clear filters starts over', async () => {
     window.history.replaceState(null, '', '/?q=zzzz&type=contractor')
     fakeApi([])

@@ -4,7 +4,8 @@
 # Department, job title and salary come from each person's current
 # salary history line.
 class EmployeeSearch
-  STATUSES = %w[active left all].freeze
+  # on_notice: still active, with an exit recorded and the last day ahead.
+  STATUSES = %w[active on_notice left all].freeze
   TENURE_YEARS = { "1" => 1, "3" => 3, "5" => 5, "6" => 6, "10" => 10 }.freeze
   SORTS = %w[name joined salary].freeze
   DEFAULT_PER_PAGE = 50
@@ -45,6 +46,7 @@ class EmployeeSearch
   def by_status(scope)
     case status
     when "active" then scope.merge(Employee.active(today))
+    when "on_notice" then scope.merge(Employee.on_notice(today))
     when "left" then scope.merge(Employee.exited(today))
     else scope
     end

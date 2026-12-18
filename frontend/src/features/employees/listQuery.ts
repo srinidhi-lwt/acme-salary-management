@@ -1,7 +1,7 @@
 // The employee list's search, filters, sort and page, kept in the page
 // address so the back button, a refresh and a shared link all keep them.
 
-export const STATUSES = ['active', 'left', 'all'] as const
+export const STATUSES = ['active', 'on_notice', 'left', 'all'] as const
 export const EMPLOYMENT_TYPES = ['all', 'full_time', 'contractor'] as const
 export const TENURES = ['any', 'under_1', '1', '3', '5', '6', '10'] as const
 export const SORTS = ['name', 'joined', 'salary'] as const

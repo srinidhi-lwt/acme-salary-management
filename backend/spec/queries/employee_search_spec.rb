@@ -30,6 +30,10 @@ RSpec.describe EmployeeSearch do
       expect(names).to eq([ "Ananya Rao", "Asha Nair" ])
     end
 
+    it "can show only the people on notice" do
+      expect(names(status: "on_notice")).to eq([ "Asha Nair" ])
+    end
+
     it "can show people who left, or everyone" do
       expect(names(status: "left")).to eq([ "Arjun Sharma" ])
       expect(names(status: "all")).to eq([ "Ananya Rao", "Arjun Sharma", "Asha Nair" ])

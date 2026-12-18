@@ -26,6 +26,7 @@ class Employee < ApplicationRecord
   # still active (and "on notice"); after it, they have left.
   scope :active, ->(today = Date.current) { where(exited_on: nil).or(where(exited_on: (today + 1)..)) }
   scope :exited, ->(today = Date.current) { where(exited_on: ..today) }
+  scope :on_notice, ->(today = Date.current) { where(exited_on: (today + 1)..) }
 
   # The employee code (ACM-00042) is derived from the id. SQLite's AUTOINCREMENT
   # never reuses ids, so a code is never given to two people.

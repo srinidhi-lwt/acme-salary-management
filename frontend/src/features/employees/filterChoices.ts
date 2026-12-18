@@ -49,7 +49,8 @@ export function activeFilters(query: ListQuery, options: FilterOptions | undefin
   const q = query.q.trim()
   if (q) filters.push({ key: 'q', label: `Search: ${q}`, remove: { q: '' } })
   if (query.status !== 'active') {
-    filters.push({ key: 'status', label: query.status === 'left' ? 'People who left' : 'Active and left', remove: { status: 'active' } })
+    const labels = { left: 'People who left', on_notice: 'On notice', all: 'Active and left' } as const
+    filters.push({ key: 'status', label: labels[query.status], remove: { status: 'active' } })
   }
   for (const code of query.countries) {
     filters.push({ key: `country-${code}`, label: countryName(code), remove: { countries: query.countries.filter((c) => c !== code) } })
