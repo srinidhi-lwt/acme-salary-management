@@ -1,9 +1,10 @@
 import { Alert, Avatar, Button, Group, Paper, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { ApiError } from '../../api/client'
 import type { Employee } from '../../api/employees'
-import type { EmployeeDetails } from '../../api/employeeDetails'
+import type { EmployeeDetails, ExitDetails } from '../../api/employeeDetails'
 import { fetchEmployeeDetails } from '../../api/employeeDetails'
 import { formatDate, formatYears, yearsAtAcme } from '../../lib/format'
 import { Link } from '../../lib/Link'
@@ -11,6 +12,7 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { PayHistoryTable } from './PayHistoryTable'
 import { paySummary, withChanges } from './payHistory'
 import { PaySummaryCards } from './PaySummaryCards'
+import { RecordExitModal } from './RecordExitModal'
 import { SalaryChart } from './SalaryChart'
 
 // The list's filters travel with the row click, so Back returns to the same list.
@@ -43,7 +45,7 @@ export function EmployeePage({ id }: { id: number }) {
         <Skeleton height={180} radius="md" />
       ) : (
         <>
-          <EmployeeHeader employee={data.employee} />
+          <EmployeeHeader employee={data.employee} exit={data.exit} />
           <PayDetails details={data} />
         </>
       )}
@@ -69,8 +71,9 @@ function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
-function EmployeeHeader({ employee }: { employee: Employee }) {
+function EmployeeHeader({ employee, exit }: { employee: Employee; exit: ExitDetails | null }) {
   const years = formatYears(yearsAtAcme(employee.joined_on, employee.exited_on))
+  const [recordingExit, setRecordingExit] = useState(false)
 
   return (
     <Paper withBorder radius="md" p="lg">
@@ -90,20 +93,31 @@ function EmployeeHeader({ employee }: { employee: Employee }) {
             <Text size="sm" c="dimmed">
               {employee.email}
             </Text>
+            {exit && (
+              <Text size="sm" c="dimmed" mt={4}>
+                Exit recorded by {exit.recorded_by} on {formatDate(exit.recorded_on)}
+                {exit.note && <> · “{exit.note}”</>}
+              </Text>
+            )}
           </div>
         </Group>
 
-        {/* Changes are recorded with HR in a later step; shown so their place is clear. */}
-        <Group gap="xs" title="Comes with the forms">
-          <Button disabled>Record pay change</Button>
-          <Button variant="default" disabled>
+        {/* Pay changes and edits come with their forms in a later step; shown so their place is clear. */}
+        <Group gap="xs">
+          <Button disabled title="Comes with the forms">
+            Record pay change
+          </Button>
+          <Button variant="default" disabled title="Comes with the forms">
             Edit details
           </Button>
-          <Button variant="default" disabled>
-            Mark as left
-          </Button>
+          {!exit && (
+            <Button variant="default" c="red.8" onClick={() => setRecordingExit(true)}>
+              Record exit
+            </Button>
+          )}
         </Group>
       </Group>
+      <RecordExitModal employee={employee} opened={recordingExit} onClose={() => setRecordingExit(false)} />
 
       <SimpleGrid cols={{ base: 2, sm: 3, md: 5 }} spacing="md" mt="lg" pt="md" style={{ borderTop: '1px solid var(--mantine-color-gray-2)' }}>
         <Fact label="Job title" value={employee.job_title ?? '—'} />

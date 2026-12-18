@@ -20,8 +20,17 @@ export type SalaryLine = {
   edited_by: string | null
 }
 
+// Set once HR has recorded that the person is leaving.
+export type ExitDetails = {
+  last_working_day: string
+  recorded_by: string
+  recorded_on: string
+  note: string | null
+}
+
 export type EmployeeDetails = {
   employee: Employee
+  exit: ExitDetails | null
   // Oldest first, exactly as recorded.
   salary_history: SalaryLine[]
 }
