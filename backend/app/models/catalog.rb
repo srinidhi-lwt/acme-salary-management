@@ -15,14 +15,14 @@ module Catalog
   # Job titles per department, from most junior to most senior.
   # The order is the promotion path.
   JOB_TITLES = {
-    "Engineering" => [ "Software Engineer", "Senior Software Engineer", "Lead Engineer", "Engineering Manager" ],
-    "Product" => [ "Associate Product Manager", "Product Manager", "Senior Product Manager" ],
-    "Design" => [ "Product Designer", "Senior Product Designer", "Design Lead" ],
-    "Sales" => [ "Sales Executive", "Account Manager", "Sales Manager" ],
-    "Marketing" => [ "Marketing Executive", "Marketing Manager" ],
-    "Operations" => [ "Operations Associate", "Operations Manager" ],
-    "People" => [ "HR Associate", "HR Manager" ],
-    "Finance" => [ "Accountant", "Finance Manager" ]
+    "Engineering" => [ "Software Engineer", "Senior Software Engineer", "Lead Engineer", "Engineering Manager", "Engineering Director" ],
+    "Product" => [ "Associate Product Manager", "Product Manager", "Senior Product Manager", "Group Product Manager" ],
+    "Design" => [ "Product Designer", "Senior Product Designer", "Design Lead", "Principal Designer" ],
+    "Sales" => [ "Sales Executive", "Account Manager", "Sales Manager", "Sales Head" ],
+    "Marketing" => [ "Marketing Executive", "Marketing Manager", "Marketing Head" ],
+    "Operations" => [ "Operations Associate", "Operations Manager", "Operations Head" ],
+    "People" => [ "HR Associate", "HR Manager", "HR Head" ],
+    "Finance" => [ "Accountant", "Finance Manager", "Finance Head" ]
   }.freeze
 
   DEPARTMENTS = JOB_TITLES.keys.freeze
