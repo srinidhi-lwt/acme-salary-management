@@ -116,7 +116,7 @@ function EmployeeHeader({ employee }: { employee: Employee }) {
         <Fact label="Job title" value={employee.job_title ?? '—'} />
         <Fact label="Department" value={employee.department ?? '—'} />
         <Fact label="Country" value={employee.currency ? `${employee.country_name} (${employee.currency})` : employee.country_name} />
-        <Fact label="Type" value={employee.employment_type === 'contractor' ? 'Contractor' : 'Full-time'} />
+        <Fact label="Employment type" value={employee.employment_type === 'contractor' ? 'Contractor' : 'Full-time'} />
         <Fact label="Joined" value={`${formatDate(employee.joined_on)} · ${years}`} />
       </SimpleGrid>
     </Paper>

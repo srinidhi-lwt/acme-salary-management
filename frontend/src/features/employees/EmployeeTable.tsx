@@ -30,7 +30,7 @@ export function EmployeeTable({ employees, query, onSort }: Props) {
             <Table.Th>Job title</Table.Th>
             <Table.Th>Department</Table.Th>
             <Table.Th>Country</Table.Th>
-            <Table.Th>Type</Table.Th>
+            <Table.Th>Employment type</Table.Th>
             <SortableTh label="Joined" column="joined" query={query} onClick={sortBy} />
             {canSortBySalary(query) ? (
               <SortableTh label="Yearly salary" column="salary" query={query} onClick={sortBy} align="right" />
