@@ -49,7 +49,39 @@ CREATE UNIQUE INDEX "index_employees_on_email" ON "employees" ("email") /*applic
 CREATE INDEX "index_employees_on_exited_on" ON "employees" ("exited_on") /*application='Backend'*/;
 CREATE INDEX "index_employees_on_country_id" ON "employees" ("country_id") /*application='Backend'*/;
 CREATE INDEX "index_employees_on_exit_recorded_by_id" ON "employees" ("exit_recorded_by_id") /*application='Backend'*/;
+CREATE TABLE "exit_events" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "employee_id" integer NOT NULL, "kind" varchar NOT NULL, "last_working_day" date, "let_go" boolean DEFAULT FALSE NOT NULL, "note" text, "cancels_id" integer, "recorded_by_id" integer NOT NULL, "recorded_on" date NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_da091f20a8"
+FOREIGN KEY ("employee_id")
+  REFERENCES "employees" ("id")
+, CONSTRAINT "fk_rails_119d4368ac"
+FOREIGN KEY ("cancels_id")
+  REFERENCES "exit_events" ("id")
+, CONSTRAINT "fk_rails_65219b59b8"
+FOREIGN KEY ("recorded_by_id")
+  REFERENCES "users" ("id")
+, CONSTRAINT exit_event_kind_allowed CHECK (kind IN ('recorded', 'cancelled')), CONSTRAINT exit_event_fields_match_kind CHECK ((kind = 'recorded' AND last_working_day IS NOT NULL AND cancels_id IS NULL) OR (kind = 'cancelled' AND last_working_day IS NULL AND cancels_id IS NOT NULL)));
+CREATE INDEX "index_exit_events_on_employee_id" ON "exit_events" ("employee_id") /*application='Backend'*/;
+CREATE UNIQUE INDEX "index_exit_events_on_cancels_id" ON "exit_events" ("cancels_id") /*application='Backend'*/;
+CREATE INDEX "index_exit_events_on_recorded_by_id" ON "exit_events" ("recorded_by_id") /*application='Backend'*/;
+CREATE TRIGGER exit_events_never_updated BEFORE UPDATE ON exit_events
+BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be changed'); END;
+CREATE TRIGGER exit_events_never_deleted BEFORE DELETE ON exit_events
+BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be deleted'); END;
+CREATE TRIGGER exit_events_cancel_a_recorded_exit BEFORE INSERT ON exit_events
+WHEN NEW.kind = 'cancelled' AND NOT EXISTS (
+  SELECT 1 FROM exit_events r
+  WHERE r.id = NEW.cancels_id AND r.kind = 'recorded' AND r.employee_id = NEW.employee_id
+)
+BEGIN SELECT RAISE(ABORT, 'a cancellation must point to a recorded exit of the same person'); END;
+CREATE VIEW current_exits AS
+SELECT e.id AS exit_event_id, e.employee_id, e.last_working_day, e.let_go, e.note,
+       e.recorded_by_id, e.recorded_on
+FROM exit_events e
+WHERE e.kind = 'recorded'
+  AND NOT EXISTS (SELECT 1 FROM exit_events c WHERE c.cancels_id = e.id)
+ /*application='Backend'*/
+/* current_exits(exit_event_id,employee_id,last_working_day,let_go,note,recorded_by_id,recorded_on) */;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218130000'),
 ('20261218120000'),
 ('20261218111000'),
 ('20261218110000'),
