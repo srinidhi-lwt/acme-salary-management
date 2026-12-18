@@ -1,5 +1,6 @@
 class Employee < ApplicationRecord
   CODE_FORMAT = "ACM-%05d".freeze
+  EMPLOYMENT_TYPES = %w[full_time contractor].freeze
 
   belongs_to :country
   has_many :salary_histories, -> { chronological }, dependent: :restrict_with_exception, inverse_of: :employee
@@ -12,7 +13,7 @@ class Employee < ApplicationRecord
   validates :full_name, presence: true, length: { maximum: 120 }
   validates :email, presence: true, uniqueness: true,
                     format: { with: URI::MailTo::EMAIL_REGEXP }
-  validates :employment_type, inclusion: { in: Catalog::EMPLOYMENT_TYPES }
+  validates :employment_type, inclusion: { in: EMPLOYMENT_TYPES }
   validates :joined_on, presence: true
   validate :exit_not_before_joining
 

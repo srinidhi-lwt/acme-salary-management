@@ -10,6 +10,12 @@ RSpec.describe ReferenceData do
     expect(JobTitle.find_by!(title: "Software Engineer").department.name).to eq("Engineering")
   end
 
+  it "never uses the same job title in two departments, so a title always means one job" do
+    titles = described_class::JOB_TITLES.values.flatten
+
+    expect(titles).to eq(titles.uniq)
+  end
+
   it "can run twice without creating duplicates" do
     described_class.load!
 

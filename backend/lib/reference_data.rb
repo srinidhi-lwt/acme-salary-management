@@ -1,15 +1,38 @@
-# Loads the lists HR picks from (countries, departments, job titles).
-# Safe to run again and again: existing rows are updated, not duplicated.
+# The lists HR picks from: countries, departments and job titles.
+# load! is safe to run again and again: rows are updated, not duplicated.
 module ReferenceData
+  COUNTRIES = [
+    # code, name, currency
+    [ "IN", "India", "INR" ],
+    [ "US", "United States", "USD" ],
+    [ "GB", "United Kingdom", "GBP" ],
+    [ "DE", "Germany", "EUR" ],
+    [ "CA", "Canada", "CAD" ],
+    [ "SG", "Singapore", "SGD" ]
+  ].freeze
+
+  # Job titles per department, from most junior to most senior.
+  # The order is the promotion path; position 1 is level 1.
+  JOB_TITLES = {
+    "Engineering" => [ "Software Engineer", "Senior Software Engineer", "Lead Engineer", "Engineering Manager", "Engineering Director" ],
+    "Product" => [ "Associate Product Manager", "Product Manager", "Senior Product Manager", "Group Product Manager" ],
+    "Design" => [ "Product Designer", "Senior Product Designer", "Design Lead", "Principal Designer" ],
+    "Sales" => [ "Sales Executive", "Account Manager", "Sales Manager", "Sales Head" ],
+    "Marketing" => [ "Marketing Executive", "Marketing Manager", "Marketing Head" ],
+    "Operations" => [ "Operations Associate", "Operations Manager", "Operations Head" ],
+    "People" => [ "HR Associate", "HR Manager", "HR Head" ],
+    "Finance" => [ "Accountant", "Finance Manager", "Finance Head" ]
+  }.freeze
+
   module_function
 
   def load!
     ActiveRecord::Base.transaction do
-      Catalog::COUNTRIES.each_value do |c|
-        Country.find_or_initialize_by(code: c.code).update!(name: c.name, currency: c.currency)
+      COUNTRIES.each do |code, name, currency|
+        Country.find_or_initialize_by(code:).update!(name:, currency:)
       end
 
-      Catalog::JOB_TITLES.each do |department_name, titles|
+      JOB_TITLES.each do |department_name, titles|
         department = Department.find_or_create_by!(name: department_name)
         titles.each.with_index(1) do |title, level|
           JobTitle.find_or_initialize_by(title:).update!(department:, level:)
