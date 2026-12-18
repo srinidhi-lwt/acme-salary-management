@@ -3,3 +3,14 @@
 
 # Internal working pages for planning; not part of the submission
 artifacts/
+
+# Rails (backend)
+/backend/.bundle
+/backend/log/*
+/backend/tmp/*
+/backend/storage/*
+/backend/config/master.key
+/backend/.env*
+!/backend/log/.keep
+!/backend/tmp/.keep
+!/backend/storage/.keep
