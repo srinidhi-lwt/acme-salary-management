@@ -5,15 +5,17 @@ export type Employee = {
   code: string
   full_name: string
   email: string
-  department: string
-  job_title: string
   country_code: string
   country_name: string
-  currency: string
   employment_type: 'full_time' | 'contractor'
   joined_on: string
   exited_on: string | null
   status: 'active' | 'exited'
+  // From the salary history line marked current.
+  job_title: string | null
+  department: string | null
+  annual_salary: number | null
+  currency: string | null
 }
 
 export type Page<T> = {

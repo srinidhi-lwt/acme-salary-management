@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { fetchEmployees } from '../../api/employees'
-import { formatDate } from '../../lib/format'
+import { formatDate, formatMoney } from '../../lib/format'
 
 const PER_PAGE = 25
 
@@ -26,7 +26,7 @@ export function EmployeesPage() {
 
       {isError && <Alert color="red" title="Couldn't load employees">Please try again in a moment.</Alert>}
 
-      <Table.ScrollContainer minWidth={760}>
+      <Table.ScrollContainer minWidth={900}>
         <Table striped highlightOnHover verticalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
@@ -37,13 +37,14 @@ export function EmployeesPage() {
               <Table.Th>Country</Table.Th>
               <Table.Th>Type</Table.Th>
               <Table.Th>Joined</Table.Th>
+              <Table.Th ta="right">Yearly salary</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
             {isPending
               ? Array.from({ length: 8 }, (_, i) => (
                   <Table.Tr key={i}>
-                    <Table.Td colSpan={7}><Skeleton height={18} /></Table.Td>
+                    <Table.Td colSpan={8}><Skeleton height={18} /></Table.Td>
                   </Table.Tr>
                 ))
               : data?.employees.map((employee) => (
@@ -62,6 +63,11 @@ export function EmployeesPage() {
                       </Badge>
                     </Table.Td>
                     <Table.Td>{formatDate(employee.joined_on)}</Table.Td>
+                    <Table.Td ta="right" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                      {employee.annual_salary !== null && employee.currency
+                        ? formatMoney(employee.annual_salary, employee.currency)
+                        : '—'}
+                    </Table.Td>
                   </Table.Tr>
                 ))}
           </Table.Tbody>
