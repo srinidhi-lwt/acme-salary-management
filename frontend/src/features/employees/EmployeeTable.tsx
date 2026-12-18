@@ -27,7 +27,7 @@ export function EmployeeTable({ employees, query, onSort }: Props) {
         <Table.Thead>
           <Table.Tr>
             <Table.Th style={{ whiteSpace: 'nowrap' }}>Employee code</Table.Th>
-            <SortableTh label="Name" column="name" query={query} onClick={sortBy} />
+            <SortableTh label="Full name" column="name" query={query} onClick={sortBy} />
             <Table.Th>Job title</Table.Th>
             <Table.Th>Department</Table.Th>
             <Table.Th>Country</Table.Th>
