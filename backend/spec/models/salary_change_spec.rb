@@ -1,0 +1,120 @@
+require "rails_helper"
+
+RSpec.describe SalaryChange do
+  let(:engineering) { create(:department, name: "Engineering") }
+  let(:engineer) { create(:job_title, title: "Software Engineer", department: engineering, level: 1) }
+  let(:senior) { create(:job_title, title: "Senior Software Engineer", department: engineering, level: 2) }
+  let(:employee) { create(:employee, joined_on: Date.new(2022, 4, 1)) }
+
+  def record(**attributes)
+    change = described_class.new(employee:, **attributes)
+    change.save
+    change
+  end
+
+  def hire(salary: 1_000_000)
+    record(reason: "joining", job_title: engineer, annual_salary: salary, added_on: employee.joined_on)
+  end
+
+  describe "joining" do
+    it "adds the first line, marked current, with the country and currency of the employee" do
+      change = hire
+
+      expect(change.errors).to be_empty
+      expect(change.line).to have_attributes(is_current: true, edited_on: nil, annual_salary: 1_000_000,
+                                             currency: "INR", country: employee.country, job_title: engineer)
+    end
+
+    it "must be on the joining date" do
+      change = record(reason: "joining", job_title: engineer, annual_salary: 1_000_000, added_on: Date.new(2022, 5, 1))
+
+      expect(change.errors[:added_on]).to include("must be the joining date")
+    end
+
+    it "can only happen once" do
+      hire
+
+      expect(hire.errors[:reason]).to include("joining can only be the first salary")
+    end
+  end
+
+  describe "a change after joining" do
+    before { hire }
+
+    it "closes the current line and adds the new one as current" do
+      change = record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
+      old, new = employee.salary_histories.reload.to_a
+
+      expect(change.errors).to be_empty
+      expect(old).to have_attributes(is_current: false, edited_on: Date.new(2023, 4, 1), annual_salary: 1_000_000)
+      expect(new).to have_attributes(is_current: true, edited_on: nil, annual_salary: 1_100_000, job_title: engineer)
+    end
+
+    it "keeps the job title unless it is a promotion or a correction" do
+      change = record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1), job_title: senior)
+
+      expect(change.errors[:job_title]).to include("can only change with a promotion or a correction")
+    end
+
+    it "requires a raise to increase the salary" do
+      change = record(reason: "annual_raise", annual_salary: 900_000, added_on: Date.new(2023, 4, 1))
+
+      expect(change.errors[:annual_salary]).to include("must be more than the current salary")
+    end
+
+    it "can't be dated before the current salary" do
+      change = record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2022, 1, 1))
+
+      expect(change.errors[:added_on]).to include("can't be before the current salary's date")
+    end
+
+    it "saves nothing when a rule fails" do
+      expect {
+        record(reason: "annual_raise", annual_salary: 900_000, added_on: Date.new(2023, 4, 1))
+      }.not_to change { employee.salary_histories.current.pick(:annual_salary) }.from(1_000_000)
+    end
+
+    it "is refused once the person has left" do
+      employee.update!(exited_on: Date.new(2023, 6, 30))
+
+      change = record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
+
+      expect(change.errors[:base].first).to match(/has left/)
+    end
+  end
+
+  describe "promotion" do
+    before { hire }
+
+    it "needs a more senior job title and a higher salary" do
+      change = record(reason: "promotion", job_title: senior, annual_salary: 1_400_000, added_on: Date.new(2023, 4, 1))
+
+      expect(change.errors).to be_empty
+      expect(employee.salary_histories.current.first.job_title).to eq(senior)
+    end
+
+    it "is refused without a new, more senior title: that is just a raise" do
+      change = record(reason: "promotion", job_title: engineer, annual_salary: 1_400_000, added_on: Date.new(2023, 4, 1))
+
+      expect(change.errors[:job_title]).to include("must be more senior for a promotion")
+    end
+  end
+
+  describe "adjustment and correction" do
+    before { hire }
+
+    it "needs a note" do
+      change = record(reason: "adjustment", annual_salary: 1_200_000, added_on: Date.new(2023, 1, 1))
+
+      expect(change.errors[:note]).to include("is needed for an adjustment or a correction")
+    end
+
+    it "lets a correction fix a salary that was typed wrong, keeping the wrong line visible" do
+      record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
+      record(reason: "correction", annual_salary: 1_150_000, added_on: Date.new(2023, 4, 3), note: "Typed 11,00,000 instead of 11,50,000")
+
+      expect(employee.salary_histories.reload.map(&:annual_salary)).to eq([ 1_000_000, 1_100_000, 1_150_000 ])
+      expect(employee.salary_histories.current.first.reason).to eq("correction")
+    end
+  end
+end

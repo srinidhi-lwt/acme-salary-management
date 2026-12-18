@@ -6,5 +6,7 @@ class JobTitle < ApplicationRecord
   validates :level, numericality: { only_integer: true, greater_than: 0 },
                     uniqueness: { scope: :department_id }
 
-  def senior_to?(other) = department_id == other.department_id ? level > other.level : false
+  # A move counts as a step up when the level is higher, even into another
+  # department (agreed rule; sideways moves are not supported yet).
+  def senior_to?(other) = level > other.level
 end
