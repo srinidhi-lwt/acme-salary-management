@@ -10,6 +10,7 @@ import { Link } from '../../lib/Link'
 import { PayHistoryTable } from './PayHistoryTable'
 import { paySummary, withChanges } from './payHistory'
 import { PaySummaryCards } from './PaySummaryCards'
+import { SalaryChart } from './SalaryChart'
 
 // The list's filters travel with the row click, so Back returns to the same list.
 function backToList(): string {
@@ -134,6 +135,7 @@ function PayDetails({ details }: { details: EmployeeDetails }) {
   return (
     <>
       <PaySummaryCards summary={summary} />
+      <SalaryChart lines={withChanges(details.salary_history)} until={details.employee.exited_on} />
       <PayHistoryTable lines={withChanges(details.salary_history)} />
     </>
   )

@@ -44,3 +44,16 @@ export function formatYears(years: number): string {
   if (years < 1) return 'under 1 year'
   return years === 1 ? '1 year' : `${years} years`
 }
+
+// Short amounts for chart axes, e.g. ₹20L, $120K, €85K.
+const SHORT_LOCALE: Record<string, string> = { ...LOCALE_FOR_CURRENCY, EUR: 'en-IE' }
+
+export function formatMoneyShort(amount: number, currency: string): string {
+  return new Intl.NumberFormat(SHORT_LOCALE[currency] ?? 'en-US', {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(amount)
+}

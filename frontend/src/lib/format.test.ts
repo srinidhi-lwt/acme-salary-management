@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDate, formatMoney, formatYears, parseDate, yearsAtAcme } from './format'
+import { formatDate, formatMoney, formatMoneyShort, formatYears, parseDate, yearsAtAcme } from './format'
 
 // Intl uses non-breaking spaces in some locales; compare with plain spaces.
 const plain = (text: string) => text.replace(/\s/g, ' ')
@@ -47,5 +47,13 @@ describe('yearsAtAcme', () => {
     expect(formatYears(0)).toBe('under 1 year')
     expect(formatYears(1)).toBe('1 year')
     expect(formatYears(7)).toBe('7 years')
+  })
+})
+
+describe('formatMoneyShort', () => {
+  it('shortens amounts for chart axes in each currency\'s style', () => {
+    expect(formatMoneyShort(2_000_000, 'INR')).toBe('₹20L')
+    expect(formatMoneyShort(120_000, 'USD')).toBe('$120K')
+    expect(formatMoneyShort(85_000, 'EUR')).toBe('€85K')
   })
 })
