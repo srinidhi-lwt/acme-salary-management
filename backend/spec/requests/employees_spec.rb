@@ -50,13 +50,14 @@ RSpec.describe "Employees API", type: :request do
       expect(response.parsed_body["employees"].map { |e| e["full_name"] }).to eq([ "Ananya Rao" ])
     end
 
-    it "ignores filter values in an unexpected shape instead of failing" do
+    it "ignores values in an unexpected shape instead of failing" do
       create(:employee, :with_salary)
 
-      get "/api/employees", params: { country: { a: "IN" }, department: { x: "1" } }
+      get "/api/employees", params: { country: { a: "IN" }, department: { x: "1" }, q: { x: "1" },
+                                      page: [ "2" ], per_page: { x: "5" } }
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body["meta"]["total"]).to eq(1)
+      expect(response.parsed_body["meta"]).to include("total" => 1, "page" => 1, "per_page" => 50)
     end
 
     it "returns an empty page past the end" do

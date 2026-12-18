@@ -52,7 +52,7 @@ class EmployeeSearch
 
   # Years at ACME are counted to today, or to the exit date for people who left.
   def by_tenure(scope)
-    tenure = params[:tenure].to_s
+    tenure = text(:tenure)
 
     if tenure == "under_1"
       scope.where("employees.joined_on > #{years_before_end(1)}")
@@ -70,7 +70,7 @@ class EmployeeSearch
   # Digits or an ACM- code find that one person; anything else matches
   # any part of the name or email, ignoring capitals.
   def by_search(scope)
-    query = params[:q].to_s.strip
+    query = text(:q).strip
     return scope if query.empty?
 
     id = query.match?(/\A\d+\z/) ? query.to_i : Employee.id_from_code(query)
@@ -104,10 +104,14 @@ class EmployeeSearch
   def list(key)
     value = params[key]
     values = value.is_a?(Array) ? value : [ value ]
-    values.select { |v| v.is_a?(String) || v.is_a?(Integer) }
-          .flat_map { |v| v.to_s.split(",") }.map(&:strip).reject(&:empty?)
+    values.grep(String).flat_map { |v| v.split(",") }.map(&:strip).reject(&:empty?)
   end
 
-  def page = [ params.fetch(:page, 1).to_i, 1 ].max
-  def per_page = params.fetch(:per_page, DEFAULT_PER_PAGE).to_i.clamp(1, MAX_PER_PAGE)
+  # Values that arrive in the wrong shape, such as page[]=2, fall back
+  # to the defaults instead of failing.
+  def text(key) = params[key].is_a?(String) ? params[key] : ""
+  def number(key, default) = Integer(text(key), 10, exception: false) || default
+
+  def page = [ number(:page, 1), 1 ].max
+  def per_page = number(:per_page, DEFAULT_PER_PAGE).clamp(1, MAX_PER_PAGE)
 end
