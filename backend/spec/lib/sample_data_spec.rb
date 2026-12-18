@@ -31,6 +31,14 @@ RSpec.describe SampleData do
       end
     end
 
+    it "spreads the lines across the HR team; whoever records a line is who replaced the one before" do
+      expect(built.last.map { |l| l[:recorded_by_id] }.uniq).to match_array(User.pluck(:id))
+      lines_by_employee.each_value do |lines|
+        expect(lines.last[:edited_by_id]).to be_nil
+        lines.each_cons(2) { |older, newer| expect(older[:edited_by_id]).to eq(newer[:recorded_by_id]) }
+      end
+    end
+
     it "marks exactly one line current per person, and closes each older line on the next line's date" do
       lines_by_employee.each_value do |lines|
         expect(lines.count { |l| l[:is_current] }).to eq(1)
