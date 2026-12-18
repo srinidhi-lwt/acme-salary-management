@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Modal, Paper, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -114,19 +114,6 @@ function DetailsForm({ employee, onDone }: { employee: Employee; onDone: () => v
         }}
         error={emailError}
       />
-
-      <Paper radius="md" p="md" bg="gray.0">
-        <Text size="sm" fw={600}>
-          Not changed here
-        </Text>
-        <Text size="sm" c="dimmed">
-          Country: a new country means new pay, so it stays as it is.
-          <br />
-          Job title, pay and employment type: through Record pay change.
-          <br />
-          Code and joining date: fixed.
-        </Text>
-      </Paper>
 
       {otherProblem && (
         <Alert color="red" title="Couldn't save the changes">

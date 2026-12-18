@@ -40,7 +40,7 @@ describe('Edit details', () => {
     expect(within(form).getByRole('textbox', { name: 'Full name' })).toHaveValue('Ben Harris')
     expect(within(form).getByRole('textbox', { name: 'Email' })).toHaveValue('ben.harris@acme.example')
     expect(within(form).getByRole('button', { name: 'Save changes' })).toBeDisabled()
-    expect(form).toHaveTextContent('Country: a new country means new pay')
+    expect(form).not.toHaveTextContent('Not changed here')
   })
 
   it('sends the tidied name and email, then confirms and closes', async () => {
