@@ -10,7 +10,7 @@ import type { ListQuery, Sort } from './listQuery'
 import { canSortBySalary } from './listQuery'
 import { REASONS } from '../employee/reasons'
 
-const COLUMNS = 8
+const COLUMNS = 7
 
 type Props = {
   employees: Employee[] | undefined
@@ -32,7 +32,6 @@ export function EmployeeTable({ employees, query, onSort }: Props) {
             <Table.Th>Current job title</Table.Th>
             <Table.Th>Department</Table.Th>
             <Table.Th>Country</Table.Th>
-            <Table.Th>Employment type</Table.Th>
             <SortableTh label="Date of joining" column="joined" query={query} onClick={sortBy} />
             {canSortBySalary(query) ? (
               <SortableTh label="Current yearly salary" column="salary" query={query} onClick={sortBy} align="right" />
@@ -117,6 +116,10 @@ function EmployeeRow({ employee }: { employee: Employee }) {
         <Text ff="monospace" size="sm">
           {employee.code}
         </Text>
+        {/* Employment type sits under the code, saving a column. */}
+        <Badge variant="light" color={contractor ? 'orange' : 'grape'} size="sm" mt={4}>
+          {contractor ? 'Contractor' : 'Full-time'}
+        </Badge>
       </Table.Td>
       <Table.Td>
         <Link to={to} state={state} fw={500} c="inherit" underline="hover">
@@ -136,11 +139,6 @@ function EmployeeRow({ employee }: { employee: Employee }) {
       <Table.Td>{employee.job_title}</Table.Td>
       <Table.Td>{employee.department}</Table.Td>
       <Table.Td>{employee.country_name}</Table.Td>
-      <Table.Td>
-        <Badge variant="light" color={contractor ? 'orange' : 'grape'}>
-          {contractor ? 'Contractor' : 'Full-time'}
-        </Badge>
-      </Table.Td>
       <Table.Td>
         <Text size="sm">{formatDate(employee.joined_on)}</Text>
         <Text size="xs" c="dimmed">
