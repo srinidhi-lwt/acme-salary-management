@@ -26,6 +26,18 @@ export const ben: EmployeeDetails = {
   },
   exit: null,
   exit_history: [],
+  pay_change: {
+    reasons: ['annual_raise', 'promotion', 'correction'],
+    months: ['2026-12-01', '2026-11-01', '2026-10-01', '2026-09-01', '2026-08-01', '2026-07-01', '2026-06-01', '2026-05-01', '2026-04-01'],
+    max_change_percent: 30,
+    current_job_title_id: 3,
+    promotion_titles: [],
+    correction_titles: [
+      { id: 1, title: 'Operations Associate' },
+      { id: 2, title: 'Operations Manager' },
+      { id: 3, title: 'Operations Head' },
+    ],
+  },
   salary_history: [
     line(1, '2015-06-18', 'joining', 'Operations Manager', 850_000),
     line(2, '2016-04-01', 'annual_raise', 'Operations Manager', 880_000),

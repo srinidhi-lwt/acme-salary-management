@@ -3,8 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { ApiError } from '../../api/client'
-import type { Employee } from '../../api/employees'
-import type { EmployeeDetails, ExitDetails } from '../../api/employeeDetails'
+import type { EmployeeDetails } from '../../api/employeeDetails'
 import { fetchEmployeeDetails } from '../../api/employeeDetails'
 import { formatDate, formatYears, yearsAtAcme } from '../../lib/format'
 import { Link } from '../../lib/Link'
@@ -16,6 +15,7 @@ import { CancelExitModal } from './CancelExitModal'
 import { EditDetailsModal } from './EditDetailsModal'
 import { ExitHistory } from './ExitHistory'
 import { RecordExitModal } from './RecordExitModal'
+import { RecordPayChangeModal } from './RecordPayChangeModal'
 import { SalaryChart } from './SalaryChart'
 
 // The list's filters travel with the row click, so Back returns to the same list.
@@ -48,7 +48,7 @@ export function EmployeePage({ id }: { id: number }) {
         <Skeleton height={180} radius="md" />
       ) : (
         <>
-          <EmployeeHeader employee={data.employee} exit={data.exit} />
+          <EmployeeHeader details={data} />
           <ExitHistory events={data.exit_history} />
           <PayDetails details={data} />
         </>
@@ -75,7 +75,10 @@ function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
-function EmployeeHeader({ employee, exit }: { employee: Employee; exit: ExitDetails | null }) {
+function EmployeeHeader({ details }: { details: EmployeeDetails }) {
+  const { employee, exit, pay_change: payOptions } = details
+  const latestLine = details.salary_history.at(-1)
+  const [recordingPay, setRecordingPay] = useState(false)
   const years = formatYears(yearsAtAcme(employee.joined_on, employee.exited_on))
   const [recordingExit, setRecordingExit] = useState(false)
   const [cancellingExit, setCancellingExit] = useState(false)
@@ -112,9 +115,8 @@ function EmployeeHeader({ employee, exit }: { employee: Employee; exit: ExitDeta
           </div>
         </Group>
 
-        {/* Record pay change comes with its form in a later step; shown so its place is clear. */}
         <Group gap="xs">
-          <Button disabled title="Comes with the forms">
+          <Button onClick={() => setRecordingPay(true)} disabled={!payOptions} title={payOptions ? undefined : 'No pay recorded yet'}>
             Record pay change
           </Button>
           <Button
@@ -139,6 +141,15 @@ function EmployeeHeader({ employee, exit }: { employee: Employee; exit: ExitDeta
       </Group>
       <RecordExitModal employee={employee} opened={recordingExit} onClose={() => setRecordingExit(false)} />
       <EditDetailsModal employee={employee} opened={editing} onClose={() => setEditing(false)} />
+      {payOptions && latestLine && (
+        <RecordPayChangeModal
+          employee={employee}
+          options={payOptions}
+          since={latestLine.added_on}
+          opened={recordingPay}
+          onClose={() => setRecordingPay(false)}
+        />
+      )}
       {exit && (
         <CancelExitModal employee={employee} exit={exit} opened={cancellingExit} onClose={() => setCancellingExit(false)} />
       )}

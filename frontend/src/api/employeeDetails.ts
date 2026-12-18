@@ -41,11 +41,29 @@ export type ExitEvent = {
   recorded_on: string
 }
 
+export type ChangeReason = 'annual_raise' | 'promotion' | 'correction'
+
+// What the Record pay change form can offer this person, from the server.
+export type PayChangeOptions = {
+  // Only a correction once an exit is recorded.
+  reasons: ChangeReason[]
+  // The 1st of each month a change can apply from, newest first.
+  months: string[]
+  max_change_percent: number
+  current_job_title_id: number
+  // Higher titles in the same department.
+  promotion_titles: { id: number; title: string }[]
+  // Every title in the department, to fix a wrong one.
+  correction_titles: { id: number; title: string }[]
+}
+
 export type EmployeeDetails = {
   employee: Employee
   exit: ExitDetails | null
   // Oldest first.
   exit_history: ExitEvent[]
+  // Null when the person has no pay recorded yet.
+  pay_change: PayChangeOptions | null
   // Oldest first, exactly as recorded.
   salary_history: SalaryLine[]
 }
