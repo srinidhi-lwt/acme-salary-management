@@ -28,7 +28,12 @@ export function EmployeesPage() {
   return (
     <>
       <Group justify="space-between" align="baseline" mb="md">
-        <Title order={2}>Employees</Title>
+        <div>
+          <Title order={2}>People &amp; pay</Title>
+          <Text c="dimmed" size="sm">
+            Everyone&apos;s current pay, by country, team and role
+          </Text>
+        </div>
         {data && (
           <Text c="dimmed">
             {total.toLocaleString()} {total === 1 ? 'person matches' : 'people match'}

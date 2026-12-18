@@ -5,7 +5,7 @@ export function Logo() {
     <Group gap={10} wrap="nowrap">
       <img src="/logo.svg" alt="" width={32} height={32} />
       <Text fw={800} size="lg" lts={0.5}>
-        ACME <Text span fw={400} c="dimmed">Salary</Text>
+        ACME <Text span fw={400} c="dimmed">Pay Hub</Text>
       </Text>
     </Group>
   )
