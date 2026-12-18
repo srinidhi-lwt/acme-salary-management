@@ -115,7 +115,7 @@ RSpec.describe SalaryChange do
     before { hire }
 
     it "needs a more senior job title and a higher salary" do
-      change = record(reason: "promotion", job_title: senior, annual_salary: 1_400_000, added_on: Date.new(2023, 4, 1))
+      change = record(reason: "promotion", job_title: senior, annual_salary: 1_300_000, added_on: Date.new(2023, 4, 1))
 
       expect(change.errors).to be_empty
       expect(employee.reload.current_salary.job_title).to eq(senior)
@@ -126,20 +126,82 @@ RSpec.describe SalaryChange do
 
       expect(change.errors[:job_title]).to include("must be more senior for a promotion")
     end
+
+    it "stays in the same department" do
+      finance_head = create(:job_title, title: "Finance Head", department: create(:department, name: "Finance"), level: 3)
+      change = record(reason: "promotion", job_title: finance_head, annual_salary: 1_300_000, added_on: Date.new(2023, 4, 1))
+
+      expect(change.errors[:job_title]).to include("must be in the same department for a promotion")
+    end
   end
 
-  describe "adjustment and correction" do
+  describe "the 30% limit" do
+    before { hire } # 10,00,000
+
+    it "lets a raise or promotion be up to 30% more, and no more" do
+      expect(record(reason: "annual_raise", annual_salary: 1_300_001, added_on: Date.new(2023, 4, 1)).errors[:annual_salary])
+        .to include("can be at most 30% more than the current salary: up to INR 1,300,000")
+      expect(record(reason: "annual_raise", annual_salary: 1_300_000, added_on: Date.new(2023, 4, 1)).errors).to be_empty
+    end
+
+    it "lets only a correction bring pay down, within 30%" do
+      expect(record(reason: "annual_raise", annual_salary: 900_000, added_on: Date.new(2023, 4, 1)).errors[:annual_salary])
+        .to include("must be more than the current salary")
+      expect(record(reason: "correction", annual_salary: 699_999, added_on: Date.new(2023, 4, 1), note: "Typo").errors[:annual_salary])
+        .to include("must be within 30% of the current salary: INR 700,000 to INR 1,300,000")
+      expect(record(reason: "correction", annual_salary: 700_000, added_on: Date.new(2023, 4, 1), note: "Typo").errors).to be_empty
+    end
+  end
+
+  describe "when it applies from" do
+    before { hire }
+
+    def raise_on(day, today: Date.new(2026, 12, 18))
+      described_class.new(employee:, recorded_by: hr, reason: "annual_raise", annual_salary: 1_100_000, added_on: day)
+                     .tap { |c| c.today = today }.tap(&:save)
+    end
+
+    it "is always the 1st of a month" do
+      expect(raise_on(Date.new(2023, 4, 3)).errors[:added_on]).to include("must be the 1st of a month")
+    end
+
+    it "is never a future month" do
+      expect(raise_on(Date.new(2027, 1, 1)).errors[:added_on]).to include("can't be in a future month")
+      expect(raise_on(Date.new(2026, 12, 1)).errors).to be_empty
+    end
+
+    it "offers the 1st of each month from the latest line up to this month, newest first" do
+      expect(described_class.months_for(employee, today: Date.new(2022, 7, 18)))
+        .to eq([ Date.new(2022, 7, 1), Date.new(2022, 6, 1), Date.new(2022, 5, 1), Date.new(2022, 4, 1) ])
+    end
+
+    it "starts from the next month when the latest line is not on the 1st" do
+      late_joiner = create(:employee, joined_on: Date.new(2026, 9, 12))
+      create(:salary_history, employee: late_joiner, job_title: engineer, added_on: Date.new(2026, 9, 12))
+
+      expect(described_class.months_for(late_joiner, today: Date.new(2026, 12, 18)))
+        .to eq([ Date.new(2026, 12, 1), Date.new(2026, 11, 1), Date.new(2026, 10, 1) ])
+    end
+  end
+
+  describe "correction" do
     before { hire }
 
     it "needs a note" do
-      change = record(reason: "adjustment", annual_salary: 1_200_000, added_on: Date.new(2023, 1, 1))
+      change = record(reason: "correction", annual_salary: 1_200_000, added_on: Date.new(2023, 1, 1))
 
       expect(change.errors[:note]).to include("is needed for an adjustment or a correction")
     end
 
+    it "is the reason to use now: adjustment is no longer offered" do
+      change = record(reason: "adjustment", annual_salary: 1_200_000, added_on: Date.new(2023, 1, 1), note: "Retention")
+
+      expect(change.errors[:reason]).to include("adjustment is no longer used: record a correction instead")
+    end
+
     it "lets a correction fix a salary that was typed wrong, keeping the wrong line visible" do
       record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
-      record(reason: "correction", annual_salary: 1_150_000, added_on: Date.new(2023, 4, 3), note: "Typed 11,00,000 instead of 11,50,000")
+      record(reason: "correction", annual_salary: 1_150_000, added_on: Date.new(2023, 4, 1), note: "Typed 11,00,000 instead of 11,50,000")
 
       expect(employee.salary_histories.reload.map(&:annual_salary)).to eq([ 1_000_000, 1_100_000, 1_150_000 ])
       expect(employee.reload.current_salary.reason).to eq("correction")

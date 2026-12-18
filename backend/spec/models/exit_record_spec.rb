@@ -39,9 +39,8 @@ RSpec.describe ExitRecord do
 
   it "can't be before the latest pay change" do
     create(:employee, :with_salary) # someone else's pay doesn't count
-    raise_pay = SalaryChange.new(employee:, recorded_by: hr, reason: "annual_raise", annual_salary: 1_300_000,
-                                 added_on: today - 2)
-    expect(raise_pay.save).to be(true)
+    create(:salary_history, employee:, job_title: employee.current_salary.job_title, reason: "annual_raise",
+                            annual_salary: 1_300_000, added_on: today - 2)
 
     expect(day_errors(last_working_day: today - 5, immediate: true))
       .to include("can't be before the latest pay change, on 16 Dec 2026")
