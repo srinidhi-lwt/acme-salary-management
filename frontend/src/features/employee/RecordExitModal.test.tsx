@@ -18,7 +18,7 @@ function fakeApi(exitReply: { status: number; body: unknown }) {
 async function openForm() {
   renderWithProviders(<EmployeePage id={5936} />)
   await userEvent.click(await screen.findByRole('button', { name: 'Record exit' }))
-  return screen.getByRole('dialog', { name: "Record Ben Harris's exit" })
+  return screen.getByRole('dialog', { name: /^Record Ben Harris's exit/ })
 }
 
 beforeEach(() => {

@@ -31,7 +31,8 @@ export function exitOutcome(fullName: string, lastDay: string, today: Date) {
   if (parseDate(lastDay) > today) {
     return {
       leaving: true,
-      text: `${name} stays Active, tagged Leaving, until the last working day, ${formatDate(lastDay)}. From then on, ${name} is listed as Left. Pay changes stop now, except corrections.`,
+      // Non-breaking spaces keep the date on one line.
+      text: `${name} stays Active, tagged Leaving, until the last working day, ${formatDate(lastDay).replace(/ /g, '\u00a0')}. From then on, ${name} is listed as Left. Pay changes stop now, except corrections.`,
     }
   }
   return {
