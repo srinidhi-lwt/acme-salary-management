@@ -55,7 +55,7 @@ describe('Record exit', () => {
 
     expect(within(form).getByTestId('last-working-day')).toHaveTextContent('18 Dec 2026')
     expect(within(form).getByText('Any day from 11 Dec 2026 to 25 Dec 2026 (1 week either side)')).toBeInTheDocument()
-    expect(within(form).getByText(/Ben is listed as Left straight away/)).toBeInTheDocument()
+    expect(within(form).getByText(/through the last working day, 18.Dec.2026/)).toBeInTheDocument()
     expect(within(form).getByRole('button', { name: '11 December 2026' })).toBeEnabled()
     expect(within(form).getByRole('button', { name: '10 December 2026' })).toBeDisabled()
     expect(within(form).getByRole('button', { name: '25 December 2026' })).toBeEnabled()

@@ -31,11 +31,12 @@ export function suggestedLastDay(today: Date, immediate: boolean): string {
 // What saving will do, in one sentence for the form.
 export function exitOutcome(fullName: string, lastDay: string, today: Date) {
   const name = fullName.trim().split(/\s+/)[0]
-  if (parseDate(lastDay) > today) {
+  // On notice up to and including the last working day; Left from the next day.
+  if (parseDate(lastDay) >= today) {
     return {
       onNotice: true,
       // Non-breaking spaces keep the date on one line.
-      text: `${name} stays Active, tagged On notice, until the last working day, ${formatDate(lastDay).replace(/ /g, '\u00a0')}. From then on, ${name} is listed as Left. Pay changes stop now, except corrections.`,
+      text: `${name} stays Active, tagged On notice, through the last working day, ${formatDate(lastDay).replace(/ /g, '\u00a0')}. From the next day, ${name} is listed as Left. Pay changes stop now, except corrections.`,
     }
   }
   return {

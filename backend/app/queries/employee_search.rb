@@ -52,8 +52,8 @@ class EmployeeSearch
     end
   end
 
-  # Years at ACME are counted to today, or to the last working day if that
-  # has already passed.
+  # Years at ACME are counted to today, or to the last working day once it
+  # has passed.
   def by_tenure(scope)
     tenure = text(:tenure)
 

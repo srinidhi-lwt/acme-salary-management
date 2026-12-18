@@ -21,14 +21,14 @@ class Employee < ApplicationRecord
   validates :joined_on, presence: true
 
   # An exit is recorded while the person serves their notice, so the last
-  # working day is often in the future. Until that day has passed they are
-  # still active (and "on notice"); after it, they have left.
+  # working day is often in the future. Up to and including that day they
+  # still work here (active, "on notice"); from the next day, they have left.
   scope :with_current_exit, -> { left_joins(:current_exit) }
   scope :active, lambda { |today = Date.current|
-    with_current_exit.where("current_exits.last_working_day IS NULL OR current_exits.last_working_day > ?", today)
+    with_current_exit.where("current_exits.last_working_day IS NULL OR current_exits.last_working_day >= ?", today)
   }
-  scope :exited, ->(today = Date.current) { with_current_exit.where(current_exits: { last_working_day: ..today }) }
-  scope :on_notice, ->(today = Date.current) { with_current_exit.where(current_exits: { last_working_day: (today + 1).. }) }
+  scope :exited, ->(today = Date.current) { with_current_exit.where(current_exits: { last_working_day: ...today }) }
+  scope :on_notice, ->(today = Date.current) { with_current_exit.where(current_exits: { last_working_day: today.. }) }
 
   # The employee code (ACM-00042) is derived from the id. SQLite's AUTOINCREMENT
   # never reuses ids, so a code is never given to two people.
@@ -41,8 +41,8 @@ class Employee < ApplicationRecord
   # The last working day of the current exit (none while not leaving).
   def exited_on = current_exit&.last_working_day
   def exit_recorded? = current_exit.present?
-  def exited?(today = Date.current) = exit_recorded? && exited_on <= today
-  def on_notice?(today = Date.current) = exit_recorded? && exited_on > today
+  def exited?(today = Date.current) = exit_recorded? && exited_on < today
+  def on_notice?(today = Date.current) = exit_recorded? && exited_on >= today
   def status(today = Date.current) = (exited?(today) && "exited") || (on_notice?(today) && "on_notice") || "active"
   def job_title = current_salary&.job_title
   def department = job_title&.department

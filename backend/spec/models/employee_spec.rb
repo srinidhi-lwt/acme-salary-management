@@ -97,22 +97,24 @@ RSpec.describe Employee do
       expect(described_class.exited(today)).to contain_exactly(former)
     end
 
-    it "keeps people serving their notice active until their last working day has passed" do
+    it "keeps people active through their last working day, and counts them as left from the next day" do
       on_notice = create(:employee, exited_on: today + 30)
       last_day_today = create(:employee, exited_on: today)
+      last_day_yesterday = create(:employee, exited_on: today - 1)
 
-      expect(described_class.active(today)).to contain_exactly(on_notice)
-      expect(described_class.exited(today)).to contain_exactly(last_day_today)
+      expect(described_class.active(today)).to contain_exactly(on_notice, last_day_today)
+      expect(described_class.on_notice(today)).to contain_exactly(on_notice, last_day_today)
+      expect(described_class.exited(today)).to contain_exactly(last_day_yesterday)
     end
   end
 
   describe "#status" do
     let(:today) { Date.new(2026, 12, 18) }
 
-    it "is active, on notice (last day ahead) or exited (last day today or earlier)" do
+    it "is active, on notice (up to and including the last working day) or exited (after it)" do
       expect(create(:employee).status(today)).to eq("active")
-      expect(create(:employee, exited_on: today + 1).status(today)).to eq("on_notice")
-      expect(create(:employee, exited_on: today).status(today)).to eq("exited")
+      expect(create(:employee, exited_on: today).status(today)).to eq("on_notice")
+      expect(create(:employee, exited_on: today - 1).status(today)).to eq("exited")
     end
   end
 end

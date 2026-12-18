@@ -21,9 +21,10 @@ describe('exit rules', () => {
   it('says what saving will do', () => {
     expect(exitOutcome('Ben Harris', '2027-02-16', today)).toEqual({
       onNotice: true,
-      text: 'Ben stays Active, tagged On notice, until the last working day, 16\u00a0Feb\u00a02027. From then on, Ben is listed as Left. Pay changes stop now, except corrections.',
+      text: 'Ben stays Active, tagged On notice, through the last working day, 16\u00a0Feb\u00a02027. From the next day, Ben is listed as Left. Pay changes stop now, except corrections.',
     })
-    expect(exitOutcome('Ben Harris', '2026-12-18', today).text).toBe(
+    expect(exitOutcome('Ben Harris', '2026-12-18', today).onNotice).toBe(true)
+    expect(exitOutcome('Ben Harris', '2026-12-17', today).text).toBe(
       'Ben is listed as Left straight away. Pay changes stop, except corrections.',
     )
   })

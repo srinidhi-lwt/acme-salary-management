@@ -21,7 +21,7 @@ RSpec.describe "Record exit API", type: :request do
       "last_working_day" => Date.current.iso8601, "let_go" => true, "recorded_by" => "Meera Iyer",
       "recorded_on" => Date.current.iso8601, "note" => "Contract ended"
     )
-    expect(response.parsed_body["employee"]["status"]).to eq("exited")
+    expect(response.parsed_body["employee"]["status"]).to eq("on_notice") # still working today
   end
 
   it "explains what is wrong, and saves nothing" do
