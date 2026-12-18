@@ -15,6 +15,12 @@ function fakeApi(exitReply: { status: number; body: unknown }) {
   return fetchMock
 }
 
+// The yes/no pop-up that comes before anything is sent.
+async function confirmExit() {
+  const check = await screen.findByRole('dialog', { name: 'Record this exit?' })
+  await userEvent.click(within(check).getByRole('button', { name: 'Yes, record exit' }))
+}
+
 async function openForm() {
   renderWithProviders(<EmployeePage id={5936} />)
   await userEvent.click(await screen.findByRole('button', { name: 'Record exit' }))
@@ -76,6 +82,7 @@ describe('Record exit', () => {
     await userEvent.click(within(form).getByRole('button', { name: '15 December 2026' }))
     await userEvent.type(within(form).getByRole('textbox', { name: /Note/ }), 'Contract ended early')
     await userEvent.click(within(form).getByRole('button', { name: 'Record exit' }))
+    await confirmExit()
 
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
     expect(post[0]).toBe('/api/employees/5936/exit')
@@ -85,11 +92,32 @@ describe('Record exit', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
+  it('asks yes or no first, showing the person, last working day and note; No sends nothing', async () => {
+    const fetchMock = fakeApi({ status: 201, body: {} })
+    const form = await openForm()
+    await userEvent.type(within(form).getByRole('textbox', { name: /Note/ }), 'Moving abroad')
+
+    await userEvent.click(within(form).getByRole('button', { name: 'Record exit' }))
+
+    const check = await screen.findByRole('dialog', { name: 'Record this exit?' })
+    expect(check).toHaveTextContent('Ben Harris · ACM-05936')
+    expect(check).toHaveTextContent('Last working day16 Feb 2027')
+    expect(check).toHaveTextContent('Let go, or contract endedNo')
+    expect(check).toHaveTextContent('“Moving abroad”')
+
+    await userEvent.click(within(check).getByRole('button', { name: 'No, go back' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Record this exit?' })).not.toBeInTheDocument())
+    expect(screen.getByRole('dialog', { name: /^Record Ben Harris's exit/ })).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+  })
+
   it('saves without a note, as the note is optional', async () => {
     const fetchMock = fakeApi({ status: 201, body: { employee: ben.employee } })
     const form = await openForm()
 
     await userEvent.click(within(form).getByRole('button', { name: 'Record exit' }))
+    await confirmExit()
 
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
     expect(JSON.parse(String(post[1]!.body))).toMatchObject({ last_working_day: '2027-02-16', note: '' })
@@ -101,6 +129,7 @@ describe('Record exit', () => {
     await userEvent.type(within(form).getByRole('textbox', { name: /Note/ }), 'Resigned')
 
     await userEvent.click(within(form).getByRole('button', { name: 'Record exit' }))
+    await confirmExit()
 
     expect(await within(form).findByText('An exit is already recorded for Ben Harris')).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()

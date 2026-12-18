@@ -48,6 +48,9 @@ function ExitForm({ employee, onDone }: { employee: Employee; onDone: () => void
   const [lastDay, setLastDay] = useState(() => suggestedLastDay(today, false))
   const [shownMonth, setShownMonth] = useState(lastDay)
   const [note, setNote] = useState('')
+  // Recording an exit stops pay changes and has no undo, so it is checked
+  // once more in a yes/no pop-up before it is sent.
+  const [confirming, setConfirming] = useState(false)
   const queryClient = useQueryClient()
 
   const allowed = exitWindow(today, immediate)
@@ -62,6 +65,8 @@ function ExitForm({ employee, onDone }: { employee: Employee; onDone: () => void
       ])
       onDone()
     },
+    // Back to the form, where the error is shown.
+    onError: () => setConfirming(false),
   })
 
   function toggleImmediate(on: boolean) {
@@ -153,11 +158,60 @@ function ExitForm({ employee, onDone }: { employee: Employee; onDone: () => void
           <Button variant="default" onClick={onDone} disabled={save.isPending}>
             Cancel
           </Button>
-          <Button color="red" onClick={() => save.mutate()} loading={save.isPending}>
+          <Button color="red" onClick={() => setConfirming(true)}>
             Record exit
           </Button>
         </Group>
       </Group>
+
+      <Modal
+        opened={confirming}
+        onClose={() => setConfirming(false)}
+        title={<Text fw={700} size="lg">Record this exit?</Text>}
+        size={440}
+        radius="md"
+        padding={24}
+        zIndex={300}
+        centered
+        closeOnClickOutside={!save.isPending}
+        withCloseButton={!save.isPending}
+      >
+        <Stack gap="md">
+          <Paper withBorder radius="md" p="md">
+            <Stack gap="sm">
+              <Fact label="Employee" value={`${employee.full_name} · ${employee.code}`} />
+              <Fact label="Last working day" value={formatDate(lastDay)} />
+              <Fact label="Let go, or contract ended" value={immediate ? 'Yes' : 'No'} />
+              <Fact label="Note" value={note.trim() ? `“${note.trim()}”` : 'No note'} />
+            </Stack>
+          </Paper>
+          <Text size="sm" c="dimmed">
+            Pay changes stop once this is recorded.
+          </Text>
+          <Group justify="flex-end" gap="xs">
+            {/* The safe answer has focus, so Enter never records an exit by accident. */}
+            <Button variant="default" onClick={() => setConfirming(false)} disabled={save.isPending} data-autofocus>
+              No, go back
+            </Button>
+            <Button color="red" onClick={() => save.mutate()} loading={save.isPending}>
+              Yes, record exit
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Stack>
+  )
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <Group justify="space-between" align="flex-start" gap="md" wrap="nowrap">
+      <Text size="sm" c="dimmed" style={{ flexShrink: 0 }}>
+        {label}
+      </Text>
+      <Text size="sm" fw={600} ta="right" style={{ overflowWrap: 'anywhere' }}>
+        {value}
+      </Text>
+    </Group>
   )
 }
