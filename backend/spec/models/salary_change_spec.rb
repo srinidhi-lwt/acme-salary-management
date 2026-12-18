@@ -5,9 +5,10 @@ RSpec.describe SalaryChange do
   let(:engineer) { create(:job_title, title: "Software Engineer", department: engineering, level: 1) }
   let(:senior) { create(:job_title, title: "Senior Software Engineer", department: engineering, level: 2) }
   let(:employee) { create(:employee, joined_on: Date.new(2022, 4, 1)) }
+  let(:hr) { create(:user) }
 
   def record(**attributes)
-    change = described_class.new(employee:, **attributes)
+    change = described_class.new(employee:, recorded_by: hr, **attributes)
     change.save
     change
   end
@@ -48,6 +49,24 @@ RSpec.describe SalaryChange do
       expect(change.errors).to be_empty
       expect(old).to have_attributes(is_current: false, edited_on: Date.new(2023, 4, 1), annual_salary: 1_000_000)
       expect(new).to have_attributes(is_current: true, edited_on: nil, annual_salary: 1_100_000, job_title: engineer)
+    end
+
+    it "notes who recorded the new line and who replaced the old one" do
+      sara = create(:user, name: "Sara Lim", email: "sara.lim@acme.example", role: "Payroll Officer")
+      change = described_class.new(employee:, recorded_by: sara, reason: "annual_raise",
+                                   annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
+
+      expect(change.save).to be(true)
+      old, new = employee.salary_histories.reload.to_a
+      expect(old).to have_attributes(recorded_by: hr, edited_by: sara)
+      expect(new).to have_attributes(recorded_by: sara, edited_by: nil)
+    end
+
+    it "is refused without knowing who is recording it" do
+      change = described_class.new(employee:, reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
+
+      expect(change.save).to be(false)
+      expect(change.errors[:recorded_by]).to include("can't be blank")
     end
 
     it "keeps the job title unless it is a promotion or a correction" do

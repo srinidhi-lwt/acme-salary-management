@@ -2,6 +2,8 @@
 # pay changes (role says which). Kept even after they leave, so the
 # audit trail always names a real person.
 class User < ApplicationRecord
+  has_many :recorded_salary_lines, class_name: "SalaryHistory", foreign_key: :recorded_by_id,
+                                   dependent: :restrict_with_error, inverse_of: :recorded_by
   normalizes :email, with: ->(value) { value.strip.downcase }
   normalizes :name, :role, with: ->(value) { value.squish }
 

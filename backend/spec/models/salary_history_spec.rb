@@ -34,16 +34,34 @@ RSpec.describe SalaryHistory do
       expect { line.update(annual_salary: 9_999_999) }.to raise_error(ActiveRecord::ReadonlyAttributeError)
     end
 
-    it "can only be closed: is current becomes false and edited on is set" do
-      line.close!(on: Date.new(2025, 4, 1))
+    it "can only be closed: is current becomes false, edited on and edited by are set" do
+      sara = create(:user, name: "Sara Lim", email: "sara.lim@acme.example", role: "Payroll Officer")
+      line.close!(on: Date.new(2025, 4, 1), by: sara)
 
       expect(line.reload).to have_attributes(is_current: false, edited_on: Date.new(2025, 4, 1),
-                                             annual_salary: 1_200_000)
+                                             edited_by: sara, annual_salary: 1_200_000)
+    end
+
+    it "never changes who recorded it" do
+      sara = create(:user, name: "Sara Lim", email: "sara.lim@acme.example", role: "Payroll Officer")
+
+      expect { line.update(recorded_by: sara) }.to raise_error(ActiveRecord::ReadonlyAttributeError)
     end
 
     it "cannot be deleted" do
       expect(line.destroy).to be(false)
       expect(described_class.exists?(line.id)).to be(true)
+    end
+  end
+
+  describe "audit trail" do
+    it "needs who recorded the line" do
+      expect(build(:salary_history, recorded_by: nil)).not_to be_valid
+    end
+
+    it "has edited by exactly when it has edited on" do
+      expect(build(:salary_history, is_current: false, edited_on: Date.new(2025, 4, 1), edited_by: nil)).not_to be_valid
+      expect(build(:salary_history, is_current: true, edited_by: create(:user))).not_to be_valid
     end
   end
 
@@ -54,6 +72,12 @@ RSpec.describe SalaryHistory do
       expect {
         create(:salary_history, employee: first.employee, job_title: first.job_title)
       }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it "refuses a replaced line without edited by, even if model checks are skipped" do
+      line = build(:salary_history, is_current: false, edited_on: Date.new(2025, 4, 1), edited_by: nil)
+
+      expect { line.save!(validate: false) }.to raise_error(ActiveRecord::StatementInvalid, /edited_by_matches_edited_on/)
     end
 
     it "refuses a salary of zero even if model checks are skipped" do

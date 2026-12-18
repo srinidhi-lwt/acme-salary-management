@@ -60,6 +60,7 @@ module SampleData
       @countries = Country.all.index_by(&:code)
       @job_titles = JobTitle.includes(:department).to_h { |t| [ [ t.department.name, t.level ], t ] }
       @max_level = @job_titles.keys.group_by(&:first).transform_values { |keys| keys.map(&:last).max }
+      @recorder_id = User.order(:id).pick(:id) or raise "Load the users first: ReferenceData.load!"
     end
 
     # Prepares every row in memory: [employee rows, salary history rows].
@@ -203,6 +204,8 @@ module SampleData
           added_on:,
           edited_on: next_event&.first,
           is_current: next_event.nil?,
+          recorded_by_id: @recorder_id,
+          edited_by_id: next_event && @recorder_id,
           reason:,
           note:
         }

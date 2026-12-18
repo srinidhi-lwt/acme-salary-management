@@ -9,10 +9,11 @@ class SalaryChange
   attribute :reason, :string
   attribute :note, :string
 
-  attr_accessor :employee, :job_title
+  # recorded_by: the user saving the change, for the audit trail.
+  attr_accessor :employee, :job_title, :recorded_by
   attr_reader :line
 
-  validates :employee, :added_on, presence: true
+  validates :employee, :added_on, :recorded_by, presence: true
   validates :reason, inclusion: { in: SalaryHistory::REASONS }
   validates :annual_salary, numericality: { only_integer: true, greater_than: 0 }
   validates :note, presence: { message: "is needed for an adjustment or a correction" },
@@ -23,12 +24,12 @@ class SalaryChange
     return false unless valid?
 
     employee.with_lock do
-      current&.close!(on: added_on)
+      current&.close!(on: added_on, by: recorded_by)
       @line = employee.salary_histories.create!(
         country: employee.country,
         currency: employee.country.currency,
         job_title: new_job_title,
-        annual_salary:, added_on:, reason:, note: note.presence,
+        annual_salary:, added_on:, reason:, note: note.presence, recorded_by:,
         is_current: true
       )
     end

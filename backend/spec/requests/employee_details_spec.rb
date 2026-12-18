@@ -10,7 +10,7 @@ RSpec.describe "Employee details API", type: :request do
 
   before do
     promotion = SalaryChange.new(employee:, job_title: senior, annual_salary: 1_500_000,
-                                 added_on: Date.new(2023, 4, 1), reason: "promotion")
+                                 added_on: Date.new(2023, 4, 1), reason: "promotion", recorded_by: create(:user))
     expect(promotion.save).to be(true)
   end
 
