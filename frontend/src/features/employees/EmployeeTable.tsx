@@ -1,4 +1,4 @@
-import { Badge, Box, Skeleton, Table, Text, UnstyledButton } from '@mantine/core'
+import { Badge, Group, Skeleton, Table, Text, UnstyledButton } from '@mantine/core'
 import type React from 'react'
 
 import type { Employee } from '../../api/employees'
@@ -84,12 +84,17 @@ function SortableTh(props: {
   )
 }
 
-// Pay recorded ahead of its date, under today's pay: "↗ £90,000 from 1 Jan 2027".
-function UpcomingPay({ amount, from }: { amount: string; from: string }) {
+// Pay recorded ahead of its date: "Pay rises to £90,000 from 1 Jan 2027".
+// A correction can lower it, so the word follows the amount.
+function UpcomingPayBadge({ employee }: { employee: Employee }) {
+  const upcoming = employee.upcoming_salary
+  if (!upcoming || !employee.currency) return null
+  const down = employee.annual_salary !== null && upcoming.annual_salary < employee.annual_salary
   return (
-    <Text size="xs" c="orange.8" fw={500} aria-label={`Upcoming: ${amount} from ${from}`}>
-      ↗ {amount} from {from}
-    </Text>
+    <Badge variant="light" color={down ? 'gray' : 'teal'} size="sm" tt="none" style={{ flexShrink: 0 }}>
+      {down ? '↘ Pay drops' : '↗ Pay rises'} to {formatMoney(upcoming.annual_salary, employee.currency)} from{' '}
+      {formatDate(upcoming.added_on)}
+    </Badge>
   )
 }
 
@@ -120,11 +125,12 @@ function EmployeeRow({ employee }: { employee: Employee }) {
         <Text size="xs" c="dimmed">
           {employee.email}
         </Text>
-        {/* Under the email, so the name column stays narrow. */}
-        {employee.status !== 'active' && (
-          <Box mt={4}>
+        {/* Tags go under the email, so the name column stays narrow. */}
+        {(employee.status !== 'active' || employee.upcoming_salary) && (
+          <Group gap={6} mt={4}>
             <StatusBadge employee={employee} size="sm" />
-          </Box>
+            <UpcomingPayBadge employee={employee} />
+          </Group>
         )}
       </Table.Td>
       <Table.Td>{employee.job_title}</Table.Td>
@@ -143,12 +149,6 @@ function EmployeeRow({ employee }: { employee: Employee }) {
       </Table.Td>
       <Table.Td ta="right" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
         {employee.annual_salary !== null && employee.currency ? formatMoney(employee.annual_salary, employee.currency) : '—'}
-        {employee.upcoming_salary && employee.currency && (
-          <UpcomingPay
-            amount={formatMoney(employee.upcoming_salary.annual_salary, employee.currency)}
-            from={formatDate(employee.upcoming_salary.added_on)}
-          />
-        )}
       </Table.Td>
     </Table.Tr>
   )

@@ -61,14 +61,16 @@ describe('EmployeesPage', () => {
     expect(employeeRequests(fetchMock)[0]).toContain('per_page=50')
   })
 
-  it("shows pay recorded ahead of its date under today's pay", async () => {
-    fakeApi([{ ...ananya, upcoming_salary: { annual_salary: 2_400_000, added_on: '2027-01-01' } }])
+  it('tags pay recorded ahead of its date under the email; the salary column stays today\'s pay', async () => {
+    fakeApi([
+      { ...ananya, upcoming_salary: { annual_salary: 2_400_000, added_on: '2027-01-01' } },
+      { ...ananya, id: 43, full_name: 'Ravi Shah', annual_salary: 1_000_000, upcoming_salary: { annual_salary: 900_000, added_on: '2027-02-01' } },
+    ])
     renderWithProviders(<EmployeesPage />)
 
     expect(await screen.findByText('₹21,60,000')).toBeInTheDocument()
-    expect(screen.getByText('↗ ₹24,00,000 from 1 Jan 2027')).toHaveAccessibleName(
-      'Upcoming: ₹24,00,000 from 1 Jan 2027',
-    )
+    expect(screen.getByText('↗ Pay rises to ₹24,00,000 from 1 Jan 2027')).toBeInTheDocument()
+    expect(screen.getByText('↘ Pay drops to ₹9,00,000 from 1 Feb 2027')).toBeInTheDocument()
   })
 
   it('asks the server again when a filter changes, and keeps it in the address', async () => {
