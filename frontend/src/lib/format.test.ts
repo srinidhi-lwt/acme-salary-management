@@ -39,6 +39,10 @@ describe('yearsAtAcme', () => {
     expect(yearsAtAcme('2021-12-19', null, today)).toBe(4)
   })
 
+  it('counts to today for someone still serving their notice', () => {
+    expect(yearsAtAcme('2021-12-18', '2027-02-16', today)).toBe(5)
+  })
+
   it('stops counting at the exit date', () => {
     expect(yearsAtAcme('2015-01-01', '2017-01-01', today)).toBe(2)
   })

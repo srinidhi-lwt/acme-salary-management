@@ -28,11 +28,12 @@ export function formatDate(isoDate: string): string {
   return parseDate(isoDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-// Whole years at ACME, counted to the exit date for people who left,
-// the same way the server's "Years at ACME" filter counts them.
+// Whole years at ACME, counted to today, or to the last working day once
+// it has passed: the same way the server's "Years at ACME" filter counts.
 export function yearsAtAcme(joinedOn: string, exitedOn: string | null, today: Date = new Date()): number {
   const start = parseDate(joinedOn)
-  const end = exitedOn ? parseDate(exitedOn) : today
+  const lastDay = exitedOn ? parseDate(exitedOn) : null
+  const end = lastDay && lastDay < today ? lastDay : today
   let years = end.getFullYear() - start.getFullYear()
   const beforeAnniversary =
     end.getMonth() < start.getMonth() || (end.getMonth() === start.getMonth() && end.getDate() < start.getDate())

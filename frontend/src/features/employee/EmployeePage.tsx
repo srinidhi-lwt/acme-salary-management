@@ -1,4 +1,4 @@
-import { Alert, Avatar, Badge, Button, Group, Paper, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core'
+import { Alert, Avatar, Button, Group, Paper, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 
 import { ApiError } from '../../api/client'
@@ -7,6 +7,7 @@ import type { EmployeeDetails } from '../../api/employeeDetails'
 import { fetchEmployeeDetails } from '../../api/employeeDetails'
 import { formatDate, formatYears, yearsAtAcme } from '../../lib/format'
 import { Link } from '../../lib/Link'
+import { StatusBadge } from '../../components/StatusBadge'
 import { PayHistoryTable } from './PayHistoryTable'
 import { paySummary, withChanges } from './payHistory'
 import { PaySummaryCards } from './PaySummaryCards'
@@ -84,15 +85,7 @@ function EmployeeHeader({ employee }: { employee: Employee }) {
               <Text ff="monospace" c="dimmed">
                 {employee.code}
               </Text>
-              {employee.exited_on ? (
-                <Badge variant="light" color="red" c="red.8" tt="none">
-                  Left {formatDate(employee.exited_on)}
-                </Badge>
-              ) : (
-                <Badge variant="light" color="green" c="green.9" tt="none">
-                  Active
-                </Badge>
-              )}
+              <StatusBadge employee={employee} showActive />
             </Group>
             <Text size="sm" c="dimmed">
               {employee.email}

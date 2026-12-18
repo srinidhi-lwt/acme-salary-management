@@ -3,6 +3,7 @@ import type React from 'react'
 
 import type { Employee } from '../../api/employees'
 import { formatDate, formatMoney, formatYears, yearsAtAcme } from '../../lib/format'
+import { StatusBadge } from '../../components/StatusBadge'
 import { Link } from '../../lib/Link'
 import { navigate } from '../../lib/router'
 import type { ListQuery, Sort } from './listQuery'
@@ -108,11 +109,7 @@ function EmployeeRow({ employee }: { employee: Employee }) {
           <Link to={to} state={state} fw={500} c="inherit" underline="hover">
             {employee.full_name}
           </Link>
-          {employee.exited_on && (
-            <Badge variant="light" color="red" c="red.8" size="sm" tt="none" style={{ flexShrink: 0 }}>
-              Left {formatDate(employee.exited_on)}
-            </Badge>
-          )}
+          <StatusBadge employee={employee} size="sm" />
         </Group>
         <Text size="xs" c="dimmed">
           {employee.email}
