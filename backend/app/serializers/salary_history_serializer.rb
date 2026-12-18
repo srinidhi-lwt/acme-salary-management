@@ -1,10 +1,12 @@
 # One line of someone's pay history, with its title, department and who
-# recorded it. current: whether it is the person's latest line, worked out
-# by the caller from the whole history.
+# recorded it. current: whether it is today's salary (the latest line dated
+# on or before today), worked out by the caller from the whole history. A
+# line dated after today is upcoming. recorded_on: the day HR added it.
 class SalaryHistorySerializer
-  def initialize(line, current:)
+  def initialize(line, current:, today: Date.current)
     @line = line
     @current = current
+    @today = today
   end
 
   def as_json(*)
@@ -12,6 +14,8 @@ class SalaryHistorySerializer
       id: @line.id,
       added_on: @line.added_on,
       is_current: @current,
+      upcoming: @line.added_on > @today,
+      recorded_on: @line.created_at.to_date,
       reason: @line.reason,
       note: @line.note,
       annual_salary: @line.annual_salary,

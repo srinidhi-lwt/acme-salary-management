@@ -1,6 +1,7 @@
 # One line in a person's pay history. Lines are only ever added (see
 # AppendOnly): a pay change adds a line and no earlier line is touched.
-#   - Today's pay is the person's latest line (CurrentSalary).
+#   - Today's pay is the person's latest line dated on or before today
+#     (CurrentSalary); a later line is upcoming until its date.
 #   - A line counts as replaced on the next line's date, by whoever
 #     recorded that line; nothing is written onto it.
 # The database refuses a line dated before the person's latest one.

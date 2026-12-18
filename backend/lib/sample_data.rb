@@ -237,7 +237,10 @@ module SampleData
           added_on:,
           recorded_by_id: recorders[i],
           reason:,
-          note:
+          note:,
+          # Recorded on the day it applies from, as if HR had kept up.
+          created_at: added_on.to_time.change(hour: 10),
+          updated_at: added_on.to_time.change(hour: 10)
         }
       end
     end

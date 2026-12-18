@@ -2,8 +2,11 @@
 # earlier line is changed. If any rule fails, nothing is saved.
 #
 # After joining, a change is an annual raise, a promotion or a correction:
-#   - it applies from the 1st of a month, from the latest line's date up
-#     to this month (no future months);
+#   - it applies from the 1st of a month, from 2 months back to 3 months
+#     ahead, and never before the latest line. A line dated after today is
+#     upcoming: today's salary stays the line before it until its date;
+#   - while a change is upcoming, the only thing to record is a correction
+#     to it, from the same month;
 #   - a raise or promotion is up to 30% more; a correction is within 30%
 #     either way, and is the only way pay goes down;
 #   - a promotion moves to a higher title in the same department.
@@ -15,6 +18,8 @@ class SalaryChange
   # adjustment lines stay in the history as saved.
   CHANGE_REASONS = %w[annual_raise promotion correction].freeze
   MAX_CHANGE_PERCENT = 30
+  MONTHS_BACK = 2
+  MONTHS_AHEAD = 3
 
   attribute :annual_salary, :integer
   attribute :added_on, :date
@@ -28,11 +33,26 @@ class SalaryChange
 
   def today = @today || Date.current
 
-  # The months a change can apply from (their 1st days), newest first.
+  # The person's latest line, upcoming or not: a new line follows it.
+  def self.latest_line(employee) = SalaryHistory.where(employee_id: employee.id).chronological.last
+
+  # The months a change can apply from (their 1st days), newest first: from
+  # 2 months back to 3 ahead, not before the latest line. While a change is
+  # upcoming, only its own month, to correct it.
   def self.months_for(employee, today: Date.current)
-    latest = employee.current_salary&.added_on or return []
-    first = latest.day == 1 ? latest : latest.next_month.beginning_of_month
-    (first..today.beginning_of_month).select { |day| day.day == 1 }.reverse
+    latest = latest_line(employee)&.added_on or return []
+    return [ latest ] if latest > today
+
+    after_latest = latest.day == 1 ? latest : latest.next_month.beginning_of_month
+    first = [ after_latest, today.beginning_of_month.months_ago(MONTHS_BACK) ].max
+    (first..today.beginning_of_month.months_since(MONTHS_AHEAD)).select { |day| day.day == 1 }.reverse
+  end
+
+  # What the form can offer: only a correction once an exit is recorded or
+  # while a change is upcoming.
+  def self.reasons_for(employee, today: Date.current)
+    upcoming = latest_line(employee)&.added_on&.after?(today)
+    employee.exit_recorded? || upcoming ? %w[correction] : CHANGE_REASONS
   end
 
   # The pay a change can be: [lowest, highest], from the current pay.
@@ -65,12 +85,17 @@ class SalaryChange
 
   private
 
-  def current = @current ||= CurrentSalary.find_by(employee_id: employee.id)
+  # The line the change follows: the latest one, which may be upcoming.
+  def current = @current ||= self.class.latest_line(employee)
+  def upcoming? = current.added_on > today
   def new_job_title = job_title || current&.job_title
 
   def follows_the_rules
     if employee.exit_recorded? && reason != "correction"
       errors.add(:base, "#{employee.full_name} is on notice or has left; only a correction can be recorded")
+    elsif current && upcoming? && reason != "correction"
+      errors.add(:base, "#{employee.full_name} already has a change from #{day(current.added_on)} coming up; " \
+                        "only a correction to it can be recorded")
     elsif reason == "joining"
       joining_rules
     elsif current.nil?
@@ -107,8 +132,15 @@ class SalaryChange
   end
 
   def date_rules
+    this_month = today.beginning_of_month
     errors.add(:added_on, "must be the 1st of a month") unless added_on.day == 1
-    errors.add(:added_on, "can't be in a future month") if added_on > today
+    if upcoming? && added_on != current.added_on
+      errors.add(:added_on, "must be #{day(current.added_on)}, to correct the change coming up then")
+    elsif added_on >= this_month.months_since(MONTHS_AHEAD + 1)
+      errors.add(:added_on, "can be at most #{MONTHS_AHEAD} months ahead")
+    elsif added_on < this_month.months_ago(MONTHS_BACK)
+      errors.add(:added_on, "can be at most #{MONTHS_BACK} months back")
+    end
     errors.add(:added_on, "can't be before the current salary's date") if added_on < current.added_on
   end
 
@@ -137,6 +169,7 @@ class SalaryChange
       "can be at most #{MAX_CHANGE_PERCENT}% more than the current salary: up to #{money(highest)}")
   end
 
+  def day(date) = date.strftime("%-d %b %Y")
   def money(amount) = "#{current.currency} #{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
 
   def must_differ_in_something

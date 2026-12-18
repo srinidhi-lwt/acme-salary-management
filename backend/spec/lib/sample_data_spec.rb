@@ -45,6 +45,10 @@ RSpec.describe SampleData do
       expect(built.last.map { |l| l[:recorded_by_id] }.uniq).to match_array(User.pluck(:id))
     end
 
+    it "records each line on the day it applies from, never after the data's date" do
+      expect(built.last).to all(satisfy { |l| l[:created_at].to_date == l[:added_on] && l[:added_on] <= as_of })
+    end
+
     it "builds each person's lines oldest first, so the last saved is today's salary" do
       lines_by_employee.each_value do |lines|
         lines.each_cons(2) { |older, newer| expect(newer[:added_on]).to be >= older[:added_on] }

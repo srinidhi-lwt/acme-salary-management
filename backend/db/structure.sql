@@ -68,12 +68,20 @@ CREATE INDEX "index_salary_histories_on_employee_id_and_added_on" ON "salary_his
 CREATE INDEX "index_salary_histories_on_reason_and_added_on" ON "salary_histories" ("reason", "added_on") /*application='Backend'*/;
 CREATE INDEX "index_salary_histories_on_recorded_by_id" ON "salary_histories" ("recorded_by_id") /*application='Backend'*/;
 CREATE INDEX "index_salary_histories_latest_line" ON "salary_histories" ("employee_id") /*application='Backend'*/;
-CREATE VIEW current_salaries AS SELECT s.* FROM salary_histories s WHERE NOT EXISTS (SELECT 1 FROM salary_histories later WHERE later.employee_id = s.employee_id AND later.id > s.id) /*application='Backend'*/
-/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id) */;
 CREATE TRIGGER salary_histories_no_back_dating BEFORE INSERT ON salary_histories WHEN EXISTS (SELECT 1 FROM salary_histories s WHERE s.employee_id = NEW.employee_id AND s.added_on > NEW.added_on) BEGIN SELECT RAISE(ABORT, 'a salary line can''t be dated before the person''s latest line'); END;
 CREATE TRIGGER salary_histories_never_updated BEFORE UPDATE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be changed'); END;
 CREATE TRIGGER salary_histories_never_deleted BEFORE DELETE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be deleted'); END;
+CREATE VIEW current_salaries AS
+SELECT s.* FROM salary_histories s
+WHERE s.added_on <= date('now')
+  AND NOT EXISTS (
+    SELECT 1 FROM salary_histories later
+    WHERE later.employee_id = s.employee_id AND later.added_on <= date('now') AND later.id > s.id
+  )
+ /*application='Backend'*/
+/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id) */;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218150000'),
 ('20261218140000'),
 ('20261218131000'),
 ('20261218130000'),

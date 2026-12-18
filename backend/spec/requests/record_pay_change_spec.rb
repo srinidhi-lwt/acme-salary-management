@@ -42,8 +42,9 @@ RSpec.describe "Record pay change API", type: :request do
     options = response.parsed_body["pay_change"]
     expect(options).to include("reasons" => %w[annual_raise promotion correction], "max_change_percent" => 30,
                                "current_job_title_id" => manager.id)
-    expect(options["months"].first).to eq(this_month.iso8601)
-    expect(options["months"].last).to eq(joined.iso8601)
+    expect(options["months"].first).to eq(this_month.months_since(3).iso8601)
+    expect(options["months"].last).to eq(this_month.months_ago(2).iso8601)
+    expect(options["base"]).to include("annual_salary" => 940_000, "job_title" => "Operations Manager", "upcoming" => false)
     expect(options["promotion_titles"]).to eq([ { "id" => head.id, "title" => "Operations Head" } ])
     expect(options["correction_titles"].map { |t| t["title"] }).to eq([ "Operations Associate", "Operations Manager", "Operations Head" ])
   end
@@ -54,6 +55,22 @@ RSpec.describe "Record pay change API", type: :request do
     get "/api/employees/#{employee.id}"
 
     expect(response.parsed_body["pay_change"]["reasons"]).to eq(%w[correction])
+  end
+
+  it "shows a change ahead of its month as upcoming; today's salary stays as it is" do
+    record(reason: "annual_raise", added_on: this_month.next_month.iso8601, annual_salary: 1_000_000)
+    expect(response).to have_http_status(:created)
+    expect(response.parsed_body["employee"]).to include("annual_salary" => 940_000)
+
+    get "/api/employees/#{employee.id}"
+
+    lines = response.parsed_body["salary_history"].map { |l| l.slice("annual_salary", "is_current", "upcoming", "recorded_on") }
+    expect(lines).to eq([
+      { "annual_salary" => 940_000, "is_current" => true, "upcoming" => false, "recorded_on" => Date.current.iso8601 },
+      { "annual_salary" => 1_000_000, "is_current" => false, "upcoming" => true, "recorded_on" => Date.current.iso8601 }
+    ])
+    expect(response.parsed_body["pay_change"]).to include("reasons" => %w[correction], "months" => [ this_month.next_month.iso8601 ])
+    expect(response.parsed_body["pay_change"]["base"]).to include("annual_salary" => 1_000_000, "upcoming" => true)
   end
 
   it "says plainly when there is no such employee" do

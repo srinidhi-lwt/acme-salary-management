@@ -7,8 +7,10 @@ RSpec.describe SalaryChange do
   let(:employee) { create(:employee, joined_on: Date.new(2022, 4, 1)) }
   let(:hr) { create(:user) }
 
-  def record(**attributes)
+  # Most examples record spring 2023 changes, so "today" is then.
+  def record(today: Date.new(2023, 4, 18), **attributes)
     change = described_class.new(employee:, recorded_by: hr, **attributes)
+    change.today = today
     change.save
     change
   end
@@ -56,6 +58,7 @@ RSpec.describe SalaryChange do
       sara = create(:user, name: "Sara Lim", email: "sara.lim@acme.example", role: "Payroll Officer")
       change = described_class.new(employee:, recorded_by: sara, reason: "annual_raise",
                                    annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
+      change.today = Date.new(2023, 4, 18)
 
       expect(change.save).to be(true)
       old, new = employee.salary_histories.reload.to_a
@@ -165,22 +168,64 @@ RSpec.describe SalaryChange do
       expect(raise_on(Date.new(2023, 4, 3)).errors[:added_on]).to include("must be the 1st of a month")
     end
 
-    it "is never a future month" do
-      expect(raise_on(Date.new(2027, 1, 1)).errors[:added_on]).to include("can't be in a future month")
-      expect(raise_on(Date.new(2026, 12, 1)).errors).to be_empty
+    it "is at most 2 months back and 3 months ahead" do
+      expect(raise_on(Date.new(2026, 9, 1)).errors[:added_on]).to include("can be at most 2 months back")
+      expect(raise_on(Date.new(2027, 4, 1)).errors[:added_on]).to include("can be at most 3 months ahead")
+      expect(raise_on(Date.new(2026, 10, 1)).errors).to be_empty
     end
 
-    it "offers the 1st of each month from the latest line up to this month, newest first" do
-      expect(described_class.months_for(employee, today: Date.new(2022, 7, 18)))
-        .to eq([ Date.new(2022, 7, 1), Date.new(2022, 6, 1), Date.new(2022, 5, 1), Date.new(2022, 4, 1) ])
+    it "can be ahead: the new line is upcoming, and today's salary stays the line before it" do
+      change = described_class.new(employee:, recorded_by: hr, reason: "annual_raise", annual_salary: 1_100_000,
+                                   added_on: Date.current.beginning_of_month.next_month)
+
+      expect(change.save).to be(true)
+      expect(employee.salary_histories.reload.last).to eq(change.line)
+      expect(employee.reload.current_salary.annual_salary).to eq(1_000_000)
+    end
+
+    it "offers the 1st of each month from 2 back to 3 ahead, newest first" do
+      expect(described_class.months_for(employee, today: Date.new(2026, 12, 18))).to eq(
+        [ Date.new(2027, 3, 1), Date.new(2027, 2, 1), Date.new(2027, 1, 1), Date.new(2026, 12, 1), Date.new(2026, 11, 1), Date.new(2026, 10, 1) ]
+      )
+    end
+
+    it "offers nothing before the latest line" do
+      expect(described_class.months_for(employee, today: Date.new(2022, 5, 18)))
+        .to eq([ Date.new(2022, 8, 1), Date.new(2022, 7, 1), Date.new(2022, 6, 1), Date.new(2022, 5, 1), Date.new(2022, 4, 1) ])
     end
 
     it "starts from the next month when the latest line is not on the 1st" do
       late_joiner = create(:employee, joined_on: Date.new(2026, 9, 12))
       create(:salary_history, employee: late_joiner, job_title: engineer, added_on: Date.new(2026, 9, 12))
 
-      expect(described_class.months_for(late_joiner, today: Date.new(2026, 12, 18)))
-        .to eq([ Date.new(2026, 12, 1), Date.new(2026, 11, 1), Date.new(2026, 10, 1) ])
+      expect(described_class.months_for(late_joiner, today: Date.new(2026, 11, 18)).last).to eq(Date.new(2026, 10, 1))
+    end
+  end
+
+  describe "while a change is upcoming" do
+    before do
+      hire
+      record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 6, 1))
+    end
+
+    it "offers only a correction to it, from its month" do
+      expect(described_class.reasons_for(employee, today: Date.new(2023, 4, 18))).to eq(%w[correction])
+      expect(described_class.months_for(employee, today: Date.new(2023, 4, 18))).to eq([ Date.new(2023, 6, 1) ])
+    end
+
+    it "refuses another raise" do
+      change = record(reason: "annual_raise", annual_salary: 1_200_000, added_on: Date.new(2023, 7, 1))
+
+      expect(change.errors[:base]).to include(a_string_matching(/already has a change from 1 Jun 2023 coming up/))
+    end
+
+    it "lets a correction fix it, from the same month, within 30% of it" do
+      expect(record(reason: "correction", annual_salary: 1_150_000, added_on: Date.new(2023, 7, 1), note: "Typo").errors[:added_on])
+        .to include("must be 1 Jun 2023, to correct the change coming up then")
+
+      fix = record(reason: "correction", annual_salary: 1_050_000, added_on: Date.new(2023, 6, 1), note: "Typed 11 instead of 10.5")
+      expect(fix.errors).to be_empty
+      expect(employee.salary_histories.reload.map(&:annual_salary)).to eq([ 1_000_000, 1_100_000, 1_050_000 ])
     end
   end
 
