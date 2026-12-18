@@ -1,10 +1,14 @@
-import { AppShell, Container, Group } from '@mantine/core'
+import { AppShell, Container, Group, Stack, Text, Title } from '@mantine/core'
 
 import { Logo } from './components/Logo'
 import { ProfileMenu } from './components/ProfileMenu'
 import { EmployeesPage } from './features/employees/EmployeesPage'
+import { Link } from './lib/Link'
+import { useRoute } from './lib/router'
 
 export default function App() {
+  const route = useRoute()
+
   return (
     <AppShell header={{ height: 60 }} padding="md">
       <AppShell.Header>
@@ -17,9 +21,20 @@ export default function App() {
       </AppShell.Header>
       <AppShell.Main>
         <Container size="xl">
-          <EmployeesPage />
+          {route.name === 'list' && <EmployeesPage />}
+          {route.name !== 'list' && <NotFound />}
         </Container>
       </AppShell.Main>
     </AppShell>
+  )
+}
+
+function NotFound() {
+  return (
+    <Stack align="center" gap="xs" py="xl">
+      <Title order={2}>Page not found</Title>
+      <Text c="dimmed">There is nothing at this address.</Text>
+      <Link to="/">Go to People &amp; pay</Link>
+    </Stack>
   )
 }
