@@ -3,6 +3,8 @@ class Employee < ApplicationRecord
 
   belongs_to :country
   has_many :salary_histories, -> { chronological }, dependent: :restrict_with_exception, inverse_of: :employee
+  # Today's salary and job title: the salary history line marked current.
+  has_one :current_salary, -> { where(is_current: true) }, class_name: "SalaryHistory", inverse_of: :employee
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :full_name, with: ->(name) { name.squish }
@@ -10,10 +12,8 @@ class Employee < ApplicationRecord
   validates :full_name, presence: true, length: { maximum: 120 }
   validates :email, presence: true, uniqueness: true,
                     format: { with: URI::MailTo::EMAIL_REGEXP }
-  validates :department, inclusion: { in: Catalog::DEPARTMENTS }
   validates :employment_type, inclusion: { in: Catalog::EMPLOYMENT_TYPES }
   validates :joined_on, presence: true
-  validate :job_title_belongs_to_department
   validate :exit_not_before_joining
 
   scope :active, -> { where(exited_on: nil) }
@@ -28,14 +28,10 @@ class Employee < ApplicationRecord
   def code = id && format(CODE_FORMAT, id)
   def currency = country&.currency
   def exited? = exited_on.present?
+  def job_title = current_salary&.job_title
+  def department = job_title&.department
 
   private
-
-  def job_title_belongs_to_department
-    return if Catalog.job_titles_for(department).include?(job_title)
-
-    errors.add(:job_title, "is not a job title in #{department.presence || 'this department'}")
-  end
 
   def exit_not_before_joining
     return unless exited_on && joined_on && exited_on < joined_on

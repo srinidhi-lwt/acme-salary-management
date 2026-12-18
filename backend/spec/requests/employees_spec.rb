@@ -2,8 +2,9 @@ require "rails_helper"
 
 RSpec.describe "Employees API", type: :request do
   describe "GET /api/employees" do
-    it "lists employees with their code, country and currency" do
-      employee = create(:employee, full_name: "Ananya Rao")
+    it "lists employees with their code, country, job and current salary" do
+      lead = create(:job_title, title: "Lead Engineer", level: 3)
+      employee = create(:employee, :with_salary, full_name: "Ananya Rao", job_title: lead, annual_salary: 2_160_000)
 
       get "/api/employees"
 
@@ -15,8 +16,11 @@ RSpec.describe "Employees API", type: :request do
           "country_code" => "IN",
           "full_name" => "Ananya Rao",
           "country_name" => "India",
-          "currency" => "INR",
-          "status" => "active"
+          "status" => "active",
+          "job_title" => "Lead Engineer",
+          "department" => "Engineering",
+          "annual_salary" => 2_160_000,
+          "currency" => "INR"
         )
       )
     end

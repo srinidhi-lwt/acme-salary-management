@@ -29,17 +29,6 @@ RSpec.describe Employee do
       expect(build(:employee, country: nil)).not_to be_valid
     end
 
-    it "only accepts departments from the fixed list" do
-      expect(build(:employee, department: "Space")).not_to be_valid
-    end
-
-    it "only accepts a job title that belongs to the department" do
-      employee = build(:employee, department: "Sales", job_title: "Software Engineer")
-
-      expect(employee).not_to be_valid
-      expect(employee.errors[:job_title]).to include("is not a job title in Sales")
-    end
-
     it "only accepts full-time or contractor" do
       expect(build(:employee, employment_type: "intern")).not_to be_valid
     end
@@ -79,6 +68,16 @@ RSpec.describe Employee do
 
       expect(build(:employee).currency).to eq("INR")
       expect(build(:employee, country: singapore).currency).to eq("SGD")
+    end
+  end
+
+  describe "job title and department" do
+    it "come from the current salary line" do
+      lead = create(:job_title, title: "Lead Engineer", level: 3)
+      employee = create(:employee, :with_salary, job_title: lead)
+
+      expect(employee.job_title).to eq(lead)
+      expect(employee.department.name).to eq("Engineering")
     end
   end
 
