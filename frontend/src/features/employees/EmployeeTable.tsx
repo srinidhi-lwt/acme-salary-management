@@ -94,7 +94,7 @@ function EmployeeRow({ employee }: { employee: Employee }) {
         <Group gap="xs" wrap="nowrap">
           <Text fw={500}>{employee.full_name}</Text>
           {employee.exited_on && (
-            <Badge variant="light" color="gray" size="sm">
+            <Badge variant="light" color="red" c="red.8" size="sm" tt="none" style={{ flexShrink: 0 }}>
               Left {formatDate(employee.exited_on)}
             </Badge>
           )}
