@@ -48,6 +48,8 @@ function ExitForm({ employee, onDone }: { employee: Employee; onDone: () => void
   const [lastDay, setLastDay] = useState(() => suggestedLastDay(today, false))
   const [shownMonth, setShownMonth] = useState(lastDay)
   const [note, setNote] = useState('')
+  // Shown once they try to save without saying why.
+  const [noteMissing, setNoteMissing] = useState(false)
   const queryClient = useQueryClient()
 
   const allowed = exitWindow(today, immediate)
@@ -112,17 +114,16 @@ function ExitForm({ employee, onDone }: { employee: Employee; onDone: () => void
       </Stack>
 
       <Textarea
-        label={
-          <>
-            Note{' '}
-            <Text span size="sm" c="dimmed" fw={400}>
-              (optional)
-            </Text>
-          </>
-        }
-        placeholder="e.g. Resigned to move abroad"
+        label="Note"
+        withAsterisk
+        required
+        placeholder="Why are they leaving? e.g. Resigned to move abroad"
         value={note}
-        onChange={(event) => setNote(event.currentTarget.value)}
+        onChange={(event) => {
+          setNote(event.currentTarget.value)
+          setNoteMissing(false)
+        }}
+        error={noteMissing ? 'Add a note saying why they are leaving' : undefined}
         maxLength={500}
         autosize
         minRows={2}
@@ -153,7 +154,11 @@ function ExitForm({ employee, onDone }: { employee: Employee; onDone: () => void
           <Button variant="default" onClick={onDone} disabled={save.isPending}>
             Cancel
           </Button>
-          <Button color="red" onClick={() => save.mutate()} loading={save.isPending}>
+          <Button
+            color="red"
+            loading={save.isPending}
+            onClick={() => (note.trim() ? save.mutate() : setNoteMissing(true))}
+          >
             Record exit
           </Button>
         </Group>

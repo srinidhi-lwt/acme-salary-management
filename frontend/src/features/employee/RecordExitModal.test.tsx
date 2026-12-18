@@ -83,9 +83,20 @@ describe('Record exit', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
+  it('needs a note before saving, and sends nothing without one', async () => {
+    const fetchMock = fakeApi({ status: 201, body: {} })
+    const form = await openForm()
+
+    await userEvent.click(within(form).getByRole('button', { name: 'Record exit' }))
+
+    expect(within(form).getByText('Add a note saying why they are leaving')).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+  })
+
   it('shows what the server refused, and keeps the form open', async () => {
     fakeApi({ status: 422, body: { errors: ['An exit is already recorded for Ben Harris'] } })
     const form = await openForm()
+    await userEvent.type(within(form).getByRole('textbox', { name: /Note/ }), 'Resigned')
 
     await userEvent.click(within(form).getByRole('button', { name: 'Record exit' }))
 

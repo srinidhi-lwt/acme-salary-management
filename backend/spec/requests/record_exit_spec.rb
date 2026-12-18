@@ -14,18 +14,18 @@ RSpec.describe "Record exit API", type: :request do
   end
 
   it "shows the exit on the details page data" do
-    post "/api/employees/#{employee.id}/exit", params: { last_working_day: Date.current.iso8601, immediate: true }, as: :json
+    post "/api/employees/#{employee.id}/exit", params: { last_working_day: Date.current.iso8601, immediate: true, note: "Contract ended" }, as: :json
 
     get "/api/employees/#{employee.id}"
     expect(response.parsed_body["exit"]).to eq(
       "last_working_day" => Date.current.iso8601, "recorded_by" => "Meera Iyer",
-      "recorded_on" => Date.current.iso8601, "note" => nil
+      "recorded_on" => Date.current.iso8601, "note" => "Contract ended"
     )
     expect(response.parsed_body["employee"]["status"]).to eq("exited")
   end
 
   it "explains what is wrong, and saves nothing" do
-    post "/api/employees/#{employee.id}/exit", params: { last_working_day: (Date.current + 61).iso8601 }, as: :json
+    post "/api/employees/#{employee.id}/exit", params: { last_working_day: (Date.current + 61).iso8601, note: "Resigned" }, as: :json
 
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.parsed_body["errors"].first).to start_with("Last working day must be between")

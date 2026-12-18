@@ -5,8 +5,8 @@ RSpec.describe ExitRecord do
   let(:hr) { create(:user) }
   let(:employee) { create(:employee, :with_salary, joined_on: Date.new(2022, 4, 1)) }
 
-  def record(**attributes)
-    described_class.new(employee:, recorded_by: hr, **attributes).tap { |r| r.today = today }
+  def record(note: "Resigned", **attributes)
+    described_class.new(employee:, recorded_by: hr, note:, **attributes).tap { |r| r.today = today }
   end
 
   def day_errors(**attributes)
@@ -46,7 +46,15 @@ RSpec.describe ExitRecord do
 
   it "needs a last working day and who is recording it" do
     expect(record(last_working_day: nil)).not_to be_valid
-    expect(described_class.new(employee:, last_working_day: today)).not_to be_valid
+    expect(described_class.new(employee:, last_working_day: today, note: "Resigned")).not_to be_valid
+  end
+
+  it "needs a note saying why they are leaving" do
+    exit = record(last_working_day: today + 30, note: "  ")
+
+    expect(exit.save).to be(false)
+    expect(exit.errors[:note]).to include("is needed: say why they are leaving")
+    expect(employee.reload.exited_on).to be_nil
   end
 
   it "is refused when an exit is already recorded, and changes nothing" do
