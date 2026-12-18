@@ -29,9 +29,9 @@ export function EmployeesPage() {
     <>
       <Group justify="space-between" align="baseline" mb="md">
         <div>
-          <Title order={2}>People &amp; pay</Title>
+          <Title order={2}>People &amp; salaries</Title>
           <Text c="dimmed" size="sm">
-            Everyone&apos;s current pay, by country, team and role
+            Everyone&apos;s current salary, by country, team and role
           </Text>
         </div>
         {data && (

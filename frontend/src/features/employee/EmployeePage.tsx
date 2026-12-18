@@ -27,7 +27,7 @@ export function EmployeePage({ id }: { id: number }) {
   return (
     <Stack gap="lg">
       <Link to={backToList()} fw={500} size="sm" style={{ alignSelf: 'flex-start' }}>
-        ← People &amp; pay
+        ← People &amp; salaries
       </Link>
 
       {error instanceof ApiError && error.status === 404 ? (

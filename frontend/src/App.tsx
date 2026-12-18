@@ -36,7 +36,7 @@ function NotFound() {
     <Stack align="center" gap="xs" py="xl">
       <Title order={2}>Page not found</Title>
       <Text c="dimmed">There is nothing at this address.</Text>
-      <Link to="/">Go to People &amp; pay</Link>
+      <Link to="/">Go to People &amp; salaries</Link>
     </Stack>
   )
 }

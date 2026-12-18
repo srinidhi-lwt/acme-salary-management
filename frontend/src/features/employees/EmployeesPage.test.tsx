@@ -53,7 +53,7 @@ describe('EmployeesPage', () => {
     renderWithProviders(<EmployeesPage />)
 
     expect(await screen.findByText('Ananya Rao')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'People & pay' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'People & salaries' })).toBeInTheDocument()
     expect(screen.getByText('1 person matches')).toBeInTheDocument()
     expect(screen.getByText('₹21,60,000')).toBeInTheDocument()
     expect(employeeRequests(fetchMock)[0]).toContain('status=active')
