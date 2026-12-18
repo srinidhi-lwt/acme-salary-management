@@ -2,6 +2,7 @@ import { AppShell, Container, Group, Stack, Text, Title } from '@mantine/core'
 
 import { Logo } from './components/Logo'
 import { ProfileMenu } from './components/ProfileMenu'
+import { EmployeePage } from './features/employee/EmployeePage'
 import { EmployeesPage } from './features/employees/EmployeesPage'
 import { Link } from './lib/Link'
 import { useRoute } from './lib/router'
@@ -22,7 +23,8 @@ export default function App() {
       <AppShell.Main>
         <Container size="xl">
           {route.name === 'list' && <EmployeesPage />}
-          {route.name !== 'list' && <NotFound />}
+          {route.name === 'employee' && <EmployeePage key={route.id} id={route.id} />}
+          {route.name === 'not_found' && <NotFound />}
         </Container>
       </AppShell.Main>
     </AppShell>
