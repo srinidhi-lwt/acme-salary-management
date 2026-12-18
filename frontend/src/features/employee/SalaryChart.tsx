@@ -12,9 +12,14 @@ import { chartGeometry, HEIGHT, WIDTH } from './chartGeometry'
 const LEGEND: { reasons: SalaryReason[]; label: string }[] = [
   { reasons: ['joining', 'annual_raise'], label: 'Joining or annual raise' },
   { reasons: ['promotion'], label: 'Promotion' },
-  { reasons: ['adjustment'], label: 'Adjustment' },
   { reasons: ['correction'], label: 'Correction' },
 ]
+
+// Adjustment is no longer a reason: a correction covers it now. Old
+// adjustment lines are drawn as corrections, and say what they were saved as.
+const chartReason = (reason: SalaryReason): SalaryReason => (reason === 'adjustment' ? 'correction' : reason)
+const chartLabel = (reason: SalaryReason) =>
+  reason === 'adjustment' ? 'Correction (saved as Adjustment)' : REASONS[reason].label
 
 type Props = {
   lines: LineWithChange[]
@@ -31,7 +36,7 @@ export function SalaryChart({ lines, until }: Props) {
   const shown = chart.points.find((p) => p.line.id === active)
 
   const describe = (line: SalaryLine & { changePct: number | null }) =>
-    `${formatDate(line.added_on)}, ${REASONS[line.reason].label}, ${formatMoney(line.annual_salary, line.currency)}` +
+    `${formatDate(line.added_on)}, ${chartLabel(line.reason)}, ${formatMoney(line.annual_salary, line.currency)}` +
     (line.changePct === null ? '' : `, ${formatPercent(line.changePct)}`)
 
   return (
@@ -120,7 +125,7 @@ export function SalaryChart({ lines, until }: Props) {
                 }}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d={REASONS[line.reason].shape} fill={REASONS[line.reason].color} stroke="#fff" strokeWidth={2} />
+                  <path d={REASONS[chartReason(line.reason)].shape} fill={REASONS[chartReason(line.reason)].color} stroke="#fff" strokeWidth={2} />
                 </svg>
               </UnstyledButton>
             ))}
@@ -168,7 +173,7 @@ function Tooltip({ line, x, y }: { line: LineWithChange; x: number; y: number })
         {formatDate(line.added_on)}
       </Text>
       <Text size="sm" fw={600}>
-        {REASONS[line.reason].label}
+        {chartLabel(line.reason)}
       </Text>
       <Text fw={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
         {formatMoney(line.annual_salary, line.currency)}{' '}
