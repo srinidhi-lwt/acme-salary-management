@@ -47,7 +47,7 @@ export function EmployeesPage() {
       {data && total === 0 ? (
         <NoMatches onClear={clearAll} />
       ) : (
-        <EmployeeTable employees={data?.employees} />
+        <EmployeeTable employees={data?.employees} query={query} onSort={(sort, dir) => update({ sort, dir })} />
       )}
 
       {total > PER_PAGE && (

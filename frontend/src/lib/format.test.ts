@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDate, formatMoney, parseDate } from './format'
+import { formatDate, formatMoney, formatYears, parseDate, yearsAtAcme } from './format'
 
 // Intl uses non-breaking spaces in some locales; compare with plain spaces.
 const plain = (text: string) => text.replace(/\s/g, ' ')
@@ -28,5 +28,24 @@ describe('parseDate', () => {
 describe('formatDate', () => {
   it('shows day, short month and year', () => {
     expect(formatDate('2019-06-03')).toBe('3 Jun 2019')
+  })
+})
+
+describe('yearsAtAcme', () => {
+  const today = new Date(2026, 11, 18)
+
+  it('counts whole years up to today', () => {
+    expect(yearsAtAcme('2021-12-18', null, today)).toBe(5)
+    expect(yearsAtAcme('2021-12-19', null, today)).toBe(4)
+  })
+
+  it('stops counting at the exit date', () => {
+    expect(yearsAtAcme('2015-01-01', '2017-01-01', today)).toBe(2)
+  })
+
+  it('reads in plain words', () => {
+    expect(formatYears(0)).toBe('under 1 year')
+    expect(formatYears(1)).toBe('1 year')
+    expect(formatYears(7)).toBe('7 years')
   })
 })

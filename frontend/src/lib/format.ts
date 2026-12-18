@@ -27,3 +27,20 @@ export function formatMoney(amount: number, currency: string): string {
 export function formatDate(isoDate: string): string {
   return parseDate(isoDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
+
+// Whole years at ACME, counted to the exit date for people who left,
+// the same way the server's "Years at ACME" filter counts them.
+export function yearsAtAcme(joinedOn: string, exitedOn: string | null, today: Date = new Date()): number {
+  const start = parseDate(joinedOn)
+  const end = exitedOn ? parseDate(exitedOn) : today
+  let years = end.getFullYear() - start.getFullYear()
+  const beforeAnniversary =
+    end.getMonth() < start.getMonth() || (end.getMonth() === start.getMonth() && end.getDate() < start.getDate())
+  if (beforeAnniversary) years -= 1
+  return Math.max(years, 0)
+}
+
+export function formatYears(years: number): string {
+  if (years < 1) return 'under 1 year'
+  return years === 1 ? '1 year' : `${years} years`
+}

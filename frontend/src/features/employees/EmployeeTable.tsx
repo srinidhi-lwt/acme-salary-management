@@ -1,24 +1,44 @@
-import { Badge, Skeleton, Table, Text } from '@mantine/core'
+import { Badge, Group, Skeleton, Table, Text, UnstyledButton } from '@mantine/core'
 
 import type { Employee } from '../../api/employees'
-import { formatDate, formatMoney } from '../../lib/format'
+import { formatDate, formatMoney, formatYears, yearsAtAcme } from '../../lib/format'
+import type { ListQuery, Sort } from './listQuery'
+import { canSortBySalary } from './listQuery'
 
 const COLUMNS = 8
 
-export function EmployeeTable({ employees }: { employees: Employee[] | undefined }) {
+type Props = {
+  employees: Employee[] | undefined
+  query: ListQuery
+  onSort: (sort: Sort, dir: 'asc' | 'desc') => void
+}
+
+export function EmployeeTable({ employees, query, onSort }: Props) {
+  // Clicking the sorted column flips its direction; another column starts A–Z / oldest first.
+  const sortBy = (sort: Sort) => onSort(sort, query.sort === sort && query.dir === 'asc' ? 'desc' : 'asc')
+
   return (
     <Table.ScrollContainer minWidth={900} mt="md">
       <Table striped highlightOnHover verticalSpacing="sm">
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Code</Table.Th>
-            <Table.Th>Name</Table.Th>
+            <SortableTh label="Name" column="name" query={query} onClick={sortBy} />
             <Table.Th>Job title</Table.Th>
             <Table.Th>Department</Table.Th>
             <Table.Th>Country</Table.Th>
             <Table.Th>Type</Table.Th>
-            <Table.Th>Joined</Table.Th>
-            <Table.Th ta="right">Yearly salary</Table.Th>
+            <SortableTh label="Joined" column="joined" query={query} onClick={sortBy} />
+            {canSortBySalary(query) ? (
+              <SortableTh label="Yearly salary" column="salary" query={query} onClick={sortBy} align="right" />
+            ) : (
+              <Table.Th ta="right">
+                <div>Yearly salary</div>
+                <Text size="xs" c="dimmed" fw={400}>
+                  Pick one country to sort
+                </Text>
+              </Table.Th>
+            )}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -30,33 +50,76 @@ export function EmployeeTable({ employees }: { employees: Employee[] | undefined
                   </Table.Td>
                 </Table.Tr>
               ))
-            : employees.map((employee) => (
-                <Table.Tr key={employee.id}>
-                  <Table.Td>
-                    <Text ff="monospace" size="sm">{employee.code}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text fw={500}>{employee.full_name}</Text>
-                    <Text size="xs" c="dimmed">{employee.email}</Text>
-                  </Table.Td>
-                  <Table.Td>{employee.job_title}</Table.Td>
-                  <Table.Td>{employee.department}</Table.Td>
-                  <Table.Td>{employee.country_name}</Table.Td>
-                  <Table.Td>
-                    <Badge variant="light" color={employee.employment_type === 'contractor' ? 'orange' : 'grape'}>
-                      {employee.employment_type === 'contractor' ? 'Contractor' : 'Full-time'}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>{formatDate(employee.joined_on)}</Table.Td>
-                  <Table.Td ta="right" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-                    {employee.annual_salary !== null && employee.currency
-                      ? formatMoney(employee.annual_salary, employee.currency)
-                      : '—'}
-                  </Table.Td>
-                </Table.Tr>
-              ))}
+            : employees.map((employee) => <EmployeeRow key={employee.id} employee={employee} />)}
         </Table.Tbody>
       </Table>
     </Table.ScrollContainer>
+  )
+}
+
+function SortableTh(props: {
+  label: string
+  column: Sort
+  query: ListQuery
+  onClick: (column: Sort) => void
+  align?: 'right'
+}) {
+  const { label, column, query, onClick, align } = props
+  const active = query.sort === column
+  const arrow = active ? (query.dir === 'asc' ? '↑' : '↓') : '↕'
+
+  return (
+    <Table.Th ta={align} aria-sort={active ? (query.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <UnstyledButton onClick={() => onClick(column)} fw={700} fz="sm">
+        {label}{' '}
+        <Text span c={active ? 'grape.7' : 'dimmed'} aria-hidden>
+          {arrow}
+        </Text>
+      </UnstyledButton>
+    </Table.Th>
+  )
+}
+
+function EmployeeRow({ employee }: { employee: Employee }) {
+  const contractor = employee.employment_type === 'contractor'
+
+  return (
+    <Table.Tr>
+      <Table.Td>
+        <Text ff="monospace" size="sm">
+          {employee.code}
+        </Text>
+      </Table.Td>
+      <Table.Td>
+        <Group gap="xs" wrap="nowrap">
+          <Text fw={500}>{employee.full_name}</Text>
+          {employee.exited_on && (
+            <Badge variant="light" color="gray" size="sm">
+              Left {formatDate(employee.exited_on)}
+            </Badge>
+          )}
+        </Group>
+        <Text size="xs" c="dimmed">
+          {employee.email}
+        </Text>
+      </Table.Td>
+      <Table.Td>{employee.job_title}</Table.Td>
+      <Table.Td>{employee.department}</Table.Td>
+      <Table.Td>{employee.country_name}</Table.Td>
+      <Table.Td>
+        <Badge variant="light" color={contractor ? 'orange' : 'grape'}>
+          {contractor ? 'Contractor' : 'Full-time'}
+        </Badge>
+      </Table.Td>
+      <Table.Td>
+        <Text size="sm">{formatDate(employee.joined_on)}</Text>
+        <Text size="xs" c="dimmed">
+          {formatYears(yearsAtAcme(employee.joined_on, employee.exited_on))}
+        </Text>
+      </Table.Td>
+      <Table.Td ta="right" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+        {employee.annual_salary !== null && employee.currency ? formatMoney(employee.annual_salary, employee.currency) : '—'}
+      </Table.Td>
+    </Table.Tr>
   )
 }
