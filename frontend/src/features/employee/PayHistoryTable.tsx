@@ -66,11 +66,6 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm">{line.recorded_by}</Text>
-                  {line.edited_by && line.edited_on && (
-                    <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
-                      Replaced {formatDate(line.edited_on)} by {line.edited_by}
-                    </Text>
-                  )}
                 </Table.Td>
                 <Table.Td c="dimmed">{line.note}</Table.Td>
               </Table.Tr>

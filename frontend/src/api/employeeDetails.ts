@@ -6,8 +6,8 @@ export type SalaryReason = 'joining' | 'annual_raise' | 'promotion' | 'adjustmen
 export type SalaryLine = {
   id: number
   added_on: string
-  // Set once a later line replaced this one.
-  edited_on: string | null
+  // The person's latest line: today's pay. Lines are only ever added, so a
+  // line counts as replaced on the next line's date, by its recorder.
   is_current: boolean
   reason: SalaryReason
   note: string | null
@@ -15,9 +15,8 @@ export type SalaryLine = {
   currency: string
   job_title: string
   department: string
-  // The audit trail: who added this line, and who replaced it (null while current).
+  // The audit trail: who added this line.
   recorded_by: string
-  edited_by: string | null
 }
 
 // The person's current exit: recorded and not cancelled.

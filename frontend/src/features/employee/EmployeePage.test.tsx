@@ -52,15 +52,16 @@ describe('EmployeePage', () => {
     expect(screen.queryByRole('button', { name: 'Record exit' })).not.toBeInTheDocument()
   })
 
-  it('names who recorded each line, and who replaced it and when', async () => {
+  it('names who recorded each line, and tags only the latest as current', async () => {
     fakeApi(200, ben)
     renderWithProviders(<EmployeePage id={5936} />)
 
     const rows = (await screen.findAllByRole('row')).slice(1)
     expect(rows[0]).toHaveTextContent('Sara Lim')
-    expect(rows[0]).not.toHaveTextContent('Replaced')
+    expect(rows[0]).toHaveTextContent('Current')
     expect(rows[1]).toHaveTextContent('Daniel Brooks')
-    expect(rows[1]).toHaveTextContent('Replaced 1 Apr 2026 by Sara Lim')
+    expect(rows[1]).not.toHaveTextContent('Current')
+    expect(screen.queryByText(/Replaced/)).not.toBeInTheDocument()
   })
 
   it('returns to the list with the filters it came from', async () => {
