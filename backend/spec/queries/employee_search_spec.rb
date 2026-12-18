@@ -23,16 +23,16 @@ RSpec.describe EmployeeSearch do
     before do
       person("Ananya Rao")
       person("Arjun Sharma", exited_on: Date.new(2025, 10, 31))
-      person("Asha Leaving", exited_on: Date.new(2027, 1, 31))
+      person("Asha Nair", exited_on: Date.new(2027, 1, 31))
     end
 
     it "shows only active people by default, including those serving their notice" do
-      expect(names).to eq([ "Ananya Rao", "Asha Leaving" ])
+      expect(names).to eq([ "Ananya Rao", "Asha Nair" ])
     end
 
     it "can show people who left, or everyone" do
       expect(names(status: "left")).to eq([ "Arjun Sharma" ])
-      expect(names(status: "all")).to eq([ "Ananya Rao", "Arjun Sharma", "Asha Leaving" ])
+      expect(names(status: "all")).to eq([ "Ananya Rao", "Arjun Sharma", "Asha Nair" ])
     end
   end
 

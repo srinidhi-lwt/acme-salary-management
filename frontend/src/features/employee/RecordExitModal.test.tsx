@@ -38,7 +38,7 @@ describe('Record exit', () => {
 
     expect(within(form).getByTestId('last-working-day')).toHaveTextContent('16 Feb 2027')
     expect(within(form).getByText('Any day from today to 16 Feb 2027 (60 days)')).toBeInTheDocument()
-    expect(within(form).getByText(/Ben stays Active, tagged Leaving/)).toBeInTheDocument()
+    expect(within(form).getByText(/Ben stays Active, tagged On notice/)).toBeInTheDocument()
   })
 
   it('fills in today when they were let go, and opens the last 10 days', async () => {

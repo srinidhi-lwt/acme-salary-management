@@ -12,8 +12,8 @@ export type Employee = {
   employment_type: 'full_time' | 'contractor'
   joined_on: string
   exited_on: string | null
-  // Leaving: exit recorded, last working day still ahead.
-  status: 'active' | 'leaving' | 'exited'
+  // On notice: exit recorded, last working day still ahead.
+  status: 'active' | 'on_notice' | 'exited'
   // From the salary history line marked current.
   job_title: string | null
   department: string | null

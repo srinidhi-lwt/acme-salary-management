@@ -3,7 +3,7 @@ import { Badge } from '@mantine/core'
 import type { Employee } from '../api/employees'
 import { formatDate } from '../lib/format'
 
-// Leaving: the exit is recorded and the last working day is still ahead.
+// On notice: the exit is recorded and the last working day is still ahead.
 // Left: that day has passed. Active people get a tag only where asked.
 export function StatusBadge({
   employee,
@@ -15,10 +15,10 @@ export function StatusBadge({
   showActive?: boolean
 }) {
   const style = { flexShrink: 0 }
-  if (employee.status === 'leaving' && employee.exited_on) {
+  if (employee.status === 'on_notice' && employee.exited_on) {
     return (
       <Badge variant="light" color="orange" c="orange.9" size={size} tt="none" style={style}>
-        Leaving · last day {formatDate(employee.exited_on)}
+        On notice · last day {formatDate(employee.exited_on)}
       </Badge>
     )
   }

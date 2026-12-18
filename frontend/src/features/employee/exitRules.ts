@@ -30,13 +30,13 @@ export function exitOutcome(fullName: string, lastDay: string, today: Date) {
   const name = fullName.trim().split(/\s+/)[0]
   if (parseDate(lastDay) > today) {
     return {
-      leaving: true,
+      onNotice: true,
       // Non-breaking spaces keep the date on one line.
-      text: `${name} stays Active, tagged Leaving, until the last working day, ${formatDate(lastDay).replace(/ /g, '\u00a0')}. From then on, ${name} is listed as Left. Pay changes stop now, except corrections.`,
+      text: `${name} stays Active, tagged On notice, until the last working day, ${formatDate(lastDay).replace(/ /g, '\u00a0')}. From then on, ${name} is listed as Left. Pay changes stop now, except corrections.`,
     }
   }
   return {
-    leaving: false,
+    onNotice: false,
     text: `${name} is listed as Left straight away. Pay changes stop, except corrections.`,
   }
 }

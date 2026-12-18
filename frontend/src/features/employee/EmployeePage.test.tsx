@@ -39,15 +39,15 @@ describe('EmployeePage', () => {
     expect(rows[13]).toHaveTextContent('Joining')
   })
 
-  it('shows a recorded exit: Leaving tag, who recorded it, and no Record exit button', async () => {
+  it('shows a recorded exit: On notice tag, who recorded it, and no Record exit button', async () => {
     fakeApi(200, {
       ...ben,
-      employee: { ...ben.employee, exited_on: '2027-02-16', status: 'leaving' },
+      employee: { ...ben.employee, exited_on: '2027-02-16', status: 'on_notice' },
       exit: { last_working_day: '2027-02-16', recorded_by: 'Meera Iyer', recorded_on: '2026-12-18', note: 'Moving abroad' },
     })
     renderWithProviders(<EmployeePage id={5936} />)
 
-    expect(await screen.findByText('Leaving · last day 16 Feb 2027')).toBeInTheDocument()
+    expect(await screen.findByText('On notice · last day 16 Feb 2027')).toBeInTheDocument()
     expect(screen.getByText(/Exit recorded by Meera Iyer on 18 Dec 2026/)).toHaveTextContent('“Moving abroad”')
     expect(screen.queryByRole('button', { name: 'Record exit' })).not.toBeInTheDocument()
   })

@@ -5,9 +5,9 @@ import { renderWithProviders } from '../test/render'
 import { StatusBadge } from './StatusBadge'
 
 describe('StatusBadge', () => {
-  it('says Leaving with the last working day while the notice is served', () => {
-    renderWithProviders(<StatusBadge employee={{ status: 'leaving', exited_on: '2027-02-16' }} />)
-    expect(screen.getByText('Leaving · last day 16 Feb 2027')).toBeInTheDocument()
+  it('says On notice with the last working day while the notice is served', () => {
+    renderWithProviders(<StatusBadge employee={{ status: 'on_notice', exited_on: '2027-02-16' }} />)
+    expect(screen.getByText('On notice · last day 16 Feb 2027')).toBeInTheDocument()
   })
 
   it('says Left once the last working day has passed', () => {

@@ -43,7 +43,7 @@ class SalaryChange
 
   def follows_the_rules
     if employee.exit_recorded? && reason != "correction"
-      errors.add(:base, "#{employee.full_name} is leaving or has left; only a correction can be recorded")
+      errors.add(:base, "#{employee.full_name} is on notice or has left; only a correction can be recorded")
     elsif reason == "joining"
       joining_rules
     elsif current.nil?

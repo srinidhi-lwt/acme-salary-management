@@ -128,7 +128,7 @@ function ExitForm({ employee, onDone }: { employee: Employee; onDone: () => void
         minRows={2}
       />
 
-      <Paper radius="md" p="md" bg={outcome.leaving ? 'orange.0' : 'red.0'}>
+      <Paper radius="md" p="md" bg={outcome.onNotice ? 'orange.0' : 'red.0'}>
         <Text size="sm">{outcome.text}</Text>
       </Paper>
 

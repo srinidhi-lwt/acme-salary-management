@@ -107,10 +107,10 @@ RSpec.describe Employee do
     end
 
     it "keeps people serving their notice active until their last working day has passed" do
-      leaving = create(:employee, exited_on: today + 30)
+      on_notice = create(:employee, exited_on: today + 30)
       last_day_today = create(:employee, exited_on: today)
 
-      expect(described_class.active(today)).to contain_exactly(leaving)
+      expect(described_class.active(today)).to contain_exactly(on_notice)
       expect(described_class.exited(today)).to contain_exactly(last_day_today)
     end
   end
@@ -118,9 +118,9 @@ RSpec.describe Employee do
   describe "#status" do
     let(:today) { Date.new(2026, 12, 18) }
 
-    it "is active, leaving (last day ahead) or exited (last day today or earlier)" do
+    it "is active, on notice (last day ahead) or exited (last day today or earlier)" do
       expect(build(:employee).status(today)).to eq("active")
-      expect(build(:employee, exited_on: today + 1).status(today)).to eq("leaving")
+      expect(build(:employee, exited_on: today + 1).status(today)).to eq("on_notice")
       expect(build(:employee, exited_on: today).status(today)).to eq("exited")
     end
   end

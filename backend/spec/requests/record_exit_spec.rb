@@ -5,11 +5,11 @@ RSpec.describe "Record exit API", type: :request do
   let(:employee) { create(:employee, :with_salary, full_name: "Ben Harris") }
   let(:last_day) { Date.current + 60 }
 
-  it "records the exit as the signed-in HR user and returns the person, now leaving" do
+  it "records the exit as the signed-in HR user and returns the person, now on notice" do
     post "/api/employees/#{employee.id}/exit", params: { last_working_day: last_day.iso8601, note: "Moving abroad" }, as: :json
 
     expect(response).to have_http_status(:created)
-    expect(response.parsed_body["employee"]).to include("exited_on" => last_day.iso8601, "status" => "leaving")
+    expect(response.parsed_body["employee"]).to include("exited_on" => last_day.iso8601, "status" => "on_notice")
     expect(employee.reload).to have_attributes(exit_recorded_by: meera, exit_recorded_on: Date.current, exit_note: "Moving abroad")
   end
 
