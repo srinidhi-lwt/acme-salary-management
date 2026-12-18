@@ -39,6 +39,17 @@ describe('EmployeePage', () => {
     expect(rows[13]).toHaveTextContent('Joining')
   })
 
+  it('names who recorded each line, and who replaced it and when', async () => {
+    fakeApi(200, ben)
+    renderWithProviders(<EmployeePage id={5936} />)
+
+    const rows = (await screen.findAllByRole('row')).slice(1)
+    expect(rows[0]).toHaveTextContent('Sara Lim')
+    expect(rows[0]).not.toHaveTextContent('Replaced')
+    expect(rows[1]).toHaveTextContent('Daniel Brooks')
+    expect(rows[1]).toHaveTextContent('Replaced 1 Apr 2026 by Sara Lim')
+  })
+
   it('returns to the list with the filters it came from', async () => {
     fakeApi(200, ben)
     window.history.replaceState({ listSearch: '?country=IN' }, '', '/employees/5936')

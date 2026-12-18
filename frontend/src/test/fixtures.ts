@@ -2,6 +2,8 @@ import type { EmployeeDetails, SalaryLine, SalaryReason } from '../api/employeeD
 
 // Ben Harris (ACM-05936) from the 10,000-person seed: a promotion, a
 // retention adjustment, and a typo (an extra zero) corrected two days later.
+const RECORDERS = ['Meera Iyer', 'Daniel Brooks', 'Sara Lim']
+
 const line = (
   id: number,
   added_on: string,
@@ -13,6 +15,9 @@ const line = (
 ): SalaryLine => ({
   id, added_on, edited_on, is_current: edited_on === null, reason, note, annual_salary,
   currency: 'INR', job_title, department: 'Operations',
+  // Taking turns, so each line's editor is the next line's recorder.
+  recorded_by: RECORDERS[id % 3],
+  edited_by: edited_on === null ? null : RECORDERS[(id + 1) % 3],
 })
 
 export const ben: EmployeeDetails = {

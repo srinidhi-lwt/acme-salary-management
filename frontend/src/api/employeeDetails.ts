@@ -15,6 +15,9 @@ export type SalaryLine = {
   currency: string
   job_title: string
   department: string
+  // The audit trail: who added this line, and who replaced it (null while current).
+  recorded_by: string
+  edited_by: string | null
 }
 
 export type EmployeeDetails = {

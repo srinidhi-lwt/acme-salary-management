@@ -19,19 +19,20 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
           Newest first · lines are never edited or deleted
         </Text>
       </Group>
-      <Table.ScrollContainer minWidth={860}>
+      <Table.ScrollContainer minWidth={1100}>
         <Table verticalSpacing="sm" horizontalSpacing="lg">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th w="13%">Date</Table.Th>
+              <Table.Th w="10%">Date</Table.Th>
               <Table.Th w="17%">Change</Table.Th>
-              <Table.Th w="18%">Job title</Table.Th>
-              <Table.Th w="14%" ta="right">
+              <Table.Th w="15%">Job title</Table.Th>
+              <Table.Th w="11%" ta="right">
                 Yearly pay
               </Table.Th>
-              <Table.Th w="10%" ta="right">
+              <Table.Th w="7%" ta="right">
                 Change
               </Table.Th>
+              <Table.Th w="20%">Recorded by</Table.Th>
               <Table.Th>Note</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -42,11 +43,11 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                 <Table.Td>
                   <Group gap={8} wrap="nowrap">
                     <ReasonMark reason={line.reason} />
-                    <Text size="sm" fw={500}>
+                    <Text size="sm" fw={500} style={{ whiteSpace: 'nowrap' }}>
                       {REASONS[line.reason].label}
                     </Text>
                     {line.is_current && (
-                      <Badge size="sm" variant="light" tt="none">
+                      <Badge size="sm" variant="light" tt="none" style={{ flexShrink: 0 }}>
                         Current
                       </Badge>
                     )}
@@ -62,6 +63,14 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                   style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
                 >
                   {line.changePct === null ? '—' : formatPercent(line.changePct)}
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm">{line.recorded_by}</Text>
+                  {line.edited_by && line.edited_on && (
+                    <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+                      Replaced {formatDate(line.edited_on)} by {line.edited_by}
+                    </Text>
+                  )}
                 </Table.Td>
                 <Table.Td c="dimmed">{line.note}</Table.Td>
               </Table.Tr>
