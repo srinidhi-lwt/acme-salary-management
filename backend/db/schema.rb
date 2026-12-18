@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_084140) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_084217) do
   create_table "countries", force: :cascade do |t|
     t.string "code", limit: 2, null: false
     t.string "name", null: false
@@ -33,13 +33,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_084140) do
     t.string "email", null: false
     t.string "department", null: false
     t.string "job_title", null: false
-    t.string "country_code", limit: 2, null: false
     t.string "employment_type", null: false
     t.date "joined_on", null: false
     t.date "exited_on"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["country_code", "job_title"], name: "index_employees_on_country_code_and_job_title"
+    t.integer "country_id", null: false
+    t.index ["country_id", "job_title"], name: "index_employees_on_country_id_and_job_title"
+    t.index ["country_id"], name: "index_employees_on_country_id"
     t.index ["department"], name: "index_employees_on_department"
     t.index ["email"], name: "index_employees_on_email", unique: true
     t.index ["exited_on"], name: "index_employees_on_exited_on"
@@ -56,5 +57,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_084140) do
     t.index ["title"], name: "index_job_titles_on_title", unique: true
   end
 
+  add_foreign_key "employees", "countries"
   add_foreign_key "job_titles", "departments"
 end

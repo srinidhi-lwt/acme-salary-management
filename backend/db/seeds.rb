@@ -11,7 +11,7 @@ ReferenceData.load!
   [ "Wei Ling Tan", "Operations", "Operations Manager", "SG", "full_time", "2018-07-23" ]
 ].each do |name, department, title, country, type, joined|
   Employee.find_or_create_by!(email: "#{name.parameterize(separator: '.')}@acme.example") do |e|
-    e.assign_attributes(full_name: name, department:, job_title: title, country_code: country,
+    e.assign_attributes(full_name: name, department:, job_title: title, country: Country.find_by!(code: country),
                         employment_type: type, joined_on: joined)
   end
 end

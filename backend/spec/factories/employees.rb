@@ -4,7 +4,7 @@ FactoryBot.define do
     sequence(:email) { |n| "employee#{n}@acme.example" }
     department { "Engineering" }
     job_title { "Software Engineer" }
-    country_code { "IN" }
+    country
     employment_type { "full_time" }
     joined_on { Date.new(2022, 4, 1) }
 

@@ -1,6 +1,8 @@
 class Employee < ApplicationRecord
   CODE_FORMAT = "ACM-%05d".freeze
 
+  belongs_to :country
+
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :full_name, with: ->(name) { name.squish }
 
@@ -8,7 +10,6 @@ class Employee < ApplicationRecord
   validates :email, presence: true, uniqueness: true,
                     format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :department, inclusion: { in: Catalog::DEPARTMENTS }
-  validates :country_code, inclusion: { in: Catalog::COUNTRIES.keys }
   validates :employment_type, inclusion: { in: Catalog::EMPLOYMENT_TYPES }
   validates :joined_on, presence: true
   validate :job_title_belongs_to_department
@@ -24,7 +25,6 @@ class Employee < ApplicationRecord
   end
 
   def code = id && format(CODE_FORMAT, id)
-  def country = Catalog.country(country_code)
   def currency = country&.currency
   def exited? = exited_on.present?
 

@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe "Employees API", type: :request do
   describe "GET /api/employees" do
     it "lists employees with their code, country and currency" do
-      employee = create(:employee, full_name: "Ananya Rao", country_code: "IN")
+      employee = create(:employee, full_name: "Ananya Rao")
 
       get "/api/employees"
 
@@ -12,6 +12,7 @@ RSpec.describe "Employees API", type: :request do
         a_hash_including(
           "id" => employee.id,
           "code" => employee.code,
+          "country_code" => "IN",
           "full_name" => "Ananya Rao",
           "country_name" => "India",
           "currency" => "INR",

@@ -4,7 +4,7 @@ module Api
     MAX_PER_PAGE = 100
 
     def index
-      scope = Employee.order(:id)
+      scope = Employee.includes(:country).order(:id)
       total = scope.count
       employees = scope.limit(per_page).offset((page - 1) * per_page)
 

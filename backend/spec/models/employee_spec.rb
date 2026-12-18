@@ -25,8 +25,8 @@ RSpec.describe Employee do
       expect(build(:employee, email: "ananya")).not_to be_valid
     end
 
-    it "only accepts countries from the fixed list" do
-      expect(build(:employee, country_code: "FR")).not_to be_valid
+    it "requires a country" do
+      expect(build(:employee, country: nil)).not_to be_valid
     end
 
     it "only accepts departments from the fixed list" do
@@ -75,8 +75,10 @@ RSpec.describe Employee do
 
   describe "#currency" do
     it "follows the country" do
-      expect(build(:employee, country_code: "IN").currency).to eq("INR")
-      expect(build(:employee, country_code: "SG").currency).to eq("SGD")
+      singapore = create(:country, code: "SG", name: "Singapore", currency: "SGD")
+
+      expect(build(:employee).currency).to eq("INR")
+      expect(build(:employee, country: singapore).currency).to eq("SGD")
     end
   end
 
