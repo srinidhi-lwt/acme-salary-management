@@ -5,6 +5,9 @@ FactoryBot.define do
     country
     employment_type { "full_time" }
     joined_on { Date.new(2022, 4, 1) }
+    # An exit always comes with who recorded it and when.
+    exit_recorded_by { association(:user) if exited_on }
+    exit_recorded_on { exited_on }
 
     # Gives the employee a first salary line, as hiring does.
     trait :with_salary do

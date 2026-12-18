@@ -3,6 +3,8 @@ class Employee < ApplicationRecord
   EMPLOYMENT_TYPES = %w[full_time contractor].freeze
 
   belongs_to :country
+  # The audit trail for an exit: who recorded it, and on which day.
+  belongs_to :exit_recorded_by, class_name: "User", optional: true
   has_many :salary_histories, -> { chronological }, dependent: :restrict_with_exception, inverse_of: :employee
   # Today's salary and job title: the salary history line marked current.
   has_one :current_salary, -> { where(is_current: true) }, class_name: "SalaryHistory", inverse_of: :employee
@@ -15,7 +17,9 @@ class Employee < ApplicationRecord
                     format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :employment_type, inclusion: { in: EMPLOYMENT_TYPES }
   validates :joined_on, presence: true
+  validates :exit_note, length: { maximum: 500 }
   validate :exit_not_before_joining
+  validate :exit_recorded_with_exit_date
 
   # An exit is recorded while the person serves their notice, so the last
   # working day is often in the future. Until that day has passed they are
@@ -44,5 +48,11 @@ class Employee < ApplicationRecord
     return unless exited_on && joined_on && exited_on < joined_on
 
     errors.add(:exited_on, "can't be before the joining date")
+  end
+
+  def exit_recorded_with_exit_date
+    return if [ exited_on, exit_recorded_by, exit_recorded_on ].map(&:present?).uniq.size == 1
+
+    errors.add(:base, "An exit needs its last working day, who recorded it and when, all together")
   end
 end

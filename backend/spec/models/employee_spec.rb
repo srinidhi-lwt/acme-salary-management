@@ -81,6 +81,20 @@ RSpec.describe Employee do
     end
   end
 
+  describe "exit audit trail" do
+    it "needs who recorded the exit and when, together with the last working day" do
+      expect(build(:employee, exited_on: Date.new(2026, 1, 31), exit_recorded_by: nil)).not_to be_valid
+      expect(build(:employee, exit_recorded_on: Date.new(2026, 1, 1))).not_to be_valid
+      expect(build(:employee, exited_on: Date.new(2026, 1, 31))).to be_valid
+    end
+
+    it "is enforced by the database too" do
+      employee = build(:employee, exited_on: Date.new(2026, 1, 31), exit_recorded_by: nil)
+
+      expect { employee.save!(validate: false) }.to raise_error(ActiveRecord::StatementInvalid, /exit_recorded_with_exit_date/)
+    end
+  end
+
   describe ".active and .exited" do
     let(:today) { Date.new(2026, 12, 18) }
 

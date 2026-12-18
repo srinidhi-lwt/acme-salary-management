@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_111000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   create_table "countries", force: :cascade do |t|
     t.string "code", limit: 2, null: false
     t.string "name", null: false
@@ -37,9 +37,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_111000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "country_id", null: false
+    t.integer "exit_recorded_by_id"
+    t.date "exit_recorded_on"
+    t.text "exit_note"
     t.index ["country_id"], name: "index_employees_on_country_id"
     t.index ["email"], name: "index_employees_on_email", unique: true
+    t.index ["exit_recorded_by_id"], name: "index_employees_on_exit_recorded_by_id"
     t.index ["exited_on"], name: "index_employees_on_exited_on"
+    t.check_constraint "(exited_on IS NULL) = (exit_recorded_by_id IS NULL) AND (exited_on IS NULL) = (exit_recorded_on IS NULL)", name: "exit_recorded_with_exit_date"
   end
 
   create_table "job_titles", force: :cascade do |t|
@@ -92,6 +97,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_111000) do
   end
 
   add_foreign_key "employees", "countries"
+  add_foreign_key "employees", "users", column: "exit_recorded_by_id"
   add_foreign_key "job_titles", "departments"
   add_foreign_key "salary_histories", "countries"
   add_foreign_key "salary_histories", "employees"

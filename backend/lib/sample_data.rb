@@ -64,6 +64,7 @@ module SampleData
       # Who recorded each line has its own random sequence, so adding the
       # audit trail left every person, date and salary exactly as before.
       @recorder_random = Random.new(random.seed + 1)
+      @exit_random = Random.new(random.seed + 2)
     end
 
     # Prepares every row in memory: [employee rows, salary history rows].
@@ -115,7 +116,19 @@ module SampleData
         country_id: @countries.fetch(weighted(COUNTRY_WEIGHTS)).id,
         employment_type: @random.rand < CONTRACTOR_SHARE ? "contractor" : "full_time",
         joined_on:,
-        exited_on:
+        exited_on:,
+        **exit_audit(joined_on, exited_on)
+      }
+    end
+
+    # HR records an exit during the notice period (up to 60 days before the
+    # last working day), never before the person joined.
+    def exit_audit(joined_on, exited_on)
+      return { exit_recorded_by_id: nil, exit_recorded_on: nil } unless exited_on
+
+      {
+        exit_recorded_by_id: @recorder_ids.sample(random: @exit_random),
+        exit_recorded_on: [ exited_on - @exit_random.rand(0..60), joined_on ].max
       }
     end
 

@@ -31,6 +31,16 @@ RSpec.describe SampleData do
       end
     end
 
+    it "records each exit by one of the HR team, within 60 days before the last working day" do
+      exits = employees.select { |e| e[:exited_on] }
+      expect(exits).not_to be_empty
+      exits.each do |employee|
+        expect(User.pluck(:id)).to include(employee[:exit_recorded_by_id])
+        expect(employee[:exit_recorded_on]).to be_between(employee[:exited_on] - 60, employee[:exited_on])
+      end
+      expect(employees.reject { |e| e[:exited_on] }.map { |e| e.values_at(:exit_recorded_by_id, :exit_recorded_on) }.uniq).to eq([ [ nil, nil ] ])
+    end
+
     it "spreads the lines across the HR team; whoever records a line is who replaced the one before" do
       expect(built.last.map { |l| l[:recorded_by_id] }.uniq).to match_array(User.pluck(:id))
       lines_by_employee.each_value do |lines|
