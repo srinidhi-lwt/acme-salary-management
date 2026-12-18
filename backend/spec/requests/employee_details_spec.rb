@@ -26,6 +26,7 @@ RSpec.describe "Employee details API", type: :request do
       [ [ "joining", "Software Engineer", 1_200_000, false ], [ "promotion", "Senior Software Engineer", 1_500_000, true ] ]
     )
     expect(body["salary_history"].first).to include("added_on" => "2022-04-01", "edited_on" => "2023-04-01", "currency" => "INR")
+    expect(body["exit"]).to be_nil
   end
 
   it "names who recorded each line and who replaced it" do
