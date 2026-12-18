@@ -23,7 +23,7 @@ class EmployeeSerializer
       annual_salary: current&.annual_salary,
       currency: current&.currency,
       # Pay recorded ahead of its date, shown under today's pay.
-      upcoming_salary: upcoming && { annual_salary: upcoming.annual_salary, added_on: upcoming.added_on }
+      upcoming_salary: upcoming && { annual_salary: upcoming.annual_salary, added_on: upcoming.added_on, reason: upcoming.reason }
     }
   end
 end

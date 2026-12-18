@@ -1,3 +1,4 @@
+import type { SalaryReason } from './employeeDetails'
 import type { ListQuery } from '../features/employees/listQuery'
 import { toApiParams } from '../features/employees/listQuery'
 import { getJson } from './client'
@@ -20,7 +21,7 @@ export type Employee = {
   annual_salary: number | null
   currency: string | null
   // Pay recorded ahead of its date; today's pay stays as it is until then.
-  upcoming_salary: { annual_salary: number; added_on: string } | null
+  upcoming_salary: { annual_salary: number; added_on: string; reason: SalaryReason } | null
 }
 
 export type Page<T> = {

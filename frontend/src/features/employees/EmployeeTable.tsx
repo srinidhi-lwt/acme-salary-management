@@ -8,6 +8,7 @@ import { Link } from '../../lib/Link'
 import { navigate } from '../../lib/router'
 import type { ListQuery, Sort } from './listQuery'
 import { canSortBySalary } from './listQuery'
+import { REASONS } from '../employee/reasons'
 
 const COLUMNS = 8
 
@@ -84,15 +85,14 @@ function SortableTh(props: {
   )
 }
 
-// Pay recorded ahead of its date: "Pay rises to £90,000 from 1 Jan 2027".
-// A correction can lower it, so the word follows the amount.
+// Pay recorded ahead of its date, named by its reason:
+// "Annual raise · £90,000 from 1 Jan 2027".
 function UpcomingPayBadge({ employee }: { employee: Employee }) {
   const upcoming = employee.upcoming_salary
   if (!upcoming || !employee.currency) return null
-  const down = employee.annual_salary !== null && upcoming.annual_salary < employee.annual_salary
   return (
-    <Badge variant="light" color={down ? 'gray' : 'teal'} size="sm" tt="none" style={{ flexShrink: 0 }}>
-      {down ? '↘ Pay drops' : '↗ Pay rises'} to {formatMoney(upcoming.annual_salary, employee.currency)} from{' '}
+    <Badge variant="light" color="teal" size="sm" tt="none" style={{ flexShrink: 0 }}>
+      {REASONS[upcoming.reason].label} · {formatMoney(upcoming.annual_salary, employee.currency)} from{' '}
       {formatDate(upcoming.added_on)}
     </Badge>
   )

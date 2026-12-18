@@ -30,13 +30,14 @@ RSpec.describe "Employees API", type: :request do
       employee = create(:employee, :with_salary, job_title: lead, annual_salary: 2_160_000)
       other = create(:employee, :with_salary, job_title: lead, annual_salary: 1_000_000)
       starts = Date.current.next_month.beginning_of_month
-      create(:salary_history, employee:, job_title: lead, annual_salary: 2_400_000, added_on: starts)
+      create(:salary_history, employee:, job_title: lead, annual_salary: 2_400_000, added_on: starts, reason: "annual_raise")
 
       get "/api/employees"
 
       by_id = response.parsed_body["employees"].index_by { |e| e["id"] }
       expect(by_id[employee.id]).to include("annual_salary" => 2_160_000,
-                                            "upcoming_salary" => { "annual_salary" => 2_400_000, "added_on" => starts.iso8601 })
+                                            "upcoming_salary" => { "annual_salary" => 2_400_000, "added_on" => starts.iso8601,
+                                                                    "reason" => "annual_raise" })
       expect(by_id[other.id]).to include("upcoming_salary" => nil)
     end
 
