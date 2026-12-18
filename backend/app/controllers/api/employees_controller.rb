@@ -20,7 +20,8 @@ module Api
         employee: EmployeeSerializer.new(employee).as_json,
         exit: exit_details(employee),
         exit_history: employee.exit_events.includes(:recorded_by).map { |event| exit_event_details(event) },
-        salary_history: history.map { |line| SalaryHistorySerializer.new(line, current: line.equal?(history.last)).as_json }
+        salary_history: history.map { |line| SalaryHistorySerializer.new(line, current: line.equal?(history.last)).as_json },
+        pay_change: pay_change_options(employee)
       }
     end
 
@@ -40,6 +41,22 @@ module Api
     end
 
     private
+
+    # What the Record pay change form can offer this person. Once an exit is
+    # recorded, only a correction.
+    def pay_change_options(employee)
+      current = employee.current_salary or return nil
+      titles = JobTitle.where(department_id: current.job_title.department_id).order(:level)
+
+      {
+        reasons: employee.exit_recorded? ? %w[correction] : SalaryChange::CHANGE_REASONS,
+        months: SalaryChange.months_for(employee),
+        max_change_percent: SalaryChange::MAX_CHANGE_PERCENT,
+        current_job_title_id: current.job_title_id,
+        promotion_titles: titles.select { |t| t.senior_to?(current.job_title) }.map { |t| { id: t.id, title: t.title } },
+        correction_titles: titles.map { |t| { id: t.id, title: t.title } }
+      }
+    end
 
     # Every exit recorded or cancelled, oldest first, exactly as added.
     def exit_event_details(event)
