@@ -8,6 +8,9 @@ class Employee < ApplicationRecord
   # Today's salary and job title: the latest salary history line dated on or
   # before today (the current_salaries database view).
   has_one :current_salary, inverse_of: :employee
+  # A change recorded ahead of its date: at most one at a time.
+  has_one :upcoming_salary, -> { where(added_on: Date.current.tomorrow..).order(:id) },
+          class_name: "SalaryHistory", inverse_of: false
   # Exits are append-only events; the current exit is the recorded one that
   # no event cancels (the current_exits database view).
   has_many :exit_events, -> { chronological }, dependent: :restrict_with_exception, inverse_of: :employee

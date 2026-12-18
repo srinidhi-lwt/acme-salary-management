@@ -14,11 +14,13 @@ export type Employee = {
   exited_on: string | null
   // On notice: exit recorded, last working day still ahead.
   status: 'active' | 'on_notice' | 'exited'
-  // From the salary history line marked current.
+  // From today's salary history line: the latest dated on or before today.
   job_title: string | null
   department: string | null
   annual_salary: number | null
   currency: string | null
+  // Pay recorded ahead of its date; today's pay stays as it is until then.
+  upcoming_salary: { annual_salary: number; added_on: string } | null
 }
 
 export type Page<T> = {

@@ -22,7 +22,7 @@ class EmployeeSearch
     scope = filtered
     total = scope.count
     employees = sorted(scope)
-                .includes(:country, :current_exit, current_salary: { job_title: :department })
+                .includes(:country, :current_exit, :upcoming_salary, current_salary: { job_title: :department })
                 .limit(per_page).offset((page - 1) * per_page)
 
     Result.new(employees:, total:, page:, per_page:)

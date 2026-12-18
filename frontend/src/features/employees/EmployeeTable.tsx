@@ -84,6 +84,15 @@ function SortableTh(props: {
   )
 }
 
+// Pay recorded ahead of its date, under today's pay: "↗ £90,000 from 1 Jan 2027".
+function UpcomingPay({ amount, from }: { amount: string; from: string }) {
+  return (
+    <Text size="xs" c="orange.8" fw={500} aria-label={`Upcoming: ${amount} from ${from}`}>
+      ↗ {amount} from {from}
+    </Text>
+  )
+}
+
 function EmployeeRow({ employee }: { employee: Employee }) {
   const contractor = employee.employment_type === 'contractor'
   const to = `/employees/${employee.id}`
@@ -131,6 +140,12 @@ function EmployeeRow({ employee }: { employee: Employee }) {
       </Table.Td>
       <Table.Td ta="right" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
         {employee.annual_salary !== null && employee.currency ? formatMoney(employee.annual_salary, employee.currency) : '—'}
+        {employee.upcoming_salary && employee.currency && (
+          <UpcomingPay
+            amount={formatMoney(employee.upcoming_salary.annual_salary, employee.currency)}
+            from={formatDate(employee.upcoming_salary.added_on)}
+          />
+        )}
       </Table.Td>
     </Table.Tr>
   )

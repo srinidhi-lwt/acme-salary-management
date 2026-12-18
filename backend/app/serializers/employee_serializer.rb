@@ -5,6 +5,7 @@ class EmployeeSerializer
 
   def as_json(*)
     current = @employee.current_salary
+    upcoming = @employee.upcoming_salary
 
     {
       id: @employee.id,
@@ -20,7 +21,9 @@ class EmployeeSerializer
       job_title: current&.job_title&.title,
       department: current&.job_title&.department&.name,
       annual_salary: current&.annual_salary,
-      currency: current&.currency
+      currency: current&.currency,
+      # Pay recorded ahead of its date, shown under today's pay.
+      upcoming_salary: upcoming && { annual_salary: upcoming.annual_salary, added_on: upcoming.added_on }
     }
   end
 end

@@ -22,6 +22,7 @@ const ananya: Employee = {
   department: 'Engineering',
   annual_salary: 2_160_000,
   currency: 'INR',
+  upcoming_salary: null,
 }
 
 const options: FilterOptions = {
@@ -58,6 +59,16 @@ describe('EmployeesPage', () => {
     expect(screen.getByText('₹21,60,000')).toBeInTheDocument()
     expect(employeeRequests(fetchMock)[0]).toContain('status=active')
     expect(employeeRequests(fetchMock)[0]).toContain('per_page=50')
+  })
+
+  it("shows pay recorded ahead of its date under today's pay", async () => {
+    fakeApi([{ ...ananya, upcoming_salary: { annual_salary: 2_400_000, added_on: '2027-01-01' } }])
+    renderWithProviders(<EmployeesPage />)
+
+    expect(await screen.findByText('₹21,60,000')).toBeInTheDocument()
+    expect(screen.getByText('↗ ₹24,00,000 from 1 Jan 2027')).toHaveAccessibleName(
+      'Upcoming: ₹24,00,000 from 1 Jan 2027',
+    )
   })
 
   it('asks the server again when a filter changes, and keeps it in the address', async () => {

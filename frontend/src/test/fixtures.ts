@@ -22,7 +22,7 @@ export const ben: EmployeeDetails = {
     id: 5936, code: 'ACM-05936', full_name: 'Ben Harris', email: 'ben.harris@acme.example',
     country_code: 'IN', country_name: 'India', employment_type: 'full_time', joined_on: '2015-06-18',
     exited_on: null, status: 'active', job_title: 'Operations Head', department: 'Operations',
-    annual_salary: 2_550_000, currency: 'INR',
+    annual_salary: 2_550_000, currency: 'INR', upcoming_salary: null,
   },
   exit: null,
   exit_history: [],
