@@ -11,7 +11,7 @@ module Api
 
     # One person with their whole pay history, oldest first, as recorded.
     def show
-      employee = Employee.includes(:country, :exit_recorded_by, current_salary: { job_title: :department }).find_by(id: params[:id])
+      employee = Employee.includes(:country, current_exit: :recorded_by, current_salary: { job_title: :department }).find_by(id: params[:id])
       return render json: { error: "No employee with id #{params[:id]}" }, status: :not_found unless employee
 
       history = employee.salary_histories.chronological.includes(:recorded_by, :edited_by, job_title: :department)
@@ -26,13 +26,14 @@ module Api
     private
 
     def exit_details(employee)
-      return unless employee.exit_recorded?
+      exit = employee.current_exit or return
 
       {
-        last_working_day: employee.exited_on,
-        recorded_by: employee.exit_recorded_by.name,
-        recorded_on: employee.exit_recorded_on,
-        note: employee.exit_note
+        last_working_day: exit.last_working_day,
+        let_go: exit.let_go,
+        recorded_by: exit.recorded_by.name,
+        recorded_on: exit.recorded_on,
+        note: exit.note
       }
     end
   end

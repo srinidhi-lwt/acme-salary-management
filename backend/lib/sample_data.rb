@@ -86,12 +86,17 @@ module SampleData
     def write!
       employees, lines = build
 
+      exits = exit_events(employees)
+
       ActiveRecord::Base.transaction do
+        # A full reseed is the one time exit events are wiped.
+        ExitEvent.without_guard { ExitEvent.delete_all }
         SalaryHistory.delete_all
         Employee.delete_all
         reset_id_sequence
-        employees.each_slice(BATCH_SIZE) { |batch| Employee.insert_all!(batch) }
+        employees.map { |e| e.except(*EXIT_KEYS) }.each_slice(BATCH_SIZE) { |batch| Employee.insert_all!(batch) }
         lines.each_slice(BATCH_SIZE) { |batch| SalaryHistory.insert_all!(batch) }
+        ExitEvent.insert_all!(exits) if exits.any?
       end
 
       { employees: employees.size, salary_lines: lines.size }
@@ -123,6 +128,17 @@ module SampleData
 
     # HR records an exit during the notice period (up to 60 days before the
     # last working day), never before the person joined.
+    # Kept on each built person for the history and the tests; written as
+    # one recorded exit event each.
+    EXIT_KEYS = %i[exited_on exit_recorded_by_id exit_recorded_on].freeze
+
+    def exit_events(employees)
+      employees.select { |e| e[:exited_on] }.map do |e|
+        { employee_id: e[:id], kind: "recorded", last_working_day: e[:exited_on], let_go: false,
+          recorded_by_id: e[:exit_recorded_by_id], recorded_on: e[:exit_recorded_on], created_at: Time.current }
+      end
+    end
+
     def exit_audit(joined_on, exited_on)
       return { exit_recorded_by_id: nil, exit_recorded_on: nil } unless exited_on
 
@@ -250,7 +266,7 @@ module SampleData
     # Codes start again from ACM-00001 after a full reseed.
     def reset_id_sequence
       ActiveRecord::Base.connection.execute(
-        "DELETE FROM sqlite_sequence WHERE name IN ('employees', 'salary_histories')"
+        "DELETE FROM sqlite_sequence WHERE name IN ('employees', 'salary_histories', 'exit_events')"
       )
     end
   end

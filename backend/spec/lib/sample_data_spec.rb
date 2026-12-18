@@ -96,6 +96,16 @@ RSpec.describe SampleData do
       expect(Employee.includes(:country).all?(&:valid?)).to be(true)
       expect(SalaryHistory.includes(:employee, :country, :job_title).all?(&:valid?)).to be(true)
       expect(SalaryHistory.current.count).to eq(150)
+      expect(ExitEvent.count).to eq(Employee.exited(Date.new(2099, 1, 1)).count)
+      expect(ExitEvent.includes(:employee, :recorded_by).all?(&:valid?)).to be(true)
+    end
+
+    it "can reseed over existing exit events, and keeps them append-only afterwards" do
+      generator(count: 150).write!
+      generator(count: 150).write!
+
+      expect(ExitEvent.count).to be_positive
+      expect { ExitEvent.update_all(note: "x") }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
     end
   end
 end

@@ -94,7 +94,7 @@ RSpec.describe SalaryChange do
     end
 
     it "is refused once an exit is recorded, even during the notice period" do
-      employee.update!(exited_on: Date.current + 30, exit_recorded_by: hr, exit_recorded_on: Date.current)
+      create(:exit_event, employee:, last_working_day: Date.current + 30, recorded_by: hr, recorded_on: Date.current)
 
       change = record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
 
@@ -102,7 +102,7 @@ RSpec.describe SalaryChange do
     end
 
     it "still lets a correction fix a typo after the person has left" do
-      employee.update!(exited_on: Date.new(2023, 6, 30), exit_recorded_by: hr, exit_recorded_on: Date.new(2023, 5, 1))
+      create(:exit_event, employee:, last_working_day: Date.new(2023, 6, 30), recorded_by: hr, recorded_on: Date.new(2023, 5, 1))
 
       change = record(reason: "correction", annual_salary: 1_050_000, added_on: Date.new(2023, 4, 1), note: "Typo")
 

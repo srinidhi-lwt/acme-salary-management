@@ -10,7 +10,7 @@ RSpec.describe "Record exit API", type: :request do
 
     expect(response).to have_http_status(:created)
     expect(response.parsed_body["employee"]).to include("exited_on" => last_day.iso8601, "status" => "on_notice")
-    expect(employee.reload).to have_attributes(exit_recorded_by: meera, exit_recorded_on: Date.current, exit_note: "Moving abroad")
+    expect(employee.exit_events.sole).to have_attributes(recorded_by: meera, recorded_on: Date.current, note: "Moving abroad")
   end
 
   it "shows the exit on the details page data" do
@@ -18,7 +18,7 @@ RSpec.describe "Record exit API", type: :request do
 
     get "/api/employees/#{employee.id}"
     expect(response.parsed_body["exit"]).to eq(
-      "last_working_day" => Date.current.iso8601, "recorded_by" => "Meera Iyer",
+      "last_working_day" => Date.current.iso8601, "let_go" => true, "recorded_by" => "Meera Iyer",
       "recorded_on" => Date.current.iso8601, "note" => "Contract ended"
     )
     expect(response.parsed_body["employee"]["status"]).to eq("exited")

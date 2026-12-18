@@ -22,7 +22,7 @@ class EmployeeSearch
     scope = filtered
     total = scope.count
     employees = sorted(scope)
-                .includes(:country, current_salary: { job_title: :department })
+                .includes(:country, :current_exit, current_salary: { job_title: :department })
                 .limit(per_page).offset((page - 1) * per_page)
 
     Result.new(employees:, total:, page:, per_page:)
@@ -33,7 +33,7 @@ class EmployeeSearch
   attr_reader :params, :today
 
   def filtered
-    scope = Employee.joins(current_salary: :job_title)
+    scope = Employee.joins(current_salary: :job_title).with_current_exit
     scope = by_status(scope)
     scope = scope.where(country_id: Country.where(code: list(:country)).select(:id)) if list(:country).any?
     scope = scope.where(job_titles: { department_id: list(:department) }) if list(:department).any?
@@ -68,7 +68,7 @@ class EmployeeSearch
 
   def years_before_end(years)
     today_sql = Employee.connection.quote(today.iso8601)
-    "date(MIN(COALESCE(employees.exited_on, #{today_sql}), #{today_sql}), '-#{Integer(years)} years')"
+    "date(MIN(COALESCE(current_exits.last_working_day, #{today_sql}), #{today_sql}), '-#{Integer(years)} years')"
   end
 
   # Digits or an ACM- code find that one person; anything else matches

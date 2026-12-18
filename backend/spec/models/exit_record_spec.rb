@@ -17,8 +17,10 @@ RSpec.describe ExitRecord do
     exit = record(last_working_day: Date.new(2027, 2, 16), note: "Moving abroad")
 
     expect(exit.save).to be(true)
-    expect(employee.reload).to have_attributes(exited_on: Date.new(2027, 2, 16), exit_recorded_by: hr,
-                                               exit_recorded_on: today, exit_note: "Moving abroad")
+    expect(employee.exit_events.sole).to have_attributes(kind: "recorded", last_working_day: Date.new(2027, 2, 16),
+                                                         let_go: false, recorded_by: hr, recorded_on: today,
+                                                         note: "Moving abroad")
+    expect(employee.reload.exited_on).to eq(Date.new(2027, 2, 16))
   end
 
   it "allows today up to 60 days ahead, the notice period" do
@@ -52,7 +54,7 @@ RSpec.describe ExitRecord do
 
   it "saves without a note: the reason belongs in the HR system" do
     expect(record(last_working_day: today + 30, note: "  ").save).to be(true)
-    expect(employee.reload.exit_note).to be_nil
+    expect(employee.exit_events.sole.note).to be_nil
   end
 
   it "is refused when an exit is already recorded, and changes nothing" do

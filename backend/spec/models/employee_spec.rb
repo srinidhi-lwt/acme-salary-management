@@ -32,13 +32,6 @@ RSpec.describe Employee do
     it "only accepts full-time or contractor" do
       expect(build(:employee, employment_type: "intern")).not_to be_valid
     end
-
-    it "does not allow an exit date before the joining date" do
-      employee = build(:employee, joined_on: Date.new(2024, 1, 1), exited_on: Date.new(2023, 12, 31))
-
-      expect(employee).not_to be_valid
-      expect(employee.errors[:exited_on]).to include("can't be before the joining date")
-    end
   end
 
   describe "normalization" do
@@ -81,17 +74,15 @@ RSpec.describe Employee do
     end
   end
 
-  describe "exit audit trail" do
-    it "needs who recorded the exit and when, together with the last working day" do
-      expect(build(:employee, exited_on: Date.new(2026, 1, 31), exit_recorded_by: nil)).not_to be_valid
-      expect(build(:employee, exit_recorded_on: Date.new(2026, 1, 1))).not_to be_valid
-      expect(build(:employee, exited_on: Date.new(2026, 1, 31))).to be_valid
-    end
+  describe "the current exit" do
+    it "comes from exit events: the recorded exit that no event cancels" do
+      employee = create(:employee)
+      exit = create(:exit_event, employee:, last_working_day: Date.new(2027, 2, 16))
+      expect(employee.reload.exited_on).to eq(Date.new(2027, 2, 16))
 
-    it "is enforced by the database too" do
-      employee = build(:employee, exited_on: Date.new(2026, 1, 31), exit_recorded_by: nil)
-
-      expect { employee.save!(validate: false) }.to raise_error(ActiveRecord::StatementInvalid, /exit_recorded_with_exit_date/)
+      create(:exit_event, :cancelled, employee:, cancels: exit)
+      expect(employee.reload.exited_on).to be_nil
+      expect(employee.exit_events.map(&:kind)).to eq(%w[recorded cancelled])
     end
   end
 
@@ -119,9 +110,9 @@ RSpec.describe Employee do
     let(:today) { Date.new(2026, 12, 18) }
 
     it "is active, on notice (last day ahead) or exited (last day today or earlier)" do
-      expect(build(:employee).status(today)).to eq("active")
-      expect(build(:employee, exited_on: today + 1).status(today)).to eq("on_notice")
-      expect(build(:employee, exited_on: today).status(today)).to eq("exited")
+      expect(create(:employee).status(today)).to eq("active")
+      expect(create(:employee, exited_on: today + 1).status(today)).to eq("on_notice")
+      expect(create(:employee, exited_on: today).status(today)).to eq("exited")
     end
   end
 end

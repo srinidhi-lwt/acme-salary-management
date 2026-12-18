@@ -32,9 +32,10 @@ class ExitRecord
       # Checked again under the lock: two HR people may record it at once.
       return false if already_recorded
 
-      employee.update!(exited_on: last_working_day, exit_recorded_by: recorded_by,
-                       exit_recorded_on: today, exit_note: note.presence)
+      employee.exit_events.create!(kind: "recorded", last_working_day:, let_go: immediate,
+                                   note: note.presence, recorded_by:, recorded_on: today)
     end
+    employee.reload # so it shows the new current exit
     true
   end
 

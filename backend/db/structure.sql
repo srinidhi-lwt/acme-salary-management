@@ -38,17 +38,6 @@ CREATE INDEX "index_salary_histories_current_for_insights" ON "salary_histories"
 CREATE INDEX "index_salary_histories_on_reason_and_added_on" ON "salary_histories" ("reason", "added_on") /*application='Backend'*/;
 CREATE INDEX "index_salary_histories_on_recorded_by_id" ON "salary_histories" ("recorded_by_id") /*application='Backend'*/;
 CREATE INDEX "index_salary_histories_on_edited_by_id" ON "salary_histories" ("edited_by_id") /*application='Backend'*/;
-CREATE TABLE "employees" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "full_name" varchar NOT NULL, "email" varchar NOT NULL, "employment_type" varchar NOT NULL, "joined_on" date NOT NULL, "exited_on" date, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "country_id" integer NOT NULL, "exit_recorded_by_id" integer, "exit_recorded_on" date, "exit_note" text, CONSTRAINT "fk_rails_f0ee9919fb"
-FOREIGN KEY ("exit_recorded_by_id")
-  REFERENCES "users" ("id")
-, CONSTRAINT "fk_rails_eb26439f43"
-FOREIGN KEY ("country_id")
-  REFERENCES "countries" ("id")
-, CONSTRAINT exit_recorded_with_exit_date CHECK ((exited_on IS NULL) = (exit_recorded_by_id IS NULL) AND (exited_on IS NULL) = (exit_recorded_on IS NULL)));
-CREATE UNIQUE INDEX "index_employees_on_email" ON "employees" ("email") /*application='Backend'*/;
-CREATE INDEX "index_employees_on_exited_on" ON "employees" ("exited_on") /*application='Backend'*/;
-CREATE INDEX "index_employees_on_country_id" ON "employees" ("country_id") /*application='Backend'*/;
-CREATE INDEX "index_employees_on_exit_recorded_by_id" ON "employees" ("exit_recorded_by_id") /*application='Backend'*/;
 CREATE TABLE "exit_events" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "employee_id" integer NOT NULL, "kind" varchar NOT NULL, "last_working_day" date, "let_go" boolean DEFAULT FALSE NOT NULL, "note" text, "cancels_id" integer, "recorded_by_id" integer NOT NULL, "recorded_on" date NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_da091f20a8"
 FOREIGN KEY ("employee_id")
   REFERENCES "employees" ("id")
@@ -62,10 +51,6 @@ FOREIGN KEY ("recorded_by_id")
 CREATE INDEX "index_exit_events_on_employee_id" ON "exit_events" ("employee_id") /*application='Backend'*/;
 CREATE UNIQUE INDEX "index_exit_events_on_cancels_id" ON "exit_events" ("cancels_id") /*application='Backend'*/;
 CREATE INDEX "index_exit_events_on_recorded_by_id" ON "exit_events" ("recorded_by_id") /*application='Backend'*/;
-CREATE TRIGGER exit_events_never_updated BEFORE UPDATE ON exit_events
-BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be changed'); END;
-CREATE TRIGGER exit_events_never_deleted BEFORE DELETE ON exit_events
-BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be deleted'); END;
 CREATE TRIGGER exit_events_cancel_a_recorded_exit BEFORE INSERT ON exit_events
 WHEN NEW.kind = 'cancelled' AND NOT EXISTS (
   SELECT 1 FROM exit_events r
@@ -80,7 +65,16 @@ WHERE e.kind = 'recorded'
   AND NOT EXISTS (SELECT 1 FROM exit_events c WHERE c.cancels_id = e.id)
  /*application='Backend'*/
 /* current_exits(exit_event_id,employee_id,last_working_day,let_go,note,recorded_by_id,recorded_on) */;
+CREATE TRIGGER exit_events_never_updated BEFORE UPDATE ON exit_events BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be changed'); END;
+CREATE TRIGGER exit_events_never_deleted BEFORE DELETE ON exit_events BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be deleted'); END;
+CREATE TABLE "employees" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "full_name" varchar NOT NULL, "email" varchar NOT NULL, "employment_type" varchar NOT NULL, "joined_on" date NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "country_id" integer NOT NULL, CONSTRAINT "fk_rails_eb26439f43"
+FOREIGN KEY ("country_id")
+  REFERENCES "countries" ("id")
+);
+CREATE UNIQUE INDEX "index_employees_on_email" ON "employees" ("email") /*application='Backend'*/;
+CREATE INDEX "index_employees_on_country_id" ON "employees" ("country_id") /*application='Backend'*/;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218131000'),
 ('20261218130000'),
 ('20261218120000'),
 ('20261218111000'),

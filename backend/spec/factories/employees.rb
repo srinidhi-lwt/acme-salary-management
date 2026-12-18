@@ -5,9 +5,17 @@ FactoryBot.define do
     country
     employment_type { "full_time" }
     joined_on { Date.new(2022, 4, 1) }
-    # An exit always comes with who recorded it and when.
-    exit_recorded_by { association(:user) if exited_on }
-    exit_recorded_on { exited_on }
+    # exited_on: a last working day, saved as a recorded exit event.
+    transient do
+      exited_on { nil }
+    end
+
+    after(:create) do |employee, ctx|
+      if ctx.exited_on
+        create(:exit_event, employee:, last_working_day: ctx.exited_on,
+                            recorded_on: [ ctx.exited_on - 30, employee.joined_on ].max)
+      end
+    end
 
     # Gives the employee a first salary line, as hiring does.
     trait :with_salary do
