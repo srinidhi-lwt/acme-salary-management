@@ -100,4 +100,22 @@ describe('EmployeesPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /Yearly salary/ }))
     expect(window.location.search).toBe('?country=IN&sort=salary')
   })
+
+  it('opens a person from their row, carrying the list\'s filters for Back', async () => {
+    window.history.replaceState(null, '', '/?country=IN')
+    fakeApi()
+    renderWithProviders(<EmployeesPage />)
+
+    await userEvent.click(await screen.findByRole('cell', { name: 'Lead Engineer' }))
+
+    expect(window.location.pathname).toBe('/employees/42')
+    expect(window.history.state).toEqual({ listSearch: '?country=IN' })
+  })
+
+  it('makes each name a real link to the person', async () => {
+    fakeApi()
+    renderWithProviders(<EmployeesPage />)
+
+    expect(await screen.findByRole('link', { name: 'Ananya Rao' })).toHaveAttribute('href', '/employees/42')
+  })
 })

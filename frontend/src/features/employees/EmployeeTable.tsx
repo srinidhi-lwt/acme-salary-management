@@ -1,7 +1,10 @@
 import { Badge, Group, Skeleton, Table, Text, UnstyledButton } from '@mantine/core'
+import type React from 'react'
 
 import type { Employee } from '../../api/employees'
 import { formatDate, formatMoney, formatYears, yearsAtAcme } from '../../lib/format'
+import { Link } from '../../lib/Link'
+import { navigate } from '../../lib/router'
 import type { ListQuery, Sort } from './listQuery'
 import { canSortBySalary } from './listQuery'
 
@@ -82,9 +85,19 @@ function SortableTh(props: {
 
 function EmployeeRow({ employee }: { employee: Employee }) {
   const contractor = employee.employment_type === 'contractor'
+  const to = `/employees/${employee.id}`
+  // The list's filters go along, so Back on the details page returns to this list.
+  const state = { listSearch: window.location.search }
+
+  // The whole row opens the person; the name is the real link for keyboards and new tabs.
+  const openRow = (event: React.MouseEvent) => {
+    if ((event.target as HTMLElement).closest('a')) return
+    if (event.metaKey || event.ctrlKey) window.open(to, '_blank')
+    else navigate(to, state)
+  }
 
   return (
-    <Table.Tr>
+    <Table.Tr onClick={openRow} style={{ cursor: 'pointer' }}>
       <Table.Td>
         <Text ff="monospace" size="sm">
           {employee.code}
@@ -92,7 +105,9 @@ function EmployeeRow({ employee }: { employee: Employee }) {
       </Table.Td>
       <Table.Td>
         <Group gap="xs" wrap="nowrap">
-          <Text fw={500}>{employee.full_name}</Text>
+          <Link to={to} state={state} fw={500} c="inherit" underline="hover">
+            {employee.full_name}
+          </Link>
           {employee.exited_on && (
             <Badge variant="light" color="red" c="red.8" size="sm" tt="none" style={{ flexShrink: 0 }}>
               Left {formatDate(employee.exited_on)}

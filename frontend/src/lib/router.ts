@@ -17,6 +17,7 @@ const NAVIGATED = 'app:navigated'
 // Moves to another screen without reloading; the back button returns.
 export function navigate(to: string, state: unknown = null) {
   window.history.pushState(state, '', to)
+  window.scrollTo(0, 0)
   window.dispatchEvent(new Event(NAVIGATED))
 }
 

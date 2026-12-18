@@ -26,3 +26,6 @@ class ResizeObserverStub {
   disconnect() {}
 }
 window.ResizeObserver = ResizeObserverStub
+
+// jsdom doesn't scroll; screens call this when they change.
+window.scrollTo = () => {}
