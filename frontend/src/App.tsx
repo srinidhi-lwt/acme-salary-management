@@ -1,6 +1,7 @@
-import { AppShell, Container, Group, Text } from '@mantine/core'
+import { AppShell, Container, Group } from '@mantine/core'
 
 import { Logo } from './components/Logo'
+import { ProfileMenu } from './components/ProfileMenu'
 import { EmployeesPage } from './features/employees/EmployeesPage'
 
 export default function App() {
@@ -10,7 +11,7 @@ export default function App() {
         <Container size="xl" h="100%">
           <Group h="100%" justify="space-between">
             <Logo />
-            <Text size="sm" c="dimmed">HR Manager</Text>
+            <ProfileMenu />
           </Group>
         </Container>
       </AppShell.Header>
