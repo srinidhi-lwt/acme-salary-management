@@ -14,6 +14,19 @@ RSpec.describe "Cancel exit API", type: :request do
     expect(employee.exit_events.last).to have_attributes(kind: "cancelled", recorded_by: meera, note: "Resignation withdrawn")
   end
 
+  it "shows the whole exit history on the details page, oldest first" do
+    exit = create(:exit_event, employee:, last_working_day: Date.current + 30, recorded_on: Date.current - 1, note: "Resigned")
+    post "/api/employees/#{employee.id}/exit/cancellation", params: { note: "Resignation withdrawn" }, as: :json
+
+    get "/api/employees/#{employee.id}"
+
+    body = response.parsed_body
+    expect(body["exit"]).to be_nil
+    expect(body["exit_history"].map { |e| e.values_at("kind", "cancels_id", "note", "recorded_by") }).to eq(
+      [ [ "recorded", nil, "Resigned", exit.recorded_by.name ], [ "cancelled", exit.id, "Resignation withdrawn", "Meera Iyer" ] ]
+    )
+  end
+
   it "explains why it can't, once the person has left" do
     create(:exit_event, employee:, last_working_day: Date.current - 1, recorded_on: Date.current - 30)
 

@@ -43,7 +43,7 @@ describe('EmployeePage', () => {
     fakeApi(200, {
       ...ben,
       employee: { ...ben.employee, exited_on: '2027-02-16', status: 'on_notice' },
-      exit: { last_working_day: '2027-02-16', recorded_by: 'Meera Iyer', recorded_on: '2026-12-18', note: 'Moving abroad' },
+      exit: { last_working_day: '2027-02-16', let_go: false, recorded_by: 'Meera Iyer', recorded_on: '2026-12-18', note: 'Moving abroad' },
     })
     renderWithProviders(<EmployeePage id={5936} />)
 

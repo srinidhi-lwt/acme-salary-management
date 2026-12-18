@@ -28,6 +28,7 @@ export const ben: EmployeeDetails = {
     annual_salary: 2_550_000, currency: 'INR',
   },
   exit: null,
+  exit_history: [],
   salary_history: [
     line(1, '2015-06-18', '2016-04-01', 'joining', 'Operations Manager', 850_000),
     line(2, '2016-04-01', '2017-04-01', 'annual_raise', 'Operations Manager', 880_000),

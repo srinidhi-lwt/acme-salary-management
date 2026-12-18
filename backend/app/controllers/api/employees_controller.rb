@@ -19,11 +19,26 @@ module Api
       render json: {
         employee: EmployeeSerializer.new(employee).as_json,
         exit: exit_details(employee),
+        exit_history: employee.exit_events.includes(:recorded_by).map { |event| exit_event_details(event) },
         salary_history: history.map { |line| SalaryHistorySerializer.new(line).as_json }
       }
     end
 
     private
+
+    # Every exit recorded or cancelled, oldest first, exactly as added.
+    def exit_event_details(event)
+      {
+        id: event.id,
+        kind: event.kind,
+        last_working_day: event.last_working_day,
+        let_go: event.let_go,
+        cancels_id: event.cancels_id,
+        note: event.note,
+        recorded_by: event.recorded_by.name,
+        recorded_on: event.recorded_on
+      }
+    end
 
     def exit_details(employee)
       exit = employee.current_exit or return

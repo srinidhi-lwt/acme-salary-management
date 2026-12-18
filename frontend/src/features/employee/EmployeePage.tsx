@@ -12,6 +12,8 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { PayHistoryTable } from './PayHistoryTable'
 import { paySummary, withChanges } from './payHistory'
 import { PaySummaryCards } from './PaySummaryCards'
+import { CancelExitModal } from './CancelExitModal'
+import { ExitHistory } from './ExitHistory'
 import { RecordExitModal } from './RecordExitModal'
 import { SalaryChart } from './SalaryChart'
 
@@ -46,6 +48,7 @@ export function EmployeePage({ id }: { id: number }) {
       ) : (
         <>
           <EmployeeHeader employee={data.employee} exit={data.exit} />
+          <ExitHistory events={data.exit_history} />
           <PayDetails details={data} />
         </>
       )}
@@ -74,6 +77,9 @@ function Fact({ label, value }: { label: string; value: string }) {
 function EmployeeHeader({ employee, exit }: { employee: Employee; exit: ExitDetails | null }) {
   const years = formatYears(yearsAtAcme(employee.joined_on, employee.exited_on))
   const [recordingExit, setRecordingExit] = useState(false)
+  const [cancellingExit, setCancellingExit] = useState(false)
+  // An exit can be cancelled while on notice: up to the last working day.
+  const canCancelExit = exit !== null && employee.status === 'on_notice'
 
   return (
     <Paper withBorder radius="md" p="lg">
@@ -115,9 +121,17 @@ function EmployeeHeader({ employee, exit }: { employee: Employee; exit: ExitDeta
               Record exit
             </Button>
           )}
+          {canCancelExit && (
+            <Button variant="default" onClick={() => setCancellingExit(true)}>
+              Cancel exit
+            </Button>
+          )}
         </Group>
       </Group>
       <RecordExitModal employee={employee} opened={recordingExit} onClose={() => setRecordingExit(false)} />
+      {exit && (
+        <CancelExitModal employee={employee} exit={exit} opened={cancellingExit} onClose={() => setCancellingExit(false)} />
+      )}
 
       <SimpleGrid cols={{ base: 2, sm: 3, md: 5 }} spacing="md" mt="lg" pt="md" style={{ borderTop: '1px solid var(--mantine-color-gray-2)' }}>
         <Fact label="Job title" value={employee.job_title ?? '—'} />
