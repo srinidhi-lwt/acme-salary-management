@@ -1,5 +1,5 @@
 # Records that someone is leaving: their last working day, who recorded it,
-# when, and a note saying why (required). The last working day can be:
+# when, and an optional note. The last working day can be:
 #   - normally (serving notice): today up to NOTICE_DAYS ahead;
 #   - when they were let go or their contract ended ("immediate"): within
 #     LET_GO_DAYS of today, either side, as they leave right away.
@@ -18,7 +18,7 @@ class ExitRecord
   attr_writer :today
 
   validates :employee, :recorded_by, :last_working_day, presence: true
-  validates :note, presence: { message: "is needed: say why they are leaving" }, length: { maximum: 500 }
+  validates :note, length: { maximum: 500 }
   validate :follows_the_rules, if: -> { employee && last_working_day }
 
   def today = @today || Date.current

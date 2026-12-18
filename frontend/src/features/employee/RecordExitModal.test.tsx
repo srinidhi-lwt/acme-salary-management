@@ -85,14 +85,14 @@ describe('Record exit', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('needs a note before saving, and sends nothing without one', async () => {
-    const fetchMock = fakeApi({ status: 201, body: {} })
+  it('saves without a note, as the note is optional', async () => {
+    const fetchMock = fakeApi({ status: 201, body: { employee: ben.employee } })
     const form = await openForm()
 
     await userEvent.click(within(form).getByRole('button', { name: 'Record exit' }))
 
-    expect(within(form).getByText('Add a note saying why they are leaving')).toBeInTheDocument()
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
+    expect(JSON.parse(String(post[1]!.body))).toMatchObject({ last_working_day: '2027-02-16', note: '' })
   })
 
   it('shows what the server refused, and keeps the form open', async () => {

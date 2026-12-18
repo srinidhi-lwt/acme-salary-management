@@ -50,12 +50,9 @@ RSpec.describe ExitRecord do
     expect(described_class.new(employee:, last_working_day: today, note: "Resigned")).not_to be_valid
   end
 
-  it "needs a note saying why they are leaving" do
-    exit = record(last_working_day: today + 30, note: "  ")
-
-    expect(exit.save).to be(false)
-    expect(exit.errors[:note]).to include("is needed: say why they are leaving")
-    expect(employee.reload.exited_on).to be_nil
+  it "saves without a note: the reason belongs in the HR system" do
+    expect(record(last_working_day: today + 30, note: "  ").save).to be(true)
+    expect(employee.reload.exit_note).to be_nil
   end
 
   it "is refused when an exit is already recorded, and changes nothing" do
