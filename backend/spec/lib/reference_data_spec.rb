@@ -19,6 +19,14 @@ RSpec.describe ReferenceData do
   it "can run twice without creating duplicates" do
     described_class.load!
 
-    expect { described_class.load! }.not_to change { [ Country.count, Department.count, JobTitle.count ] }
+    expect { described_class.load! }.not_to change { [ Country.count, Department.count, JobTitle.count, User.count ] }
+  end
+
+  it "loads the three HR people who record pay changes" do
+    described_class.load!
+
+    expect(User.order(:id).pluck(:name, :role)).to eq(
+      [ [ "Meera Iyer", "HR Manager" ], [ "Daniel Brooks", "HR Executive" ], [ "Sara Lim", "Payroll Officer" ] ]
+    )
   end
 end

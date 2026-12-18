@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_090241) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_110000) do
   create_table "countries", force: :cascade do |t|
     t.string "code", limit: 2, null: false
     t.string "name", null: false
@@ -75,6 +75,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_090241) do
     t.check_constraint "(is_current AND edited_on IS NULL) OR (NOT is_current AND edited_on IS NOT NULL)", name: "edited_on_matches_is_current"
     t.check_constraint "annual_salary > 0", name: "annual_salary_positive"
     t.check_constraint "reason IN ('joining', 'annual_raise', 'promotion', 'adjustment', 'correction')", name: "reason_allowed"
+  end
+
+  create_table "users", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "email", null: false
+    t.string "role", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email"], name: "index_users_on_email", unique: true
   end
 
   add_foreign_key "employees", "countries"

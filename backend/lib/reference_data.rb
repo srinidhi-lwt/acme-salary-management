@@ -1,5 +1,6 @@
-# The lists HR picks from: countries, departments and job titles.
-# load! is safe to run again and again: rows are updated, not duplicated.
+# The lists HR picks from (countries, departments and job titles) and the
+# HR team who record pay changes. load! is safe to run again and again:
+# rows are updated, not duplicated.
 module ReferenceData
   COUNTRIES = [
     # code, name, currency
@@ -24,6 +25,15 @@ module ReferenceData
     "Finance" => [ "Accountant", "Finance Manager", "Finance Head" ]
   }.freeze
 
+  # Who records pay changes. The first is the one the app acts as until
+  # sign-in exists.
+  USERS = [
+    # name, email, role
+    [ "Meera Iyer", "meera.iyer@acme.example", "HR Manager" ],
+    [ "Daniel Brooks", "daniel.brooks@acme.example", "HR Executive" ],
+    [ "Sara Lim", "sara.lim@acme.example", "Payroll Officer" ]
+  ].freeze
+
   module_function
 
   def load!
@@ -37,6 +47,10 @@ module ReferenceData
         titles.each.with_index(1) do |title, level|
           JobTitle.find_or_initialize_by(title:).update!(department:, level:)
         end
+      end
+
+      USERS.each do |name, email, role|
+        User.find_or_initialize_by(email:).update!(name:, role:)
       end
     end
   end
