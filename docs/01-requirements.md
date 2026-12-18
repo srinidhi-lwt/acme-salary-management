@@ -1,0 +1,72 @@
+# Requirements: ACME Salary Management
+
+> One-page requirements, written before any code.
+
+## Goal
+
+ACME's HR team manages salary data for 10,000 employees across several countries in Excel. This is slow, error-prone, and makes simple questions hard to answer, such as *"What do we pay engineers in India?"* or *"How has this person's pay grown?"*.
+
+We will build a web app that lets the **HR Manager** (the single persona) **manage** salary data in one place and **understand** how the organization pays people. The HR Manager sees actual salaries: deciding and reviewing pay is their job.
+
+**Success looks like:** the HR Manager can find any employee in seconds, record a salary change safely, and answer common pay questions without building a pivot table.
+
+## Scope and features
+
+| # | Feature | Why it matters to the HR Manager | Priority |
+|---|---------|----------------------------------|----------|
+| F1 | **Employee directory**: search by name, email or employee code; filter by country, department, job title and employment type; sort; paginate on the server | Replaces scrolling through Excel; must stay fast with 10,000 rows | Must |
+| F2 | **Add, view and edit employees**, with validation. The employee code (EMP-00042) is assigned automatically and the currency is set from the country | Clean, consistent data; no typos in cells | Must |
+| F3 | **Mark as exited** in place of delete, with the exit date: the person leaves active lists and insights, but the record and pay history are kept | People leave, but their history must not disappear; past headcount stays correct | Must |
+| F4 | **Salary history**: salary is never overwritten. HR records a *salary change* (effective date, new salary, reason, and a note for adjustments and corrections). The current salary is the latest change. Past entries cannot be edited; a mistake is fixed with a new *Correction* entry | Pay decisions keep an honest audit trail; spreadsheets lose it | Must |
+| F5 | **Country insights**: headcount, min / max / average / median salary, total yearly payroll | The brief's core question: how do we pay people in each country? | Must |
+| F6 | **Job title within a country**: average salary and headcount per job title | Fair pay for a role in a location: the most common real question | Must |
+| F7 | **Seed script**: 10,000 repeatable employees built from `first_names.txt` + `last_names.txt`, each with a realistic salary history. Batched inserts, runs in seconds | Engineers run it often, and reviewers can try the app at real size | Must |
+| F8 | **Salary growth chart** on each employee, with promotions marked and counted | *"How has this person grown, and how often were they promoted?"* | Should |
+| F9 | **Department, progression and tenure insights** per country: pay by department; promotions, adjustments and average raise % in the last 12 months (corrections excluded); how many people have completed 1, 3, 5, 6 and 10+ years, and what they earn | Where payroll goes, whether people progress, and who has stayed long | Should |
+| F10 | **Organization growth**: people joining and leaving each month, with headcount month by month; filter by country and department | Is the organization growing, and where are people leaving? | Should |
+| F11 | **Pay changes list**: every salary change across the organization, filtered by reason, country, department and date, e.g. "all adjustments in the last 12 months" | Check adjustments and corrections, and spot patterns such as one team needing repeated retention raises | Should |
+| F12 | **Former employees** filter in the directory | Look up people who have left | Later |
+
+### Employee record
+
+Employee code, full name, email (unique), department, job title, date of joining, employment type (Full-time / Contractor), country of employment, currency (set from the country), status (Active / Exited), exit date, and salary history.
+
+### Salary changes
+
+| Reason | What changes |
+|--------|--------------|
+| Joining | First salary and job title |
+| Annual raise | Salary only |
+| **Promotion** | Salary **and** job title. A pay rise without a new title is a raise, not a promotion |
+| **Adjustment** | Salary only, outside the yearly cycle: a real raise agreed by management, e.g. to keep an unhappy employee, match an offer or fix unfair pay. Needs a note |
+| Correction | Fixes a data mistake, e.g. a missing zero. The wrong entry stays visible. Needs a note. Not counted as a raise in any insight |
+
+Management decides pay; the HR Manager records agreed changes and checks them. Approvals inside the app are out of scope.
+
+## Definitions and assumptions
+
+- **Salary** means yearly gross base pay (before tax) in the employee's local currency. For contractors it is their yearly contract value: they are paid by the company, so they are included, and every view can be filtered by employment type.
+- **Country** means the country where the person is employed and paid, not where they live. Launch countries: India (INR), United States (USD), United Kingdom (GBP), Germany (EUR), Canada (CAD), Singapore (SGD).
+- Countries, departments and job titles come from **fixed lists**, so "Sr. Engineer" and "Senior Engineer" never split a statistic.
+- **All money figures stay within one country**, so no exchange rates are needed. Headcounts can be compared across countries.
+- **Tenure** is completed years since the date of joining.
+
+## Deliberately left out, and why
+
+| Left out | Reason |
+|----------|--------|
+| **Tax sheets, deductions, payslips** | That is payroll, not salary management. Tax rules differ by country and change every year; a rough calculator would be wrong for real people. This app could feed a payroll system later. |
+| **PAN or other national IDs** | Highly sensitive personal data in a different format per country, and not needed to answer pay questions. Storing it would require encryption, masking and access control. |
+| **Monthly cash outflow, cross-country money totals** | A finance question, not an HR one. It needs bonuses, exits and employer costs that we don't store, and adding INR to USD needs an exchange-rate policy. |
+| **Login and roles** | One persona, and time is limited. **Required before any real salary data goes in** (for example, recruiters should not see pay); first item on the roadmap. |
+| **Excel / CSV import and export** | Valuable for moving off Excel, but cut for time. Second item on the roadmap. |
+| **Bonuses, equity, benefits** | Different compensation components; base salary answers the brief's questions. |
+| **Approvals, notifications** | These need multiple users and workflows, which don't fit a single-HR-Manager tool. |
+| **Birthday emails** | Employee engagement, not salary management. Needs date of birth (sensitive personal data, and many people prefer not to share it), an email service and scheduled jobs. Fits an HR engagement tool. |
+
+## Non-functional requirements
+
+- **Fast**: list and insights respond well under 1 second at 10,000 employees, using server-side pagination and SQL aggregation.
+- **Correct**: core rules (validation, salary history, promotions, statistics) covered by fast, deterministic unit tests.
+- **Simple to try**: a live link with 10,000 sample employees, so reviewers need no setup; local setup in a few commands for running tests and the seed.
+- **Deployed**: publicly accessible, with a short video demo.

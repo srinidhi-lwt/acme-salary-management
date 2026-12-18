@@ -1,0 +1,5 @@
+# macOS
+.DS_Store
+
+# Internal working pages for planning; not part of the submission
+artifacts/
