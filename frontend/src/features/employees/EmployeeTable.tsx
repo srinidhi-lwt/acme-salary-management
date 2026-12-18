@@ -1,4 +1,4 @@
-import { Badge, Group, Skeleton, Table, Text, UnstyledButton } from '@mantine/core'
+import { Badge, Box, Skeleton, Table, Text, UnstyledButton } from '@mantine/core'
 import type React from 'react'
 
 import type { Employee } from '../../api/employees'
@@ -114,15 +114,18 @@ function EmployeeRow({ employee }: { employee: Employee }) {
         </Text>
       </Table.Td>
       <Table.Td>
-        <Group gap="xs" wrap="nowrap">
-          <Link to={to} state={state} fw={500} c="inherit" underline="hover">
-            {employee.full_name}
-          </Link>
-          <StatusBadge employee={employee} size="sm" />
-        </Group>
+        <Link to={to} state={state} fw={500} c="inherit" underline="hover">
+          {employee.full_name}
+        </Link>
         <Text size="xs" c="dimmed">
           {employee.email}
         </Text>
+        {/* Under the email, so the name column stays narrow. */}
+        {employee.status !== 'active' && (
+          <Box mt={4}>
+            <StatusBadge employee={employee} size="sm" />
+          </Box>
+        )}
       </Table.Td>
       <Table.Td>{employee.job_title}</Table.Td>
       <Table.Td>{employee.department}</Table.Td>
