@@ -13,6 +13,7 @@ import { PayHistoryTable } from './PayHistoryTable'
 import { paySummary, withChanges } from './payHistory'
 import { PaySummaryCards } from './PaySummaryCards'
 import { CancelExitModal } from './CancelExitModal'
+import { EditDetailsModal } from './EditDetailsModal'
 import { ExitHistory } from './ExitHistory'
 import { RecordExitModal } from './RecordExitModal'
 import { SalaryChart } from './SalaryChart'
@@ -78,6 +79,9 @@ function EmployeeHeader({ employee, exit }: { employee: Employee; exit: ExitDeta
   const years = formatYears(yearsAtAcme(employee.joined_on, employee.exited_on))
   const [recordingExit, setRecordingExit] = useState(false)
   const [cancellingExit, setCancellingExit] = useState(false)
+  const [editing, setEditing] = useState(false)
+  // Someone who has left can't be edited: their record is final.
+  const hasLeft = employee.status === 'exited'
   // An exit can be cancelled while on notice: up to the last working day.
   const canCancelExit = exit !== null && employee.status === 'on_notice'
 
@@ -108,12 +112,17 @@ function EmployeeHeader({ employee, exit }: { employee: Employee; exit: ExitDeta
           </div>
         </Group>
 
-        {/* Pay changes and edits come with their forms in a later step; shown so their place is clear. */}
+        {/* Record pay change comes with its form in a later step; shown so its place is clear. */}
         <Group gap="xs">
           <Button disabled title="Comes with the forms">
             Record pay change
           </Button>
-          <Button variant="default" disabled title="Comes with the forms">
+          <Button
+            variant="default"
+            onClick={() => setEditing(true)}
+            disabled={hasLeft}
+            title={hasLeft ? "Can't edit someone who has left" : undefined}
+          >
             Edit details
           </Button>
           {!exit && (
@@ -129,6 +138,7 @@ function EmployeeHeader({ employee, exit }: { employee: Employee; exit: ExitDeta
         </Group>
       </Group>
       <RecordExitModal employee={employee} opened={recordingExit} onClose={() => setRecordingExit(false)} />
+      <EditDetailsModal employee={employee} opened={editing} onClose={() => setEditing(false)} />
       {exit && (
         <CancelExitModal employee={employee} exit={exit} opened={cancellingExit} onClose={() => setCancellingExit(false)} />
       )}
