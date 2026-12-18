@@ -42,8 +42,8 @@ class SalaryChange
   def new_job_title = job_title || current&.job_title
 
   def follows_the_rules
-    if employee.exited?
-      errors.add(:base, "#{employee.full_name} has left; their pay can't change")
+    if employee.exit_recorded? && reason != "correction"
+      errors.add(:base, "#{employee.full_name} is leaving or has left; only a correction can be recorded")
     elsif reason == "joining"
       joining_rules
     elsif current.nil?

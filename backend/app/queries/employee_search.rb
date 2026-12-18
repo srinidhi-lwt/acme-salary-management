@@ -44,13 +44,14 @@ class EmployeeSearch
 
   def by_status(scope)
     case status
-    when "active" then scope.merge(Employee.active)
-    when "left" then scope.merge(Employee.exited)
+    when "active" then scope.merge(Employee.active(today))
+    when "left" then scope.merge(Employee.exited(today))
     else scope
     end
   end
 
-  # Years at ACME are counted to today, or to the exit date for people who left.
+  # Years at ACME are counted to today, or to the last working day if that
+  # has already passed.
   def by_tenure(scope)
     tenure = text(:tenure)
 
@@ -64,7 +65,8 @@ class EmployeeSearch
   end
 
   def years_before_end(years)
-    "date(COALESCE(employees.exited_on, #{Employee.connection.quote(today.iso8601)}), '-#{Integer(years)} years')"
+    today_sql = Employee.connection.quote(today.iso8601)
+    "date(MIN(COALESCE(employees.exited_on, #{today_sql}), #{today_sql}), '-#{Integer(years)} years')"
   end
 
   # Digits or an ACM- code find that one person; anything else matches

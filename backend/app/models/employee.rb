@@ -17,8 +17,11 @@ class Employee < ApplicationRecord
   validates :joined_on, presence: true
   validate :exit_not_before_joining
 
-  scope :active, -> { where(exited_on: nil) }
-  scope :exited, -> { where.not(exited_on: nil) }
+  # An exit is recorded while the person serves their notice, so the last
+  # working day is often in the future. Until that day has passed they are
+  # still active (and "leaving"); after it, they have left.
+  scope :active, ->(today = Date.current) { where(exited_on: nil).or(where(exited_on: (today + 1)..)) }
+  scope :exited, ->(today = Date.current) { where(exited_on: ..today) }
 
   # The employee code (ACM-00042) is derived from the id. SQLite's AUTOINCREMENT
   # never reuses ids, so a code is never given to two people.
@@ -28,7 +31,10 @@ class Employee < ApplicationRecord
 
   def code = id && format(CODE_FORMAT, id)
   def currency = country&.currency
-  def exited? = exited_on.present?
+  def exit_recorded? = exited_on.present?
+  def exited?(today = Date.current) = exit_recorded? && exited_on <= today
+  def leaving?(today = Date.current) = exit_recorded? && exited_on > today
+  def status(today = Date.current) = (exited?(today) && "exited") || (leaving?(today) && "leaving") || "active"
   def job_title = current_salary&.job_title
   def department = job_title&.department
 

@@ -23,15 +23,16 @@ RSpec.describe EmployeeSearch do
     before do
       person("Ananya Rao")
       person("Arjun Sharma", exited_on: Date.new(2025, 10, 31))
+      person("Asha Leaving", exited_on: Date.new(2027, 1, 31))
     end
 
-    it "shows only active people by default" do
-      expect(names).to eq([ "Ananya Rao" ])
+    it "shows only active people by default, including those serving their notice" do
+      expect(names).to eq([ "Ananya Rao", "Asha Leaving" ])
     end
 
     it "can show people who left, or everyone" do
       expect(names(status: "left")).to eq([ "Arjun Sharma" ])
-      expect(names(status: "all")).to eq([ "Ananya Rao", "Arjun Sharma" ])
+      expect(names(status: "all")).to eq([ "Ananya Rao", "Arjun Sharma", "Asha Leaving" ])
     end
   end
 
@@ -93,6 +94,13 @@ RSpec.describe EmployeeSearch do
       expect(names(tenure: "under_1")).to eq([ "New Joiner" ])
       expect(names(tenure: "5")).to eq([ "Five Years", "Ten Years" ])
       expect(names(tenure: "10")).to eq([ "Ten Years" ])
+    end
+
+    it "counts someone serving their notice only up to today" do
+      person("Leaving Soon", joined: Date.new(2026, 1, 1), exited_on: Date.new(2027, 2, 1))
+
+      expect(names(tenure: "under_1")).to include("Leaving Soon")
+      expect(names(tenure: "1")).not_to include("Leaving Soon")
     end
 
     it "counts people who left only up to their exit date" do

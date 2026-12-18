@@ -16,7 +16,7 @@ class EmployeeSerializer
       employment_type: @employee.employment_type,
       joined_on: @employee.joined_on,
       exited_on: @employee.exited_on,
-      status: @employee.exited? ? "exited" : "active",
+      status: @employee.status,
       job_title: current&.job_title&.title,
       department: current&.job_title&.department&.name,
       annual_salary: current&.annual_salary,

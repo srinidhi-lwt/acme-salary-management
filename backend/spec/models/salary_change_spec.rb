@@ -93,12 +93,20 @@ RSpec.describe SalaryChange do
       }.not_to change { employee.salary_histories.current.pick(:annual_salary) }.from(1_000_000)
     end
 
-    it "is refused once the person has left" do
-      employee.update!(exited_on: Date.new(2023, 6, 30))
+    it "is refused once an exit is recorded, even during the notice period" do
+      employee.update!(exited_on: Date.current + 30)
 
       change = record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
 
-      expect(change.errors[:base].first).to match(/has left/)
+      expect(change.errors[:base].first).to match(/only a correction/)
+    end
+
+    it "still lets a correction fix a typo after the person has left" do
+      employee.update!(exited_on: Date.new(2023, 6, 30))
+
+      change = record(reason: "correction", annual_salary: 1_050_000, added_on: Date.new(2023, 4, 1), note: "Typo")
+
+      expect(change.errors).to be_empty
     end
   end
 
