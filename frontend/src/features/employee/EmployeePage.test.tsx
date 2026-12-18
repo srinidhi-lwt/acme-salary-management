@@ -22,8 +22,21 @@ describe('EmployeePage', () => {
     expect(await screen.findByRole('heading', { name: 'Ben Harris' })).toBeInTheDocument()
     expect(screen.getByText('ACM-05936')).toBeInTheDocument()
     expect(screen.getByText('Active')).toBeInTheDocument()
-    expect(screen.getByText('Operations Head')).toBeInTheDocument()
+    expect(screen.getAllByText('Job title')[0].nextElementSibling).toHaveTextContent('Operations Head')
     expect(screen.getByText('India (INR)')).toBeInTheDocument()
+  })
+
+  it('shows the pay summary and every history line, newest first', async () => {
+    fakeApi(200, ben)
+    renderWithProviders(<EmployeePage id={5936} />)
+
+    expect(await screen.findByText('Current yearly pay')).toBeInTheDocument()
+    expect(screen.getByText('3.0×')).toBeInTheDocument()
+    const rows = screen.getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(14)
+    expect(rows[0]).toHaveTextContent('1 Apr 2026')
+    expect(rows[0]).toHaveTextContent('Current')
+    expect(rows[13]).toHaveTextContent('Joining')
   })
 
   it('returns to the list with the filters it came from', async () => {

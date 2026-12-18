@@ -1,0 +1,74 @@
+import { Badge, Group, Paper, Table, Text, Title } from '@mantine/core'
+
+import { formatDate, formatMoney } from '../../lib/format'
+import type { LineWithChange } from './payHistory'
+import { formatPercent } from './payHistory'
+import { ReasonMark } from './ReasonMark'
+import { REASONS } from './reasons'
+
+export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
+  const newestFirst = [...lines].reverse()
+
+  return (
+    <Paper withBorder radius="md">
+      <Group justify="space-between" align="baseline" px="lg" pt="md" pb="xs">
+        <Title order={3} fz={18}>
+          Pay history
+        </Title>
+        <Text size="sm" c="dimmed">
+          Newest first · lines are never edited or deleted
+        </Text>
+      </Group>
+      <Table.ScrollContainer minWidth={860}>
+        <Table verticalSpacing="sm" horizontalSpacing="lg">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th w="13%">Date</Table.Th>
+              <Table.Th w="17%">Change</Table.Th>
+              <Table.Th w="18%">Job title</Table.Th>
+              <Table.Th w="14%" ta="right">
+                Yearly pay
+              </Table.Th>
+              <Table.Th w="10%" ta="right">
+                Change
+              </Table.Th>
+              <Table.Th>Note</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {newestFirst.map((line) => (
+              <Table.Tr key={line.id}>
+                <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(line.added_on)}</Table.Td>
+                <Table.Td>
+                  <Group gap={8} wrap="nowrap">
+                    <ReasonMark reason={line.reason} />
+                    <Text size="sm" fw={500}>
+                      {REASONS[line.reason].label}
+                    </Text>
+                    {line.is_current && (
+                      <Badge size="sm" variant="light" tt="none">
+                        Current
+                      </Badge>
+                    )}
+                  </Group>
+                </Table.Td>
+                <Table.Td>{line.job_title}</Table.Td>
+                <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                  {formatMoney(line.annual_salary, line.currency)}
+                </Table.Td>
+                <Table.Td
+                  ta="right"
+                  c={line.changePct !== null && line.changePct < 0 ? 'red.8' : 'green.9'}
+                  style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {line.changePct === null ? '—' : formatPercent(line.changePct)}
+                </Table.Td>
+                <Table.Td c="dimmed">{line.note}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </Paper>
+  )
+}

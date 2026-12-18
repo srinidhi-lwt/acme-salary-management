@@ -3,9 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 
 import { ApiError } from '../../api/client'
 import type { Employee } from '../../api/employees'
+import type { EmployeeDetails } from '../../api/employeeDetails'
 import { fetchEmployeeDetails } from '../../api/employeeDetails'
 import { formatDate, formatYears, yearsAtAcme } from '../../lib/format'
 import { Link } from '../../lib/Link'
+import { PayHistoryTable } from './PayHistoryTable'
+import { paySummary, withChanges } from './payHistory'
+import { PaySummaryCards } from './PaySummaryCards'
 
 // The list's filters travel with the row click, so Back returns to the same list.
 function backToList(): string {
@@ -36,7 +40,10 @@ export function EmployeePage({ id }: { id: number }) {
       ) : isPending ? (
         <Skeleton height={180} radius="md" />
       ) : (
-        <EmployeeHeader employee={data.employee} />
+        <>
+          <EmployeeHeader employee={data.employee} />
+          <PayDetails details={data} />
+        </>
       )}
     </Stack>
   )
@@ -112,5 +119,22 @@ function EmployeeHeader({ employee }: { employee: Employee }) {
         <Fact label="Joined" value={`${formatDate(employee.joined_on)} · ${years}`} />
       </SimpleGrid>
     </Paper>
+  )
+}
+
+function PayDetails({ details }: { details: EmployeeDetails }) {
+  const summary = paySummary(details.salary_history)
+  if (!summary) {
+    return (
+      <Alert color="gray" title="No pay recorded">
+        This person has no salary history yet.
+      </Alert>
+    )
+  }
+  return (
+    <>
+      <PaySummaryCards summary={summary} />
+      <PayHistoryTable lines={withChanges(details.salary_history)} />
+    </>
   )
 }
