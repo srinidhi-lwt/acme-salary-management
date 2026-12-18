@@ -2,7 +2,9 @@ import { Alert, Badge, Group, Pagination, Skeleton, Table, Text, Title } from '@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { fetchEmployees } from '../../api/employees'
+import { fetchFilterOptions } from '../../api/filterOptions'
 import { formatDate, formatMoney } from '../../lib/format'
+import { FilterBar } from './FilterBar'
 import { PER_PAGE } from './listQuery'
 import { useListQuery } from './useListQuery'
 
@@ -13,6 +15,11 @@ export function EmployeesPage() {
     queryFn: () => fetchEmployees(query),
     placeholderData: keepPreviousData,
   })
+  const { data: options } = useQuery({
+    queryKey: ['filter-options'],
+    queryFn: fetchFilterOptions,
+    staleTime: Infinity,
+  })
 
   const total = data?.meta.total ?? 0
 
@@ -20,12 +27,14 @@ export function EmployeesPage() {
     <>
       <Group justify="space-between" align="baseline" mb="md">
         <Title order={2}>Employees</Title>
-        {data && <Text c="dimmed">{total.toLocaleString()} people</Text>}
+        {data && <Text c="dimmed">{total.toLocaleString()} {total === 1 ? 'person matches' : 'people match'}</Text>}
       </Group>
+
+      <FilterBar query={query} update={update} options={options} />
 
       {isError && <Alert color="red" title="Couldn't load employees">Please try again in a moment.</Alert>}
 
-      <Table.ScrollContainer minWidth={900}>
+      <Table.ScrollContainer minWidth={900} mt="md">
         <Table striped highlightOnHover verticalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
