@@ -26,13 +26,13 @@ export function EmployeeTable({ employees, query, onSort }: Props) {
       <Table striped highlightOnHover verticalSpacing="sm">
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Code</Table.Th>
+            <Table.Th style={{ whiteSpace: 'nowrap' }}>Employee code</Table.Th>
             <SortableTh label="Name" column="name" query={query} onClick={sortBy} />
             <Table.Th>Job title</Table.Th>
             <Table.Th>Department</Table.Th>
             <Table.Th>Country</Table.Th>
             <Table.Th>Employment type</Table.Th>
-            <SortableTh label="Joined" column="joined" query={query} onClick={sortBy} />
+            <SortableTh label="Date of joining" column="joined" query={query} onClick={sortBy} />
             {canSortBySalary(query) ? (
               <SortableTh label="Current yearly salary" column="salary" query={query} onClick={sortBy} align="right" />
             ) : (
