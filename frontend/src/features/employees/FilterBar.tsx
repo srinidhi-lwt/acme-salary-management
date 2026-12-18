@@ -1,10 +1,11 @@
-import { Group, MultiSelect, Paper, SegmentedControl, Select, Stack } from '@mantine/core'
+import { Group, Paper, SegmentedControl, Select, Stack } from '@mantine/core'
 import { useCallback } from 'react'
 
 import type { FilterOptions } from '../../api/filterOptions'
 import { jobTitleGroups, keepTitlesWithin, TENURE_LABELS } from './filterChoices'
 import type { EmploymentType, ListQuery, Status, Tenure } from './listQuery'
 import { TENURES } from './listQuery'
+import { MultiPick } from './MultiPick'
 import { SearchBox } from './SearchBox'
 
 type Props = {
@@ -37,25 +38,17 @@ export function FilterBar({ query, update, options }: Props) {
             ]}
           />
 
-          <MultiSelect
-            w={200}
-            aria-label="Country"
-            placeholder={query.countries.length ? undefined : 'Country'}
+          <MultiPick
+            label="Country"
             disabled={!options}
-            searchable
-            clearable
             data={options?.countries.map((c) => ({ value: c.code, label: c.name })) ?? []}
             value={query.countries}
             onChange={(countries) => update({ countries })}
           />
 
-          <MultiSelect
-            w={220}
-            aria-label="Department"
-            placeholder={query.departments.length ? undefined : 'Department'}
+          <MultiPick
+            label="Department"
             disabled={!options}
-            searchable
-            clearable
             data={options?.departments.map((d) => ({ value: String(d.id), label: d.name })) ?? []}
             value={toValues(query.departments)}
             onChange={(values) => {
@@ -65,14 +58,11 @@ export function FilterBar({ query, update, options }: Props) {
             }}
           />
 
-          <MultiSelect
-            w={240}
-            aria-label="Job title"
-            placeholder={query.jobTitles.length ? undefined : 'Job title'}
-            disabled={!options}
+          <MultiPick
+            label="Job title"
             searchable
-            clearable
-            nothingFoundMessage="No job title matches"
+            disabled={!options}
+            hint={query.departments.length ? 'Only titles in the chosen departments' : 'Pick a department to narrow this list'}
             data={options ? jobTitleGroups(options, query.departments) : []}
             value={toValues(query.jobTitles)}
             onChange={(values) => update({ jobTitles: toIds(values) })}
@@ -90,7 +80,7 @@ export function FilterBar({ query, update, options }: Props) {
           />
 
           <Select
-            w={210}
+            w={200}
             aria-label="Years at ACME"
             allowDeselect={false}
             value={query.tenure}
