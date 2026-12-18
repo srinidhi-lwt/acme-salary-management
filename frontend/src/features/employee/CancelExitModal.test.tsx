@@ -19,7 +19,9 @@ const onNotice: EmployeeDetails = {
   exit_history: [recorded],
 }
 
-function fakeApi(details: EmployeeDetails, cancelReply = { status: 201, body: {} as unknown }) {
+const backToActive = { employee: { ...ben.employee, status: 'active', exited_on: null } }
+
+function fakeApi(details: EmployeeDetails, cancelReply = { status: 201, body: backToActive as unknown }) {
   const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
     init?.method === 'POST' ? Response.json(cancelReply.body, { status: cancelReply.status }) : Response.json(details),
   )
@@ -77,6 +79,17 @@ describe('Cancel exit', () => {
     expect(post[0]).toBe('/api/employees/5936/exit/cancellation')
     expect(JSON.parse(String(post[1]!.body))).toEqual({ note: 'Resignation withdrawn' })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('confirms that the exit was cancelled', async () => {
+    fakeApi(onNotice)
+    const check = await openCancel()
+
+    await userEvent.click(within(check).getByRole('button', { name: 'Yes, cancel exit' }))
+
+    const notice = await screen.findByRole('alert')
+    expect(notice).toHaveTextContent('Exit cancelled')
+    expect(notice).toHaveTextContent('Ben Harris is Active again. The cancelled exit stays in the exit history.')
   })
 
   it('shows what the server refused, and keeps the pop-up open', async () => {

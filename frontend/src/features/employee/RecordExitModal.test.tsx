@@ -135,3 +135,29 @@ describe('Record exit', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 })
+
+describe('After recording an exit', () => {
+  it('confirms it, saying the person is on notice until their last working day', async () => {
+    fakeApi({ status: 201, body: { employee: { ...ben.employee, status: 'on_notice', exited_on: '2027-02-16' } } })
+    const form = await openForm()
+
+    await userEvent.click(within(form).getByRole('button', { name: 'Record exit' }))
+    await confirmExit()
+
+    const notice = await screen.findByRole('alert')
+    expect(notice).toHaveTextContent('Exit recorded')
+    expect(notice).toHaveTextContent('Ben Harris is On notice until their last working day, 16 Feb 2027.')
+  })
+
+  it('says the person is listed as Left when the last working day has passed', async () => {
+    fakeApi({ status: 201, body: { employee: { ...ben.employee, status: 'exited', exited_on: '2026-12-15' } } })
+    const form = await openForm()
+
+    await userEvent.click(within(form).getByRole('checkbox', { name: /Let go/ }))
+    await userEvent.click(within(form).getByRole('button', { name: '15 December 2026' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Record exit' }))
+    await confirmExit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ben Harris is now listed as Left (last working day 15 Dec 2026).')
+  })
+})

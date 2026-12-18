@@ -7,6 +7,7 @@ import { ApiError } from '../../api/client'
 import type { ExitDetails } from '../../api/employeeDetails'
 import type { Employee } from '../../api/employees'
 import { formatDate } from '../../lib/format'
+import { showExitCancelled } from './exitNotices'
 
 type Props = { employee: Employee; exit: ExitDetails; opened: boolean; onClose: () => void }
 
@@ -44,12 +45,13 @@ function CancelForm({ employee, exit, onDone }: { employee: Employee; exit: Exit
 
   const save = useMutation({
     mutationFn: () => cancelExit(employee.id, note.trim()),
-    onSuccess: async () => {
+    onSuccess: async ({ employee: saved }) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['employee', employee.id] }),
         queryClient.invalidateQueries({ queryKey: ['employees'] }),
       ])
       onDone()
+      showExitCancelled(saved)
     },
   })
 

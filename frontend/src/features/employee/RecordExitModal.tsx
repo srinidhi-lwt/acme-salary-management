@@ -7,6 +7,7 @@ import { ApiError } from '../../api/client'
 import type { Employee } from '../../api/employees'
 import { recordExit } from '../../api/recordExit'
 import { formatDate } from '../../lib/format'
+import { showExitRecorded } from './exitNotices'
 import { exitOutcome, exitWindow, NOTICE_DAYS, suggestedLastDay, toIsoDate } from './exitRules'
 
 type Props = { employee: Employee; opened: boolean; onClose: () => void }
@@ -58,12 +59,13 @@ function ExitForm({ employee, onDone }: { employee: Employee; onDone: () => void
 
   const save = useMutation({
     mutationFn: () => recordExit(employee.id, { last_working_day: lastDay, immediate, note: note.trim() }),
-    onSuccess: async () => {
+    onSuccess: async ({ employee: saved }) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['employee', employee.id] }),
         queryClient.invalidateQueries({ queryKey: ['employees'] }),
       ])
       onDone()
+      showExitRecorded(saved)
     },
     // Back to the form, where the error is shown.
     onError: () => setConfirming(false),
