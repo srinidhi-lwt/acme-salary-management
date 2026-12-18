@@ -1,3 +1,5 @@
+ReferenceData.load!
+
 # A handful of employees so the app has something to show in development.
 # Replaced by the 10,000-employee seed in a later step.
 [

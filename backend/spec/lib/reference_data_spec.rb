@@ -1,0 +1,18 @@
+require "rails_helper"
+
+RSpec.describe ReferenceData do
+  it "loads every country, department and job title with its level" do
+    described_class.load!
+
+    expect(Country.pluck(:code)).to match_array(%w[IN US GB DE CA SG])
+    expect(Department.count).to eq(8)
+    expect(JobTitle.find_by!(title: "Engineering Director")).to have_attributes(level: 5)
+    expect(JobTitle.find_by!(title: "Software Engineer").department.name).to eq("Engineering")
+  end
+
+  it "can run twice without creating duplicates" do
+    described_class.load!
+
+    expect { described_class.load! }.not_to change { [ Country.count, Department.count, JobTitle.count ] }
+  end
+end
