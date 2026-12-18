@@ -16,7 +16,7 @@ We will build a web app that lets the **HR Manager** (the single persona) **mana
 |---|---------|----------------------------------|----------|
 | F1 | **Employee directory**: one search box for name, email or employee code (42 finds ACM-00042); filter by status (active by default, left, all), country, department, job title (narrowed to the chosen departments), employment type and years at ACME; sort by name or joining date, and by salary when one country is chosen; 50 a page on the server; filters kept in the page address | Replaces scrolling through Excel; must stay fast with 10,000 rows | Must |
 | F2 | **Add, view and edit employees**, with validation. The employee code (ACM-00042) is assigned automatically and the currency is set from the country | Clean, consistent data; no typos in cells | Must |
-| F3 | **Mark as exited** in place of delete, with the exit date: the person leaves active lists and insights, but the record and pay history are kept | People leave, but their history must not disappear; past headcount stays correct | Must |
+| F3 | **Record exit** in place of delete. HR records it during the notice period: the last working day is today up to 60 days ahead, or also up to 10 days back when someone was let go or their contract ended (one tick). Until that day the person stays active, tagged *Leaving*; after it, *Left*. Saved with who recorded it, when, and an optional note. Record and pay history are kept; only corrections can change pay after an exit is recorded | People leave, but their history must not disappear; past headcount stays correct | Done |
 | F4 | **Salary history**: salary is never overwritten. HR records a *salary change* (effective date, new salary, reason, and a note for adjustments and corrections). The current salary is the latest change. Past entries cannot be edited; a mistake is fixed with a new *Correction* entry. Every entry names the HR user who recorded it, and who replaced it and when | Pay decisions keep an honest audit trail; spreadsheets lose it | Must |
 | F5 | **Country insights**: headcount, min / max / average / median salary, total yearly payroll | The brief's core question: how do we pay people in each country? | Must |
 | F6 | **Job title within a country**: average salary and headcount per job title | Fair pay for a role in a location: the most common real question | Must |
@@ -29,7 +29,7 @@ We will build a web app that lets the **HR Manager** (the single persona) **mana
 
 ### Employee record
 
-Employee code, full name, email (unique), department, job title, date of joining, employment type (Full-time / Contractor), country of employment, currency (set from the country), status (Active / Exited), exit date, and salary history.
+Employee code, full name, email (unique), department, job title, date of joining, employment type (Full-time / Contractor), country of employment, currency (set from the country), status (Active / Leaving / Left, from the last working day), last working day, who recorded the exit and when, an exit note, and salary history.
 
 ### Salary changes
 
@@ -49,7 +49,7 @@ Management decides pay; the HR Manager records agreed changes and checks them. A
 - **Country** means the country where the person is employed and paid, not where they live. Launch countries: India (INR), United States (USD), United Kingdom (GBP), Germany (EUR), Canada (CAD), Singapore (SGD).
 - Countries, departments and job titles come from **fixed lists**, so "Sr. Engineer" and "Senior Engineer" never split a statistic.
 - **All money figures stay within one country**, so no exchange rates are needed. Headcounts can be compared across countries.
-- **Tenure** ("years at ACME") is completed years since the date of joining, counted to the exit date for people who have left.
+- **Tenure** ("years at ACME") is completed years since the date of joining, counted to today, or to the last working day once it has passed.
 
 ## Deliberately left out, and why
 
