@@ -4,8 +4,9 @@ class Employee < ApplicationRecord
 
   belongs_to :country
   has_many :salary_histories, -> { chronological }, dependent: :restrict_with_exception, inverse_of: :employee
-  # Today's salary and job title: the salary history line marked current.
-  has_one :current_salary, -> { where(is_current: true) }, class_name: "SalaryHistory", inverse_of: :employee
+  # Today's salary and job title: the latest salary history line (the
+  # current_salaries database view).
+  has_one :current_salary, inverse_of: :employee
   # Exits are append-only events; the current exit is the recorded one that
   # no event cancels (the current_exits database view).
   has_many :exit_events, -> { chronological }, dependent: :restrict_with_exception, inverse_of: :employee

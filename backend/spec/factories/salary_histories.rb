@@ -7,7 +7,6 @@ FactoryBot.define do
     annual_salary { 1_200_000 }
     currency { country.currency }
     added_on { employee.joined_on }
-    is_current { true }
     reason { "joining" }
   end
 end

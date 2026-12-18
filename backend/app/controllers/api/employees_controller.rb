@@ -14,13 +14,13 @@ module Api
       employee = Employee.includes(:country, current_exit: :recorded_by, current_salary: { job_title: :department }).find_by(id: params[:id])
       return render json: { error: "No employee with id #{params[:id]}" }, status: :not_found unless employee
 
-      history = employee.salary_histories.chronological.includes(:recorded_by, :edited_by, job_title: :department)
+      history = employee.salary_histories.chronological.includes(:recorded_by, job_title: :department).to_a
 
       render json: {
         employee: EmployeeSerializer.new(employee).as_json,
         exit: exit_details(employee),
         exit_history: employee.exit_events.includes(:recorded_by).map { |event| exit_event_details(event) },
-        salary_history: history.map { |line| SalaryHistorySerializer.new(line).as_json }
+        salary_history: history.map { |line| SalaryHistorySerializer.new(line, current: line.equal?(history.last)).as_json }
       }
     end
 

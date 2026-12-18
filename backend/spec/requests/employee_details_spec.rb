@@ -25,17 +25,18 @@ RSpec.describe "Employee details API", type: :request do
     expect(body["salary_history"].map { |l| [ l["reason"], l["job_title"], l["annual_salary"], l["is_current"] ] }).to eq(
       [ [ "joining", "Software Engineer", 1_200_000, false ], [ "promotion", "Senior Software Engineer", 1_500_000, true ] ]
     )
-    expect(body["salary_history"].first).to include("added_on" => "2022-04-01", "edited_on" => "2023-04-01", "currency" => "INR")
+    expect(body["salary_history"].first).to include("added_on" => "2022-04-01", "currency" => "INR")
+    expect(body["salary_history"].first.keys).not_to include("edited_on", "edited_by")
     expect(body["exit"]).to be_nil
     expect(body["exit_history"]).to eq([])
   end
 
-  it "names who recorded each line and who replaced it" do
+  it "names who recorded each line" do
     get "/api/employees/#{employee.id}"
 
     joining, promotion = response.parsed_body["salary_history"]
-    expect(joining).to include("recorded_by" => "Meera Iyer", "edited_by" => "Sara Lim")
-    expect(promotion).to include("recorded_by" => "Sara Lim", "edited_by" => nil)
+    expect(joining).to include("recorded_by" => "Meera Iyer")
+    expect(promotion).to include("recorded_by" => "Sara Lim")
   end
 
   it "says plainly when there is no such employee" do

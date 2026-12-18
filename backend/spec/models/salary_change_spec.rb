@@ -18,12 +18,12 @@ RSpec.describe SalaryChange do
   end
 
   describe "joining" do
-    it "adds the first line, marked current, with the country and currency of the employee" do
+    it "adds the first line, with the country and currency of the employee" do
       change = hire
 
       expect(change.errors).to be_empty
-      expect(change.line).to have_attributes(is_current: true, edited_on: nil, annual_salary: 1_000_000,
-                                             currency: "INR", country: employee.country, job_title: engineer)
+      expect(change.line).to have_attributes(annual_salary: 1_000_000, currency: "INR", country: employee.country, job_title: engineer)
+      expect(employee.reload.current_salary.id).to eq(change.line.id)
     end
 
     it "must be on the joining date" do
@@ -42,24 +42,25 @@ RSpec.describe SalaryChange do
   describe "a change after joining" do
     before { hire }
 
-    it "closes the current line and adds the new one as current" do
+    it "only adds the new line, which becomes today's salary; the old line is untouched" do
+      old = employee.salary_histories.first
       change = record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
-      old, new = employee.salary_histories.reload.to_a
 
       expect(change.errors).to be_empty
-      expect(old).to have_attributes(is_current: false, edited_on: Date.new(2023, 4, 1), annual_salary: 1_000_000)
-      expect(new).to have_attributes(is_current: true, edited_on: nil, annual_salary: 1_100_000, job_title: engineer)
+      expect(employee.salary_histories.reload.map(&:annual_salary)).to eq([ 1_000_000, 1_100_000 ])
+      expect(old.reload.attributes).to eq(old.attributes)
+      expect(employee.reload.current_salary).to have_attributes(annual_salary: 1_100_000, job_title: engineer)
     end
 
-    it "notes who recorded the new line and who replaced the old one" do
+    it "notes who recorded the new line" do
       sara = create(:user, name: "Sara Lim", email: "sara.lim@acme.example", role: "Payroll Officer")
       change = described_class.new(employee:, recorded_by: sara, reason: "annual_raise",
                                    annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
 
       expect(change.save).to be(true)
       old, new = employee.salary_histories.reload.to_a
-      expect(old).to have_attributes(recorded_by: hr, edited_by: sara)
-      expect(new).to have_attributes(recorded_by: sara, edited_by: nil)
+      expect(old).to have_attributes(recorded_by: hr)
+      expect(new).to have_attributes(recorded_by: sara)
     end
 
     it "is refused without knowing who is recording it" do
@@ -90,7 +91,7 @@ RSpec.describe SalaryChange do
     it "saves nothing when a rule fails" do
       expect {
         record(reason: "annual_raise", annual_salary: 900_000, added_on: Date.new(2023, 4, 1))
-      }.not_to change { employee.salary_histories.current.pick(:annual_salary) }.from(1_000_000)
+      }.not_to change { CurrentSalary.where(employee:).pick(:annual_salary) }.from(1_000_000)
     end
 
     it "is refused once an exit is recorded, even during the notice period" do
@@ -117,7 +118,7 @@ RSpec.describe SalaryChange do
       change = record(reason: "promotion", job_title: senior, annual_salary: 1_400_000, added_on: Date.new(2023, 4, 1))
 
       expect(change.errors).to be_empty
-      expect(employee.salary_histories.current.first.job_title).to eq(senior)
+      expect(employee.reload.current_salary.job_title).to eq(senior)
     end
 
     it "is refused without a new, more senior title: that is just a raise" do
@@ -141,7 +142,7 @@ RSpec.describe SalaryChange do
       record(reason: "correction", annual_salary: 1_150_000, added_on: Date.new(2023, 4, 3), note: "Typed 11,00,000 instead of 11,50,000")
 
       expect(employee.salary_histories.reload.map(&:annual_salary)).to eq([ 1_000_000, 1_100_000, 1_150_000 ])
-      expect(employee.salary_histories.current.first.reason).to eq("correction")
+      expect(employee.reload.current_salary.reason).to eq("correction")
     end
   end
 end

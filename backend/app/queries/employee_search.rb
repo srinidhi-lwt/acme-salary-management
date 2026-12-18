@@ -1,8 +1,8 @@
 # Finds employees for the directory: one search box plus filters, sorted
 # and paged on the server so it stays fast at 10,000 people.
 #
-# Department, job title and salary come from each person's current
-# salary history line.
+# Department, job title and salary come from each person's latest salary
+# history line (the current_salaries view).
 class EmployeeSearch
   # on_notice: still active, with an exit recorded and the last day ahead.
   STATUSES = %w[active on_notice left all].freeze
@@ -37,7 +37,7 @@ class EmployeeSearch
     scope = by_status(scope)
     scope = scope.where(country_id: Country.where(code: list(:country)).select(:id)) if list(:country).any?
     scope = scope.where(job_titles: { department_id: list(:department) }) if list(:department).any?
-    scope = scope.where(salary_histories: { job_title_id: list(:job_title) }) if list(:job_title).any?
+    scope = scope.where(current_salaries: { job_title_id: list(:job_title) }) if list(:job_title).any?
     scope = scope.where(employment_type: params[:employment_type]) if Employee::EMPLOYMENT_TYPES.include?(params[:employment_type])
     scope = by_tenure(scope)
     by_search(scope)
@@ -89,7 +89,7 @@ class EmployeeSearch
 
     case sort
     when "joined" then scope.order(joined_on: direction, id: direction)
-    when "salary" then scope.order(SalaryHistory.arel_table[:annual_salary].public_send(direction), id: direction)
+    when "salary" then scope.order(CurrentSalary.arel_table[:annual_salary].public_send(direction), id: direction)
     else scope.order(full_name: direction, id: direction)
     end
   end

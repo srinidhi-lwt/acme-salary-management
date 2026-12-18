@@ -89,9 +89,9 @@ module SampleData
       exits = exit_events(employees)
 
       ActiveRecord::Base.transaction do
-        # A full reseed is the one time exit events are wiped.
+        # A full reseed is the one time these only-ever-added tables are wiped.
         ExitEvent.without_guard { ExitEvent.delete_all }
-        SalaryHistory.delete_all
+        SalaryHistory.without_guard { SalaryHistory.delete_all }
         Employee.delete_all
         reset_id_sequence
         employees.map { |e| e.except(*EXIT_KEYS) }.each_slice(BATCH_SIZE) { |batch| Employee.insert_all!(batch) }
@@ -228,7 +228,6 @@ module SampleData
       recorders = events.map { @recorder_ids.sample(random: @recorder_random) }
 
       events.each_with_index.map do |(added_on, reason, level, salary, note), i|
-        next_event = events[i + 1]
         {
           employee_id: employee[:id],
           country_id: country.id,
@@ -236,11 +235,7 @@ module SampleData
           annual_salary: salary,
           currency: country.currency,
           added_on:,
-          edited_on: next_event&.first,
-          is_current: next_event.nil?,
           recorded_by_id: recorders[i],
-          # Whoever recorded the next line is who replaced this one.
-          edited_by_id: next_event && recorders[i + 1],
           reason:,
           note:
         }

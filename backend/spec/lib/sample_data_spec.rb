@@ -41,22 +41,13 @@ RSpec.describe SampleData do
       expect(employees.reject { |e| e[:exited_on] }.map { |e| e.values_at(:exit_recorded_by_id, :exit_recorded_on) }.uniq).to eq([ [ nil, nil ] ])
     end
 
-    it "spreads the lines across the HR team; whoever records a line is who replaced the one before" do
+    it "spreads the lines across the HR team" do
       expect(built.last.map { |l| l[:recorded_by_id] }.uniq).to match_array(User.pluck(:id))
-      lines_by_employee.each_value do |lines|
-        expect(lines.last[:edited_by_id]).to be_nil
-        lines.each_cons(2) { |older, newer| expect(older[:edited_by_id]).to eq(newer[:recorded_by_id]) }
-      end
     end
 
-    it "marks exactly one line current per person, and closes each older line on the next line's date" do
+    it "builds each person's lines oldest first, so the last saved is today's salary" do
       lines_by_employee.each_value do |lines|
-        expect(lines.count { |l| l[:is_current] }).to eq(1)
-        expect(lines.last[:is_current]).to be(true)
-        lines.each_cons(2) do |older, newer|
-          expect(older[:edited_on]).to eq(newer[:added_on])
-          expect(newer[:added_on]).to be >= older[:added_on]
-        end
+        lines.each_cons(2) { |older, newer| expect(newer[:added_on]).to be >= older[:added_on] }
       end
     end
 
@@ -95,7 +86,7 @@ RSpec.describe SampleData do
       expect(Employee.minimum(:id)).to eq(1)
       expect(Employee.includes(:country).all?(&:valid?)).to be(true)
       expect(SalaryHistory.includes(:employee, :country, :job_title).all?(&:valid?)).to be(true)
-      expect(SalaryHistory.current.count).to eq(150)
+      expect(CurrentSalary.count).to eq(150)
       expect(ExitEvent.count).to eq(Employee.exited(Date.new(2099, 1, 1)).count)
       expect(ExitEvent.includes(:employee, :recorded_by).all?(&:valid?)).to be(true)
     end

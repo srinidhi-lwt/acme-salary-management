@@ -1,5 +1,5 @@
-# Records a change to someone's pay: closes their current salary history
-# line and adds the new one, in one step. If any rule fails, nothing is saved.
+# Records a change to someone's pay by adding one salary history line; no
+# earlier line is changed. If any rule fails, nothing is saved.
 class SalaryChange
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -24,13 +24,11 @@ class SalaryChange
     return false unless valid?
 
     employee.with_lock do
-      current&.close!(on: added_on, by: recorded_by)
       @line = employee.salary_histories.create!(
         country: employee.country,
         currency: employee.country.currency,
         job_title: new_job_title,
-        annual_salary:, added_on:, reason:, note: note.presence, recorded_by:,
-        is_current: true
+        annual_salary:, added_on:, reason:, note: note.presence, recorded_by:
       )
     end
     true
@@ -38,7 +36,7 @@ class SalaryChange
 
   private
 
-  def current = @current ||= employee.salary_histories.current.first
+  def current = @current ||= CurrentSalary.find_by(employee_id: employee.id)
   def new_job_title = job_title || current&.job_title
 
   def follows_the_rules
