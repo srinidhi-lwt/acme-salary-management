@@ -1,17 +1,16 @@
 import { Alert, Badge, Group, Pagination, Skeleton, Table, Text, Title } from '@mantine/core'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 
 import { fetchEmployees } from '../../api/employees'
 import { formatDate, formatMoney } from '../../lib/format'
-
-const PER_PAGE = 25
+import { PER_PAGE } from './listQuery'
+import { useListQuery } from './useListQuery'
 
 export function EmployeesPage() {
-  const [page, setPage] = useState(1)
+  const [query, update] = useListQuery()
   const { data, isPending, isError } = useQuery({
-    queryKey: ['employees', page],
-    queryFn: () => fetchEmployees({ page, perPage: PER_PAGE }),
+    queryKey: ['employees', query],
+    queryFn: () => fetchEmployees(query),
     placeholderData: keepPreviousData,
   })
 
@@ -76,7 +75,7 @@ export function EmployeesPage() {
 
       {total > PER_PAGE && (
         <Group justify="center" mt="lg">
-          <Pagination total={Math.ceil(total / PER_PAGE)} value={page} onChange={setPage} />
+          <Pagination total={Math.ceil(total / PER_PAGE)} value={query.page} onChange={(page) => update({ page })} />
         </Group>
       )}
     </>

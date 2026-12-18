@@ -1,3 +1,5 @@
+import type { ListQuery } from '../features/employees/listQuery'
+import { toApiParams } from '../features/employees/listQuery'
 import { getJson } from './client'
 
 export type Employee = {
@@ -23,6 +25,6 @@ export type Page<T> = {
   meta: { total: number; page: number; per_page: number }
 }
 
-export function fetchEmployees(params: { page: number; perPage: number }) {
-  return getJson<Page<Employee>>('/api/employees', { page: params.page, per_page: params.perPage })
+export function fetchEmployees(query: ListQuery) {
+  return getJson<Page<Employee>>('/api/employees', toApiParams(query))
 }
