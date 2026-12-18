@@ -41,17 +41,19 @@ describe('Record exit', () => {
     expect(within(form).getByText(/Ben stays Active, tagged On notice/)).toBeInTheDocument()
   })
 
-  it('fills in today when they were let go, and opens the last 10 days', async () => {
+  it('fills in today when they were let go, and offers only 1 week either side', async () => {
     fakeApi({ status: 201, body: {} })
     const form = await openForm()
 
     await userEvent.click(within(form).getByRole('checkbox', { name: /Let go, or contract ended/ }))
 
     expect(within(form).getByTestId('last-working-day')).toHaveTextContent('18 Dec 2026')
-    expect(within(form).getByText('Any day from 8 Dec 2026 to 16 Feb 2027')).toBeInTheDocument()
+    expect(within(form).getByText('Any day from 11 Dec 2026 to 25 Dec 2026 (1 week either side)')).toBeInTheDocument()
     expect(within(form).getByText(/Ben is listed as Left straight away/)).toBeInTheDocument()
-    expect(within(form).getByRole('button', { name: '8 December 2026' })).toBeEnabled()
-    expect(within(form).getByRole('button', { name: '7 December 2026' })).toBeDisabled()
+    expect(within(form).getByRole('button', { name: '11 December 2026' })).toBeEnabled()
+    expect(within(form).getByRole('button', { name: '10 December 2026' })).toBeDisabled()
+    expect(within(form).getByRole('button', { name: '25 December 2026' })).toBeEnabled()
+    expect(within(form).getByRole('button', { name: '26 December 2026' })).toBeDisabled()
   })
 
   it('goes back to the end of the notice period when the tick is removed, and offers nothing later', async () => {

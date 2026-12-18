@@ -28,10 +28,11 @@ RSpec.describe ExitRecord do
     expect(record(last_working_day: today - 1)).not_to be_valid
   end
 
-  it "allows up to 10 days back when they were let go or their contract ended" do
-    expect(record(last_working_day: today - 10, immediate: true)).to be_valid
-    expect(day_errors(last_working_day: today - 11, immediate: true))
-      .to include("must be between 8 Dec 2026 and 16 Feb 2027")
+  it "allows only 1 week back or ahead when they were let go or their contract ended" do
+    expect(record(last_working_day: today - 7, immediate: true)).to be_valid
+    expect(record(last_working_day: today + 7, immediate: true)).to be_valid
+    expect(day_errors(last_working_day: today - 8, immediate: true)).to include("must be between 11 Dec 2026 and 25 Dec 2026")
+    expect(day_errors(last_working_day: today + 8, immediate: true)).to include("must be between 11 Dec 2026 and 25 Dec 2026")
   end
 
   it "can't be before the latest pay change" do

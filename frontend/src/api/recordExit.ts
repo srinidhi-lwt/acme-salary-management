@@ -3,7 +3,7 @@ import { postJson } from './client'
 
 export type ExitRequest = {
   last_working_day: string
-  // Let go, or contract ended: the last working day may be up to 10 days back.
+  // Let go, or contract ended: the last working day is within 1 week of today.
   immediate: boolean
   note: string
 }

@@ -1,15 +1,14 @@
 # Records that someone is leaving: their last working day, who recorded it,
-# when, and a note saying why (required). HR records it while the person serves their
-# notice, so the last working day is usually ahead:
-#   - normally today up to NOTICE_DAYS ahead;
-#   - when they were let go or their contract ended ("immediate"), it may
-#     also be up to BACKDATE_DAYS back, for an exit recorded a little late.
+# when, and a note saying why (required). The last working day can be:
+#   - normally (serving notice): today up to NOTICE_DAYS ahead;
+#   - when they were let go or their contract ended ("immediate"): within
+#     LET_GO_DAYS of today, either side, as they leave right away.
 class ExitRecord
   include ActiveModel::Model
   include ActiveModel::Attributes
 
   NOTICE_DAYS = 60
-  BACKDATE_DAYS = 10
+  LET_GO_DAYS = 7
 
   attribute :last_working_day, :date
   attribute :immediate, :boolean, default: false
@@ -23,8 +22,8 @@ class ExitRecord
   validate :follows_the_rules, if: -> { employee && last_working_day }
 
   def today = @today || Date.current
-  def earliest = immediate ? today - BACKDATE_DAYS : today
-  def latest = today + NOTICE_DAYS
+  def earliest = immediate ? today - LET_GO_DAYS : today
+  def latest = immediate ? today + LET_GO_DAYS : today + NOTICE_DAYS
 
   def save
     return false unless valid?

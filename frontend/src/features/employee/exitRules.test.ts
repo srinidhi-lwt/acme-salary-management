@@ -5,12 +5,12 @@ import { exitOutcome, exitWindow, suggestedLastDay, toIsoDate } from './exitRule
 const today = new Date(2026, 11, 18)
 
 describe('exit rules', () => {
-  it('allows today up to 60 days ahead, or 10 days back as well when let go', () => {
+  it('allows today up to 60 days ahead, or only 1 week either side when let go', () => {
     const notice = exitWindow(today, false)
     expect([toIsoDate(notice.first), toIsoDate(notice.last)]).toEqual(['2026-12-18', '2027-02-16'])
 
     const letGo = exitWindow(today, true)
-    expect([toIsoDate(letGo.first), toIsoDate(letGo.last)]).toEqual(['2026-12-08', '2027-02-16'])
+    expect([toIsoDate(letGo.first), toIsoDate(letGo.last)]).toEqual(['2026-12-11', '2026-12-25'])
   })
 
   it('suggests the end of the notice period, or today when leaving right away', () => {

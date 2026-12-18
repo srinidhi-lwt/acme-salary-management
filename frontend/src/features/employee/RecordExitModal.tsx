@@ -80,7 +80,7 @@ function ExitForm({ employee, onDone }: { employee: Employee; onDone: () => void
           checked={immediate}
           onChange={(event) => toggleImmediate(event.currentTarget.checked)}
           label="Let go, or contract ended"
-          description="Leaves right away: last working day becomes today. You can also pick up to 10 days back."
+          description="Leaves right away: last working day becomes today. You can pick up to 1 week back or ahead."
           styles={{ label: { fontWeight: 600 } }}
         />
       </Paper>
@@ -94,7 +94,7 @@ function ExitForm({ employee, onDone }: { employee: Employee; onDone: () => void
         </Text>
         <Text size="xs" c="dimmed">
           {immediate
-            ? `Any day from ${formatDate(toIsoDate(allowed.first))} to ${formatDate(toIsoDate(allowed.last))}`
+            ? `Any day from ${formatDate(toIsoDate(allowed.first))} to ${formatDate(toIsoDate(allowed.last))} (1 week either side)`
             : `Any day from today to ${formatDate(toIsoDate(allowed.last))} (${NOTICE_DAYS} days)`}
         </Text>
         <Paper withBorder radius="md" p="md" mt="xs" style={{ display: 'flex', justifyContent: 'center' }}>

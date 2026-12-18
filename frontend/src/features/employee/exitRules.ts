@@ -2,7 +2,7 @@ import { formatDate, parseDate } from '../../lib/format'
 
 // The same rules the server checks (app/models/exit_record.rb).
 export const NOTICE_DAYS = 60
-export const BACKDATE_DAYS = 10
+export const LET_GO_DAYS = 7
 
 export function toIsoDate(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -14,9 +14,12 @@ export function addDays(date: Date, days: number): Date {
 }
 
 // Which days can be the last working day: today up to the end of the notice
-// period, plus the last 10 days when someone was let go or their contract ended.
+// period, or only 1 week either side of today when someone was let go or
+// their contract ended.
 export function exitWindow(today: Date, immediate: boolean) {
-  return { first: addDays(today, immediate ? -BACKDATE_DAYS : 0), last: addDays(today, NOTICE_DAYS) }
+  return immediate
+    ? { first: addDays(today, -LET_GO_DAYS), last: addDays(today, LET_GO_DAYS) }
+    : { first: today, last: addDays(today, NOTICE_DAYS) }
 }
 
 // Filled in when the form opens or the tick changes: today when they leave
