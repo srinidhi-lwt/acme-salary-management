@@ -6,9 +6,13 @@ export type SalaryReason = 'joining' | 'annual_raise' | 'promotion' | 'adjustmen
 export type SalaryLine = {
   id: number
   added_on: string
-  // The person's latest line: today's pay. Lines are only ever added, so a
-  // line counts as replaced on the next line's date, by its recorder.
+  // Today's pay: the latest line dated on or before today. Lines are only
+  // ever added, so a line counts as replaced on the next line's date.
   is_current: boolean
+  // Dated after today: it becomes today's pay on its date.
+  upcoming: boolean
+  // The day HR added it, which can be before or after it applies.
+  recorded_on: string
   reason: SalaryReason
   note: string | null
   annual_salary: number
@@ -45,11 +49,14 @@ export type ChangeReason = 'annual_raise' | 'promotion' | 'correction'
 
 // What the Record pay change form can offer this person, from the server.
 export type PayChangeOptions = {
-  // Only a correction once an exit is recorded.
+  // Only a correction once an exit is recorded, or while a change is upcoming.
   reasons: ChangeReason[]
-  // The 1st of each month a change can apply from, newest first.
+  // The 1st of each month a change can apply from, newest first: 2 months
+  // back to 3 ahead, or only an upcoming change's month, to correct it.
   months: string[]
   max_change_percent: number
+  // The line a change follows: the latest one, which may be upcoming.
+  base: { annual_salary: number; added_on: string; job_title: string; upcoming: boolean }
   current_job_title_id: number
   // Higher titles in the same department.
   promotion_titles: { id: number; title: string }[]

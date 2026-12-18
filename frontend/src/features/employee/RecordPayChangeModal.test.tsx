@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { EmployeeDetails } from '../../api/employeeDetails'
 import { ben } from '../../test/fixtures'
@@ -26,7 +26,12 @@ async function openForm() {
 
 const salaryBox = (form: HTMLElement) => within(form).getByRole('textbox', { name: 'New yearly salary (INR)' })
 
-afterEach(() => vi.unstubAllGlobals())
+// The fixture's months are from 18 Dec 2026.
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 18, 10) }))
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('Record pay change', () => {
   it('shows the current pay above the new one, and offers months from the 1st, newest first', async () => {
@@ -122,6 +127,45 @@ describe('Record pay change', () => {
     const form = await openForm()
 
     expect(within(form).getAllByRole('radio').map((r) => r.textContent)).toEqual([expect.stringMatching(/^Correction/)])
+  })
+
+  it('offers 2 months back to 3 ahead, marks months ahead as upcoming, and says so once saved', async () => {
+    const fetchMock = fakeApi()
+    const form = await openForm()
+
+    await userEvent.click(within(form).getAllByLabelText('Applies from')[0])
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'March 2027 · upcoming', 'February 2027 · upcoming', 'January 2027 · upcoming',
+      'December 2026', 'November 2026', 'October 2026',
+    ])
+    await userEvent.click(screen.getByRole('option', { name: 'March 2027 · upcoming' }))
+    expect(within(form).getByText("Upcoming: today's pay stays as it is until 1 Mar 2027")).toBeInTheDocument()
+
+    await userEvent.click(within(form).getByRole('button', { name: '+15%' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }))
+
+    expect(JSON.parse(String(posted(fetchMock)[0][1]!.body))).toMatchObject({ added_on: '2027-03-01' })
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "from 1 Mar 2027. Upcoming: today's pay stays as it is until then.",
+    )
+  })
+
+  it('while a change is upcoming, offers only a correction to it, from its month', async () => {
+    fakeApi({
+      ...ben,
+      pay_change: {
+        ...ben.pay_change!,
+        reasons: ['correction'],
+        months: ['2027-03-01'],
+        base: { annual_salary: 2_932_500, added_on: '2027-03-01', job_title: 'Operations Head', upcoming: true },
+      },
+    })
+    const form = await openForm()
+
+    expect(within(form).getByText('A change from 1 Mar 2027 is coming up')).toBeInTheDocument()
+    expect(within(form).getByText('Upcoming yearly salary')).toBeInTheDocument()
+    expect(within(form).getByTestId('current-pay')).toHaveTextContent('₹29,32,500')
+    expect(within(form).getAllByLabelText('Applies from')[0]).toHaveValue('March 2027 · upcoming')
   })
 
   it("shows the server's answer under the field it is about", async () => {

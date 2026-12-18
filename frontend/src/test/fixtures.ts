@@ -12,7 +12,7 @@ const line = (
   annual_salary: number,
   note: string | null = null,
 ): SalaryLine => ({
-  id, added_on, is_current: id === 14, reason, note, annual_salary,
+  id, added_on, is_current: id === 14, upcoming: false, recorded_on: added_on, reason, note, annual_salary,
   currency: 'INR', job_title, department: 'Operations',
   recorded_by: RECORDERS[id % 3],
 })
@@ -28,8 +28,9 @@ export const ben: EmployeeDetails = {
   exit_history: [],
   pay_change: {
     reasons: ['annual_raise', 'promotion', 'correction'],
-    months: ['2026-12-01', '2026-11-01', '2026-10-01', '2026-09-01', '2026-08-01', '2026-07-01', '2026-06-01', '2026-05-01', '2026-04-01'],
+    months: ['2027-03-01', '2027-02-01', '2027-01-01', '2026-12-01', '2026-11-01', '2026-10-01'],
     max_change_percent: 30,
+    base: { annual_salary: 2_550_000, added_on: '2026-04-01', job_title: 'Operations Head', upcoming: false },
     current_job_title_id: 3,
     promotion_titles: [],
     correction_titles: [

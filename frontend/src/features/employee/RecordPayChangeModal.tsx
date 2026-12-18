@@ -25,8 +25,10 @@ import { formatDate, formatMoney } from '../../lib/format'
 import { formatPercent } from './payHistory'
 import {
   changePercent,
+  currentMonth,
   monthLabel,
-  nextFirstOfMonth,
+  MONTHS_AHEAD,
+  MONTHS_BACK,
   payProblem,
   payRange,
   QUICK_PICKS,
@@ -37,15 +39,14 @@ import {
 type Props = {
   employee: Employee
   options: PayChangeOptions
-  // The date of the person's latest pay line.
-  since: string
   opened: boolean
   onClose: () => void
 }
 
 // Records a pay change: one new line in the pay history, from the 1st of a
-// month, within 30% of today's pay. Saved lines are never edited.
-export function RecordPayChangeModal({ employee, options, since, opened, onClose }: Props) {
+// month, within 30% of the latest pay. A month ahead makes it upcoming:
+// today's pay stays as it is until then. Saved lines are never edited.
+export function RecordPayChangeModal({ employee, options, opened, onClose }: Props) {
   return (
     <Modal
       opened={opened}
@@ -65,19 +66,24 @@ export function RecordPayChangeModal({ employee, options, since, opened, onClose
       }
       styles={{ header: { alignItems: 'flex-start' } }}
     >
-      {opened && <PayChangeForm employee={employee} options={options} since={since} onDone={onClose} />}
+      {opened && <PayChangeForm employee={employee} options={options} onDone={onClose} />}
     </Modal>
   )
 }
 
-function PayChangeForm({ employee, options, since, onDone }: Omit<Props, 'opened' | 'onClose'> & { onDone: () => void }) {
-  const current = employee.annual_salary ?? 0
+function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'onClose'> & { onDone: () => void }) {
+  // The pay a change follows: the latest line, which may be upcoming.
+  const { base } = options
+  const current = base.annual_salary
   const currency = employee.currency ?? 'USD'
   const percent = options.max_change_percent
   const money = (value: number) => formatMoney(value, currency)
 
   const [reason, setReason] = useState<ChangeReason>(options.reasons[0])
-  const [month, setMonth] = useState<string | null>(options.months[0] ?? null)
+  // This month by default; the newest month offered if this one isn't.
+  const [month, setMonth] = useState<string | null>(() =>
+    options.months.includes(currentMonth()) ? currentMonth() : (options.months[0] ?? null),
+  )
   const [amount, setAmount] = useState<number | null>(null)
   const [titleId, setTitleId] = useState(String(options.current_job_title_id))
   const [note, setNote] = useState('')
@@ -88,6 +94,8 @@ function PayChangeForm({ employee, options, since, onDone }: Omit<Props, 'opened
   const titleChanged = Number(titleId) !== options.current_job_title_id
   const isCorrection = reason === 'correction'
   const [lowest, highest] = payRange(current, reason, percent)
+  const [thisMonth] = useState(currentMonth)
+  const isAhead = (value: string | null) => value !== null && value > thisMonth
 
   const amountProblem = amount !== null || tried ? payProblem({ amount, current, currency, reason, percent, titleChanged }) : null
   const noteProblem = isCorrection && !note.trim() && tried ? 'A note is needed for a correction: what was wrong, or why pay changes' : null
@@ -124,7 +132,9 @@ function PayChangeForm({ employee, options, since, onDone }: Omit<Props, 'opened
       notifications.show({
         color: 'green',
         title: 'Pay change recorded',
-        message: `${saved.full_name}: ${money(current)} → ${money(newPay)} (${formatPercent(changePercent(current, newPay))}), from ${formatDate(month!)}.`,
+        message:
+          `${saved.full_name}: ${money(current)} → ${money(newPay)} (${formatPercent(changePercent(current, newPay))}), from ${formatDate(month!)}` +
+          (isAhead(month) ? '. Upcoming: today\'s pay stays as it is until then.' : '.'),
       })
     },
   })
@@ -140,6 +150,11 @@ function PayChangeForm({ employee, options, since, onDone }: Omit<Props, 'opened
 
   return (
     <Stack gap="md" pt="xs">
+      {base.upcoming && (
+        <Alert color="orange" variant="light" title={`A change from ${formatDate(base.added_on)} is coming up`}>
+          Only a correction to it can be recorded now, from the same month. Other changes can follow once it starts.
+        </Alert>
+      )}
       <Radio.Group label="Reason" value={reason} onChange={(value) => pickReason(value as ChangeReason)} error={fieldError('reason')}>
         <SimpleGrid cols={options.reasons.length} spacing="xs" mt={6}>
           {options.reasons.map((value) => (
@@ -171,30 +186,24 @@ function PayChangeForm({ employee, options, since, onDone }: Omit<Props, 'opened
       </Radio.Group>
 
       <SimpleGrid cols={2} spacing="md">
-        {options.months.length > 0 ? (
-          <Select
-            label="Applies from"
-            description="From the 1st of the month"
-            inputWrapperOrder={['label', 'input', 'description', 'error']}
-            data={options.months.map((value) => ({ value, label: monthLabel(value) }))}
-            value={month}
-            onChange={setMonth}
-            allowDeselect={false}
-            error={fieldError('added_on')}
-          />
-        ) : (
-          <TextInput
-            label="Applies from"
-            value={`Next possible: ${nextFirstOfMonth(since)}`}
-            readOnly
-            description={`The latest pay line is from ${formatDate(since)}`}
-            inputWrapperOrder={['label', 'input', 'description', 'error']}
-          />
-        )}
+        <Select
+          label="Applies from"
+          description={
+            isAhead(month)
+              ? `Upcoming: today's pay stays as it is until ${formatDate(month!)}`
+              : `From the 1st · ${MONTHS_BACK} back to ${MONTHS_AHEAD} ahead`
+          }
+          inputWrapperOrder={['label', 'input', 'description', 'error']}
+          data={options.months.map((value) => ({ value, label: monthLabel(value) + (isAhead(value) ? ' · upcoming' : '') }))}
+          value={month}
+          onChange={setMonth}
+          allowDeselect={false}
+          error={fieldError('added_on')}
+        />
         {reason === 'annual_raise' ? (
           <TextInput
             label="Job title"
-            value={employee.job_title ?? ''}
+            value={base.job_title}
             readOnly
             description="Stays the same for an annual raise"
             inputWrapperOrder={['label', 'input', 'description', 'error']}
@@ -217,16 +226,16 @@ function PayChangeForm({ employee, options, since, onDone }: Omit<Props, 'opened
         <Group justify="space-between" align="center" wrap="nowrap">
           <div>
             <Text size="sm" c="dimmed">
-              Current yearly salary
+              {base.upcoming ? 'Upcoming yearly salary' : 'Current yearly salary'}
             </Text>
             <Text fw={700} size="xl" data-testid="current-pay">
               {money(current)}
             </Text>
           </div>
           <Text size="sm" c="dimmed" ta="right">
-            {employee.job_title}
+            {base.job_title}
             <br />
-            since {formatDate(since)}
+            {base.upcoming ? 'from' : 'since'} {formatDate(base.added_on)}
           </Text>
         </Group>
       </Paper>

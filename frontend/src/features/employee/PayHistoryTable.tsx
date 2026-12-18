@@ -38,7 +38,7 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
           </Table.Thead>
           <Table.Tbody>
             {newestFirst.map((line) => (
-              <Table.Tr key={line.id}>
+              <Table.Tr key={line.id} bg={line.upcoming ? 'orange.0' : undefined}>
                 <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(line.added_on)}</Table.Td>
                 <Table.Td>
                   <Group gap={8} wrap="nowrap">
@@ -49,6 +49,11 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                     {line.is_current && (
                       <Badge size="sm" variant="light" tt="none" style={{ flexShrink: 0 }}>
                         Current
+                      </Badge>
+                    )}
+                    {line.upcoming && (
+                      <Badge size="sm" variant="light" color="orange" tt="none" style={{ flexShrink: 0 }}>
+                        Upcoming · from {formatDate(line.added_on)}
                       </Badge>
                     )}
                   </Group>
@@ -66,6 +71,9 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm">{line.recorded_by}</Text>
+                  <Text size="xs" c="dimmed">
+                    on {formatDate(line.recorded_on)}
+                  </Text>
                 </Table.Td>
                 <Table.Td c="dimmed">{line.note}</Table.Td>
               </Table.Tr>

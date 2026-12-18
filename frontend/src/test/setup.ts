@@ -34,3 +34,6 @@ window.ResizeObserver = ResizeObserverStub
 
 // jsdom doesn't scroll; screens call this when they change.
 window.scrollTo = () => {}
+
+// Mantine's dropdowns scroll the chosen option into view.
+Element.prototype.scrollIntoView = () => {}

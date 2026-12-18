@@ -77,7 +77,6 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 function EmployeeHeader({ details }: { details: EmployeeDetails }) {
   const { employee, exit, pay_change: payOptions } = details
-  const latestLine = details.salary_history.at(-1)
   const [recordingPay, setRecordingPay] = useState(false)
   const years = formatYears(yearsAtAcme(employee.joined_on, employee.exited_on))
   const [recordingExit, setRecordingExit] = useState(false)
@@ -141,11 +140,10 @@ function EmployeeHeader({ details }: { details: EmployeeDetails }) {
       </Group>
       <RecordExitModal employee={employee} opened={recordingExit} onClose={() => setRecordingExit(false)} />
       <EditDetailsModal employee={employee} opened={editing} onClose={() => setEditing(false)} />
-      {payOptions && latestLine && (
+      {payOptions && (
         <RecordPayChangeModal
           employee={employee}
           options={payOptions}
-          since={latestLine.added_on}
           opened={recordingPay}
           onClose={() => setRecordingPay(false)}
         />
@@ -166,7 +164,10 @@ function EmployeeHeader({ details }: { details: EmployeeDetails }) {
 }
 
 function PayDetails({ details }: { details: EmployeeDetails }) {
-  const summary = paySummary(details.salary_history)
+  // The cards and the chart are pay up to today; an upcoming line shows
+  // only in the pay history until its date.
+  const upToToday = details.salary_history.filter((line) => !line.upcoming)
+  const summary = paySummary(upToToday)
   if (!summary) {
     return (
       <Alert color="gray" title="No pay recorded">
@@ -177,7 +178,7 @@ function PayDetails({ details }: { details: EmployeeDetails }) {
   return (
     <>
       <PaySummaryCards summary={summary} />
-      <SalaryChart lines={withChanges(details.salary_history)} until={details.employee.exited_on} />
+      <SalaryChart lines={withChanges(upToToday)} until={details.employee.exited_on} />
       <PayHistoryTable lines={withChanges(details.salary_history)} />
     </>
   )

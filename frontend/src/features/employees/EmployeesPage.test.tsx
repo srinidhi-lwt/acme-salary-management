@@ -109,7 +109,7 @@ describe('EmployeesPage', () => {
     renderWithProviders(<EmployeesPage />)
     await screen.findByText('Ananya Rao')
 
-    await userEvent.click(screen.getByRole('button', { name: /Yearly salary/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Current yearly salary/ }))
     expect(window.location.search).toBe('?country=IN&sort=salary')
   })
 

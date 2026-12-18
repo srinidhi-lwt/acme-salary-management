@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { monthLabel, nextFirstOfMonth, payProblem, payRange, quickPick } from './payChangeRules'
+import { currentMonth, monthLabel, payProblem, payRange, quickPick } from './payChangeRules'
 
 const check = (amount: number | null, reason: 'annual_raise' | 'promotion' | 'correction', titleChanged = false) =>
   payProblem({ amount, current: 940_000, currency: 'INR', reason, percent: 30, titleChanged })
@@ -25,6 +25,7 @@ describe('pay change rules', () => {
   it('works out quick picks and month names', () => {
     expect(quickPick(940_000, 15)).toBe(1_081_000)
     expect(monthLabel('2026-12-01')).toBe('December 2026')
-    expect(nextFirstOfMonth('2026-12-12')).toBe('1 January 2027')
+    expect(currentMonth(new Date(2026, 11, 18))).toBe('2026-12-01')
+    expect(currentMonth(new Date(2027, 2, 1))).toBe('2027-03-01')
   })
 })

@@ -54,14 +54,13 @@ export function monthLabel(isoDate: string) {
   return parseDate(isoDate).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 }
 
-// The 1st of the month after the given day, e.g. 1 January 2027 for 12 Dec 2026.
-export function nextFirstOfMonth(isoDate: string) {
-  const day = parseDate(isoDate)
-  return new Date(day.getFullYear(), day.getMonth() + 1, 1).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+// The window the server offers months from.
+export const MONTHS_BACK = 2
+export const MONTHS_AHEAD = 3
+
+// This month's 1st as YYYY-MM-01, to tell months ahead (upcoming) apart.
+export function currentMonth(today: Date = new Date()) {
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`
 }
 
 export function changePercent(from: number, to: number) {

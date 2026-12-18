@@ -64,6 +64,24 @@ describe('EmployeePage', () => {
     expect(screen.queryByText(/Replaced/)).not.toBeInTheDocument()
   })
 
+  it('shows an upcoming line only in the pay history, with when it starts and when it was recorded', async () => {
+    const upcoming = {
+      ...ben.salary_history[13], id: 15, added_on: '2027-03-01', is_current: false, upcoming: true,
+      recorded_on: '2026-12-18', annual_salary: 2_932_500, recorded_by: 'Meera Iyer',
+    }
+    fakeApi(200, { ...ben, salary_history: [...ben.salary_history, upcoming] })
+    renderWithProviders(<EmployeePage id={5936} />)
+
+    const rows = (await screen.findAllByRole('row')).slice(1)
+    expect(rows[0]).toHaveTextContent('Upcoming · from 1 Mar 2027')
+    expect(rows[0]).toHaveTextContent('Meera Iyeron 18 Dec 2026')
+    expect(rows[1]).toHaveTextContent('Current')
+    expect(rows[1]).toHaveTextContent('on 1 Apr 2026')
+    // Today's pay and the chart stop at today: 14 points, not 15.
+    expect(screen.getAllByText('₹25,50,000').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: /^\d+ \w+ \d{4}, / })).toHaveLength(14)
+  })
+
   it('returns to the list with the filters it came from', async () => {
     fakeApi(200, ben)
     window.history.replaceState({ listSearch: '?country=IN' }, '', '/employees/5936')
