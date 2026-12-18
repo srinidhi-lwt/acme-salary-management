@@ -1,5 +1,5 @@
 class Employee < ApplicationRecord
-  CODE_FORMAT = "EMP-%05d".freeze
+  CODE_FORMAT = "ACM-%05d".freeze
 
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :full_name, with: ->(name) { name.squish }
@@ -17,10 +17,10 @@ class Employee < ApplicationRecord
   scope :active, -> { where(exited_on: nil) }
   scope :exited, -> { where.not(exited_on: nil) }
 
-  # The employee code is derived from the id. SQLite's AUTOINCREMENT
+  # The employee code (ACM-00042) is derived from the id. SQLite's AUTOINCREMENT
   # never reuses ids, so a code is never given to two people.
   def self.id_from_code(code)
-    code.to_s.strip.upcase[/\AEMP-(\d+)\z/, 1]&.to_i
+    code.to_s.strip.upcase[/\AACM-(\d+)\z/, 1]&.to_i
   end
 
   def code = id && format(CODE_FORMAT, id)

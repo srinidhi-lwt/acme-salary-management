@@ -63,12 +63,12 @@ RSpec.describe Employee do
   end
 
   describe "#code" do
-    it "is EMP- followed by the id padded to five digits" do
-      expect(build(:employee, id: 42).code).to eq("EMP-00042")
+    it "is ACM- followed by the id padded to five digits" do
+      expect(build(:employee, id: 42).code).to eq("ACM-00042")
     end
 
     it "can be turned back into an id, whatever the case" do
-      expect(described_class.id_from_code(" emp-00042 ")).to eq(42)
+      expect(described_class.id_from_code(" acm-00042 ")).to eq(42)
       expect(described_class.id_from_code("Ananya")).to be_nil
     end
   end

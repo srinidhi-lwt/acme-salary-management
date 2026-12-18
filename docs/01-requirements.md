@@ -15,7 +15,7 @@ We will build a web app that lets the **HR Manager** (the single persona) **mana
 | # | Feature | Why it matters to the HR Manager | Priority |
 |---|---------|----------------------------------|----------|
 | F1 | **Employee directory**: search by name, email or employee code; filter by country, department, job title and employment type; sort; paginate on the server | Replaces scrolling through Excel; must stay fast with 10,000 rows | Must |
-| F2 | **Add, view and edit employees**, with validation. The employee code (EMP-00042) is assigned automatically and the currency is set from the country | Clean, consistent data; no typos in cells | Must |
+| F2 | **Add, view and edit employees**, with validation. The employee code (ACM-00042) is assigned automatically and the currency is set from the country | Clean, consistent data; no typos in cells | Must |
 | F3 | **Mark as exited** in place of delete, with the exit date: the person leaves active lists and insights, but the record and pay history are kept | People leave, but their history must not disappear; past headcount stays correct | Must |
 | F4 | **Salary history**: salary is never overwritten. HR records a *salary change* (effective date, new salary, reason, and a note for adjustments and corrections). The current salary is the latest change. Past entries cannot be edited; a mistake is fixed with a new *Correction* entry | Pay decisions keep an honest audit trail; spreadsheets lose it | Must |
 | F5 | **Country insights**: headcount, min / max / average / median salary, total yearly payroll | The brief's core question: how do we pay people in each country? | Must |
