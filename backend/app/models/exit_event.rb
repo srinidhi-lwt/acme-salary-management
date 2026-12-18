@@ -3,20 +3,11 @@
 #     working day;
 #   - "cancelled": HR cancelled a recorded exit (e.g. a resignation was
 #     withdrawn); the row points to the exit it cancels.
-# Rows are only ever added. Rails treats saved rows as read-only, and the
-# database refuses any update or delete (see GUARD_SQL).
+# Rows are only ever added: see AppendOnly.
 class ExitEvent < ApplicationRecord
-  KINDS = %w[recorded cancelled].freeze
+  include AppendOnly
 
-  # The database's append-only guard. The migration creates it; the sample
-  # data reset (lib/sample_data.rb) lifts it only to wipe and reseed.
-  GUARD_SQL = [
-    "CREATE TRIGGER exit_events_never_updated BEFORE UPDATE ON exit_events " \
-    "BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be changed'); END",
-    "CREATE TRIGGER exit_events_never_deleted BEFORE DELETE ON exit_events " \
-    "BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be deleted'); END"
-  ].freeze
-  GUARD_TRIGGERS = %w[exit_events_never_updated exit_events_never_deleted].freeze
+  KINDS = %w[recorded cancelled].freeze
 
   belongs_to :employee
   belongs_to :recorded_by, class_name: "User"
@@ -35,18 +26,8 @@ class ExitEvent < ApplicationRecord
 
   scope :chronological, -> { order(:recorded_on, :id) }
 
-  def self.without_guard
-    GUARD_TRIGGERS.each { |name| connection.execute("DROP TRIGGER IF EXISTS #{name}") }
-    yield
-  ensure
-    GUARD_SQL.each { |sql| connection.execute(sql) }
-  end
-
   def recorded? = kind == "recorded"
   def cancelled? = kind == "cancelled"
-
-  # Saved rows are never changed or destroyed.
-  def readonly? = persisted? || super
 
   private
 

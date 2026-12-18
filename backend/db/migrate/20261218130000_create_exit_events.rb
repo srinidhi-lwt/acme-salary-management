@@ -20,7 +20,7 @@ class CreateExitEvents < ActiveRecord::Migration[8.1]
                          name: "exit_event_fields_match_kind"
     end
 
-    # The same guard SQL lives in ExitEvent::GUARD_SQL, for the sample-data reset.
+    # The same guard SQL lives in ExitEvent.guard_sql (app/models/concerns/append_only.rb), for the sample-data reset.
     execute <<~SQL
       CREATE TRIGGER exit_events_never_updated BEFORE UPDATE ON exit_events
       BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be changed'); END
