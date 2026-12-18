@@ -14,7 +14,7 @@ We will build a web app that lets the **HR Manager** (the single persona) **mana
 
 | # | Feature | Why it matters to the HR Manager | Priority |
 |---|---------|----------------------------------|----------|
-| F1 | **Employee directory**: search by name, email or employee code; filter by country, department, job title and employment type; sort; paginate on the server | Replaces scrolling through Excel; must stay fast with 10,000 rows | Must |
+| F1 | **Employee directory**: one search box for name, email or employee code (42 finds ACM-00042); filter by status (active by default, left, all), country, department, job title (narrowed to the chosen departments), employment type and years at ACME; sort by name or joining date, and by salary when one country is chosen; 50 a page on the server; filters kept in the page address | Replaces scrolling through Excel; must stay fast with 10,000 rows | Must |
 | F2 | **Add, view and edit employees**, with validation. The employee code (ACM-00042) is assigned automatically and the currency is set from the country | Clean, consistent data; no typos in cells | Must |
 | F3 | **Mark as exited** in place of delete, with the exit date: the person leaves active lists and insights, but the record and pay history are kept | People leave, but their history must not disappear; past headcount stays correct | Must |
 | F4 | **Salary history**: salary is never overwritten. HR records a *salary change* (effective date, new salary, reason, and a note for adjustments and corrections). The current salary is the latest change. Past entries cannot be edited; a mistake is fixed with a new *Correction* entry | Pay decisions keep an honest audit trail; spreadsheets lose it | Must |
@@ -25,7 +25,7 @@ We will build a web app that lets the **HR Manager** (the single persona) **mana
 | F9 | **Department, progression and tenure insights** per country: pay by department; promotions, adjustments and average raise % in the last 12 months (corrections excluded); how many people have completed 1, 3, 5, 6 and 10+ years, and what they earn | Where payroll goes, whether people progress, and who has stayed long | Should |
 | F10 | **Organization growth**: people joining and leaving each month, with headcount month by month; filter by country and department | Is the organization growing, and where are people leaving? | Should |
 | F11 | **Pay changes list**: every salary change across the organization, filtered by reason, country, department and date, e.g. "all adjustments in the last 12 months" | Check adjustments and corrections, and spot patterns such as one team needing repeated retention raises | Should |
-| F12 | **Former employees** filter in the directory | Look up people who have left | Later |
+| F12 | **Former employees** filter in the directory (built early, as the Status filter in F1) | Look up people who have left | Done |
 
 ### Employee record
 
@@ -49,7 +49,7 @@ Management decides pay; the HR Manager records agreed changes and checks them. A
 - **Country** means the country where the person is employed and paid, not where they live. Launch countries: India (INR), United States (USD), United Kingdom (GBP), Germany (EUR), Canada (CAD), Singapore (SGD).
 - Countries, departments and job titles come from **fixed lists**, so "Sr. Engineer" and "Senior Engineer" never split a statistic.
 - **All money figures stay within one country**, so no exchange rates are needed. Headcounts can be compared across countries.
-- **Tenure** is completed years since the date of joining.
+- **Tenure** ("years at ACME") is completed years since the date of joining, counted to the exit date for people who have left.
 
 ## Deliberately left out, and why
 
