@@ -18,10 +18,5 @@ module Api
         render json: { errors: record.errors.full_messages }, status: :unprocessable_content
       end
     end
-
-    private
-
-    # Only plain values: anything else (an array, a hash) is treated as missing.
-    def text(key) = params[key].is_a?(String) ? params[key] : nil
   end
 end

@@ -6,4 +6,7 @@ class ApplicationController < ActionController::API
   def current_user
     @current_user ||= User.order(:id).first or raise "No users: run bin/rails db:seed"
   end
+
+  # Only plain values: anything else (an array, a hash) is treated as missing.
+  def text(key) = params[key].is_a?(String) ? params[key] : nil
 end

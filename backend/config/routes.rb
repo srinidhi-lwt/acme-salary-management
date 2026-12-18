@@ -3,7 +3,9 @@ Rails.application.routes.draw do
 
   namespace :api do
     resources :employees, only: %i[index show] do
-      resource :exit, only: %i[create]
+      resource :exit, only: %i[create] do
+        resource :cancellation, only: %i[create], controller: "exit_cancellations"
+      end
     end
     resource :filter_options, only: %i[show]
   end
