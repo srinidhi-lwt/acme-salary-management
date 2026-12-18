@@ -1,4 +1,5 @@
-# One line of someone's pay history, with its title and department named.
+# One line of someone's pay history, with its title, department and the
+# people who recorded and replaced it named.
 class SalaryHistorySerializer
   def initialize(line)
     @line = line
@@ -15,7 +16,9 @@ class SalaryHistorySerializer
       annual_salary: @line.annual_salary,
       currency: @line.currency,
       job_title: @line.job_title.title,
-      department: @line.job_title.department.name
+      department: @line.job_title.department.name,
+      recorded_by: @line.recorded_by.name,
+      edited_by: @line.edited_by&.name
     }
   end
 end

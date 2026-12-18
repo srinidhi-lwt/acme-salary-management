@@ -14,7 +14,7 @@ module Api
       employee = Employee.includes(:country, current_salary: { job_title: :department }).find_by(id: params[:id])
       return render json: { error: "No employee with id #{params[:id]}" }, status: :not_found unless employee
 
-      history = employee.salary_histories.chronological.includes(job_title: :department)
+      history = employee.salary_histories.chronological.includes(:recorded_by, :edited_by, job_title: :department)
 
       render json: {
         employee: EmployeeSerializer.new(employee).as_json,

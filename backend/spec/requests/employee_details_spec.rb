@@ -8,9 +8,11 @@ RSpec.describe "Employee details API", type: :request do
                                     job_title: engineer, annual_salary: 1_200_000)
   end
 
+  let(:sara) { create(:user, name: "Sara Lim", email: "sara.lim@acme.example", role: "Payroll Officer") }
+
   before do
     promotion = SalaryChange.new(employee:, job_title: senior, annual_salary: 1_500_000,
-                                 added_on: Date.new(2023, 4, 1), reason: "promotion", recorded_by: create(:user))
+                                 added_on: Date.new(2023, 4, 1), reason: "promotion", recorded_by: sara)
     expect(promotion.save).to be(true)
   end
 
@@ -24,6 +26,14 @@ RSpec.describe "Employee details API", type: :request do
       [ [ "joining", "Software Engineer", 1_200_000, false ], [ "promotion", "Senior Software Engineer", 1_500_000, true ] ]
     )
     expect(body["salary_history"].first).to include("added_on" => "2022-04-01", "edited_on" => "2023-04-01", "currency" => "INR")
+  end
+
+  it "names who recorded each line and who replaced it" do
+    get "/api/employees/#{employee.id}"
+
+    joining, promotion = response.parsed_body["salary_history"]
+    expect(joining).to include("recorded_by" => "Meera Iyer", "edited_by" => "Sara Lim")
+    expect(promotion).to include("recorded_by" => "Sara Lim", "edited_by" => nil)
   end
 
   it "says plainly when there is no such employee" do
