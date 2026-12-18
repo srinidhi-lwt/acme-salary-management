@@ -1,5 +1,7 @@
 import { AppShell, Container, Group, Text } from '@mantine/core'
 
+import { EmployeesPage } from './features/employees/EmployeesPage'
+
 export default function App() {
   return (
     <AppShell header={{ height: 60 }} padding="md">
@@ -12,7 +14,9 @@ export default function App() {
         </Container>
       </AppShell.Header>
       <AppShell.Main>
-        <Container size="xl" />
+        <Container size="xl">
+          <EmployeesPage />
+        </Container>
       </AppShell.Main>
     </AppShell>
   )
