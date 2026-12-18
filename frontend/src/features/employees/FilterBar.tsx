@@ -1,10 +1,10 @@
-import { Group, Paper, SegmentedControl, Select, Stack } from '@mantine/core'
+import { Button, CloseButton, Group, Paper, Pill, SegmentedControl, Select, Stack, Text } from '@mantine/core'
 import { useCallback } from 'react'
 
 import type { FilterOptions } from '../../api/filterOptions'
-import { jobTitleGroups, keepTitlesWithin, TENURE_LABELS } from './filterChoices'
+import { activeFilters, jobTitleGroups, keepTitlesWithin, TENURE_LABELS } from './filterChoices'
 import type { EmploymentType, ListQuery, Status, Tenure } from './listQuery'
-import { TENURES } from './listQuery'
+import { DEFAULT_QUERY, TENURES } from './listQuery'
 import { MultiPick } from './MultiPick'
 import { SearchBox } from './SearchBox'
 
@@ -20,6 +20,7 @@ const toValues = (ids: number[]) => ids.map(String)
 
 export function FilterBar({ query, update, options }: Props) {
   const onSearch = useCallback((q: string) => update({ q }, { replace: true }), [update])
+  const filters = activeFilters(query, options)
 
   return (
     <Paper withBorder radius="md" p="md">
@@ -87,7 +88,29 @@ export function FilterBar({ query, update, options }: Props) {
             onChange={(tenure) => update({ tenure: (tenure ?? 'any') as Tenure })}
             data={TENURES.map((t) => ({ value: t, label: `At ACME: ${TENURE_LABELS[t].toLowerCase()}` }))}
           />
+
+          {filters.length > 0 && (
+            <Button variant="subtle" onClick={() => update(DEFAULT_QUERY)}>
+              Clear filters
+            </Button>
+          )}
         </Group>
+
+        {filters.length > 0 && (
+          <Group gap="xs" aria-label="Filters in use">
+            <Text size="sm" c="dimmed">
+              Showing:
+            </Text>
+            {filters.map((f) => (
+              <Pill key={f.key} size="md" bg="grape.0" c="grape.8">
+                <Group gap={4} wrap="nowrap">
+                  {f.label}
+                  <CloseButton size="xs" c="grape.8" aria-label={`Remove ${f.label}`} onClick={() => update(f.remove)} />
+                </Group>
+              </Pill>
+            ))}
+          </Group>
+        )}
       </Stack>
     </Paper>
   )
