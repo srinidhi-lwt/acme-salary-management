@@ -24,6 +24,13 @@ RSpec.describe "The React app", type: :request do
     end
   end
 
+  it "opens for link previews and other visitors that accept any kind of answer" do
+    get "/employees/42", headers: { "Accept" => "*/*" }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('<div id="root">')
+  end
+
   it "is checked for a new version on every visit, so a deploy shows at once" do
     get "/"
 
