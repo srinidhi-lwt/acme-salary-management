@@ -10,4 +10,9 @@ Rails.application.routes.draw do
     end
     resource :filter_options, only: %i[show]
   end
+
+  # Every other page address opens the React app, which does its own routing.
+  root "frontend#show"
+  get "*path", to: "frontend#show",
+               constraints: ->(request) { request.format.html? && !request.path.start_with?("/api/") }
 end

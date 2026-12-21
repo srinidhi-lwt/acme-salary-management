@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Builds the whole app as one service: the React app, the gems, and a fresh
+# database with the 10,000 sample people. Render runs it on every deploy.
+#
+# It only ever touches the production database file, never development's.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export RAILS_ENV=production
+
+echo "== React app"
+npm --prefix frontend ci --include=dev
+npm --prefix frontend run build
+rm -rf backend/public/assets
+cp -R frontend/dist/assets frontend/dist/*.svg backend/public/
+
+echo "== Gems"
+cd backend
+bundle install
+
+echo "== Database, with sample people"
+rm -f storage/production.sqlite3*
+bin/rails db:prepare

@@ -10,6 +10,10 @@ artifacts/
 /backend/tmp/*
 /backend/storage/*
 /backend/config/master.key
+
+# The built React app's files, copied in by bin/render-build
+/backend/public/assets/
+/backend/public/*.svg
 /backend/.env*
 !/backend/log/.keep
 !/backend/tmp/.keep
