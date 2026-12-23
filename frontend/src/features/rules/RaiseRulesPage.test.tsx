@@ -133,6 +133,13 @@ describe('Raise rules page', () => {
     expect(await within(form).findByText('Raise percent can have at most 2 decimals')).toBeInTheDocument()
   })
 
+  it('says so when no review cycles are loaded, instead of loading forever', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ review_cycles: [] })))
+    renderWithProviders(<RaiseRulesPage />)
+
+    expect(await screen.findByText('No review cycles yet')).toBeInTheDocument()
+  })
+
   it('keeps a raised cycle read only', async () => {
     fakeApi({ 15: page(draft), 14: page(raised) })
     renderWithProviders(<RaiseRulesPage />)

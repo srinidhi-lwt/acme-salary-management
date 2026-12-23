@@ -63,6 +63,11 @@ export function RaiseRulesPage() {
         <Alert color="red" title="Couldn't load the raise rules">
           Please try again in a moment.
         </Alert>
+      ) : cycles.data?.review_cycles.length === 0 ? (
+        <Alert color="gray" title="No review cycles yet">
+          Review cycles and ratings come from Performance management. None are loaded here yet: run the seed to load
+          them.
+        </Alert>
       ) : !page.data ? (
         <Skeleton height={420} radius="md" />
       ) : (
