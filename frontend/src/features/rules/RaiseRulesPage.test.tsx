@@ -218,7 +218,7 @@ describe('Appraisal rules page', () => {
     expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeDisabled()
   })
 
-  it('flags an exception a later one fully replaces, and can reorder and remove them', async () => {
+  it('flags an exception a later one fully replaces, and can remove them', async () => {
     const both = { ...lastYear, exceptions: [germanyNine, { ...germanyNine, raise_percent: 13 }] }
     fakeApi({ 15: page(draft, [batch(1, both)]) })
     renderWithProviders(<RaiseRulesPage />)
@@ -226,12 +226,12 @@ describe('Appraisal rules page', () => {
     const [first] = await screen.findAllByTestId('exception')
     expect(first).toHaveTextContent('Fully replaced by Override 2: remove it?')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Move override 2 up' }))
-    expect(screen.getAllByTestId('exception')[0]).toHaveTextContent('gets 13%')
-    expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · changes the rules for 52 people')
+    // No up and down arrows: only Edit and remove.
+    expect(screen.queryByRole('button', { name: /Move override/ })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove override 1' }))
     expect(screen.getAllByTestId('exception')).toHaveLength(1)
+    expect(screen.getAllByTestId('exception')[0]).toHaveTextContent('gets 13%')
     expect(screen.getByRole('button', { name: 'Discard changes' })).toBeInTheDocument()
   })
 

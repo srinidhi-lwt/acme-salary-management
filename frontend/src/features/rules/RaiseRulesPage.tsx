@@ -157,14 +157,6 @@ function CycleRules({ page }: { page: Page }) {
     },
   })
 
-  const move = (from: number, to: number) => {
-    const next = [...exceptions]
-    const [line] = next.splice(from, 1)
-    next.splice(to, 0, line)
-    setExceptions(next)
-    setEditing(null)
-  }
-
   return (
     <>
       {!draft && !page.rule_set && (
@@ -343,18 +335,6 @@ function CycleRules({ page }: { page: Page }) {
                           <Button size="compact-sm" variant="subtle" onClick={() => setEditing(index)}>
                             Edit
                           </Button>
-                          <ActionIcon variant="subtle" color="gray" disabled={index === 0} onClick={() => move(index, index - 1)} aria-label={`Move override ${index + 1} up`}>
-                            ↑
-                          </ActionIcon>
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            disabled={index === exceptions.length - 1}
-                            onClick={() => move(index, index + 1)}
-                            aria-label={`Move override ${index + 1} down`}
-                          >
-                            ↓
-                          </ActionIcon>
                           <ActionIcon
                             variant="subtle"
                             color="red"
