@@ -11,7 +11,6 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { PayHistoryTable } from './PayHistoryTable'
 import { paySummary, withChanges } from './payHistory'
 import { PaySummaryCards } from './PaySummaryCards'
-import { EditDetailsModal } from './EditDetailsModal'
 import { RecordPayChangeModal } from './RecordPayChangeModal'
 import { SalaryChart } from './SalaryChart'
 
@@ -75,11 +74,8 @@ function EmployeeHeader({ details }: { details: EmployeeDetails }) {
   const { employee, pay_change: payOptions } = details
   const [recordingPay, setRecordingPay] = useState(false)
   const years = formatYears(yearsAtAcme(employee.joined_on, employee.exited_on))
-  const [editing, setEditing] = useState(false)
-  // Someone who has left can't be edited: their record is final.
-  // The last working day comes from the Joining and Leaving system; this
-  // app only shows it (On notice, Left) and never records it.
-  const hasLeft = employee.status === 'exited'
+  // Name, email, joining and the last working day come from ACME's Joining
+  // and Leaving system: this page shows them and never changes them.
 
   return (
     <Paper withBorder radius="md" p="lg">
@@ -106,17 +102,8 @@ function EmployeeHeader({ details }: { details: EmployeeDetails }) {
           <Button onClick={() => setRecordingPay(true)} disabled={!payOptions} title={payOptions ? undefined : 'No pay recorded yet'}>
             Record pay change
           </Button>
-          <Button
-            variant="default"
-            onClick={() => setEditing(true)}
-            disabled={hasLeft}
-            title={hasLeft ? "Can't edit someone who has left" : undefined}
-          >
-            Edit details
-          </Button>
         </Group>
       </Group>
-      <EditDetailsModal employee={employee} opened={editing} onClose={() => setEditing(false)} />
       {payOptions && (
         <RecordPayChangeModal
           employee={employee}

@@ -28,11 +28,7 @@ export function postJson<T>(path: string, body: unknown): Promise<T> {
   return sendJson<T>('POST', path, body)
 }
 
-export function patchJson<T>(path: string, body: unknown): Promise<T> {
-  return sendJson<T>('PATCH', path, body)
-}
-
-async function sendJson<T>(method: 'POST' | 'PATCH', path: string, body: unknown): Promise<T> {
+async function sendJson<T>(method: 'POST', path: string, body: unknown): Promise<T> {
   const response = await fetch(path, {
     method,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },

@@ -48,6 +48,14 @@ describe('EmployeePage', () => {
     expect(screen.queryByRole('button', { name: 'Cancel exit' })).not.toBeInTheDocument()
   })
 
+  it('offers no way to change the details that come from the Joining and Leaving system', async () => {
+    fakeApi(200, ben)
+    renderWithProviders(<EmployeePage id={5936} />)
+
+    expect(await screen.findByRole('button', { name: 'Record pay change' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit details' })).not.toBeInTheDocument()
+  })
+
   it('names who recorded each line, and tags only the latest as current', async () => {
     fakeApi(200, ben)
     renderWithProviders(<EmployeePage id={5936} />)

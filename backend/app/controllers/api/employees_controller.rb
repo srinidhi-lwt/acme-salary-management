@@ -25,21 +25,6 @@ module Api
       }
     end
 
-    # PATCH /api/employees/:id changes the full name and email; nothing else
-    # is read. Problems come back by field (field_errors) to show under each.
-    def update
-      employee = Employee.find_by(id: params[:id])
-      return render json: { error: "No employee with id #{params[:id]}" }, status: :not_found unless employee
-
-      edit = EmployeeDetailsEdit.new(employee:, full_name: text(:full_name), email: text(:email))
-      if edit.save
-        render json: { employee: EmployeeSerializer.new(employee).as_json }
-      else
-        render json: { errors: edit.errors.full_messages, field_errors: edit.errors.to_hash(true) },
-               status: :unprocessable_content
-      end
-    end
-
     private
 
     # What the Record pay change form can offer this person. A change follows

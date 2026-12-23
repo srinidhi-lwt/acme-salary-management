@@ -31,6 +31,13 @@ RSpec.describe "Employee details API", type: :request do
     expect(body.keys).not_to include("exit", "exit_history")
   end
 
+  it "can't be changed here: name, email and exits come from the Joining and Leaving system" do
+    patch "/api/employees/#{employee.id}", params: { full_name: "Someone Else" }
+
+    expect(response).to have_http_status(:not_found)
+    expect(employee.reload.full_name).not_to eq("Someone Else")
+  end
+
   it "names who recorded each line" do
     get "/api/employees/#{employee.id}"
 
