@@ -1,5 +1,6 @@
-import { Alert, Badge, Button, Group, Paper, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Paper, SegmentedControl, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { ApiError } from '../../api/client'
 import type { RoundPage as Page } from '../../api/rounds'
@@ -39,9 +40,6 @@ function RoundDetails({ page }: { page: Page }) {
   const { review_cycle: cycle, round } = page
   const draft = cycle.status === 'draft'
   const leftOut = round.left_out.on_notice + round.left_out.too_new
-  const byCountry = new Map(round.by_country.map((c) => [c.country_id, c]))
-  const byDepartment = new Map(round.by_department.map((d) => [d.department_id, d.people]))
-  const scoreTotal = (score: number) => round.by_country.reduce((sum, c) => sum + (c.by_score[score] ?? 0), 0)
 
   return (
     <>
@@ -116,72 +114,84 @@ function RoundDetails({ page }: { page: Page }) {
         </Table>
       </Paper>
 
-      <Paper withBorder radius="md">
-        <Title order={3} fz={18} px="lg" pt="md" pb="xs">
-          In the cycle, by country and rating
+      <InTheCycle page={page} />
+    </>
+  )
+}
+
+// Who is in the cycle, by country or by department (a switch), and rating.
+function InTheCycle({ page }: { page: Page }) {
+  const [by, setBy] = useState<'country' | 'department'>('country')
+  const { round } = page
+  const rows =
+    by === 'country'
+      ? page.countries.map((c) => ({ id: c.id, name: <CountryWord>{c.name}</CountryWord>, row: round.by_country.find((x) => x.country_id === c.id) }))
+      : page.departments.map((d) => ({
+          id: d.id,
+          name: <DepartmentWord>{d.name}</DepartmentWord>,
+          row: round.by_department.find((x) => x.department_id === d.id),
+        }))
+  const scoreTotal = (score: number) => round.by_country.reduce((sum, c) => sum + (c.by_score[score] ?? 0), 0)
+
+  return (
+    <Paper withBorder radius="md">
+      <Group justify="space-between" px="lg" pt="md" pb="xs">
+        <Title order={3} fz={18}>
+          In the cycle
         </Title>
-        <Table.ScrollContainer minWidth={800}>
-          <Table verticalSpacing="sm" horizontalSpacing="lg" withColumnBorders aria-label="In the cycle by country and rating">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Country</Table.Th>
+        <SegmentedControl
+          aria-label="Show rows by"
+          color="grape"
+          value={by}
+          onChange={(value) => setBy(value as 'country' | 'department')}
+          data={[
+            { value: 'country', label: 'By country' },
+            { value: 'department', label: 'By department' },
+          ]}
+        />
+      </Group>
+      <Table.ScrollContainer minWidth={800}>
+        <Table verticalSpacing="sm" horizontalSpacing="lg" withColumnBorders aria-label="In the cycle by rating">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>{by === 'country' ? 'Country' : 'Department'}</Table.Th>
+              {page.rating_levels.map((level) => (
+                <Table.Th key={level.id} ta="right" title={level.label}>
+                  Rated {level.score}
+                </Table.Th>
+              ))}
+              <Table.Th ta="right">People</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {rows.map(({ id, name, row }) => (
+              <Table.Tr key={id}>
+                <Table.Td>{name}</Table.Td>
                 {page.rating_levels.map((level) => (
-                  <Table.Th key={level.id} ta="right" title={level.label}>
-                    Rated {level.score}
-                  </Table.Th>
-                ))}
-                <Table.Th ta="right">People</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {page.countries.map((country) => {
-                const row = byCountry.get(country.id)
-                return (
-                  <Table.Tr key={country.id}>
-                    <Table.Td>
-                      <CountryWord>{country.name}</CountryWord>
-                    </Table.Td>
-                    {page.rating_levels.map((level) => (
-                      <Table.Td key={level.id} ta="right">
-                        {count(row?.by_score[level.score] ?? 0)}
-                      </Table.Td>
-                    ))}
-                    <Table.Td ta="right" fw={700}>
-                      {count(row?.people ?? 0)}
-                    </Table.Td>
-                  </Table.Tr>
-                )
-              })}
-              <Table.Tr bg="gray.0">
-                <Table.Td fw={700}>All countries</Table.Td>
-                {page.rating_levels.map((level) => (
-                  <Table.Td key={level.id} ta="right" fw={700}>
-                    {count(scoreTotal(level.score))}
+                  <Table.Td key={level.id} ta="right">
+                    {count(row?.by_score[level.score] ?? 0)}
                   </Table.Td>
                 ))}
-                <Table.Td ta="right" fw={800}>
-                  {count(round.in_round)}
+                <Table.Td ta="right" fw={700}>
+                  {count(row?.people ?? 0)}
                 </Table.Td>
               </Table.Tr>
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-      </Paper>
-
-      <Paper withBorder radius="md" p="lg">
-        <Title order={3} fz={18} mb="sm">
-          In the cycle, by department
-        </Title>
-        <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" aria-label="In the cycle by department">
-          {page.departments.map((department) => (
-            <Group key={department.id} justify="space-between" wrap="nowrap">
-              <DepartmentWord>{department.name}</DepartmentWord>
-              <Text fw={700}>{count(byDepartment.get(department.id) ?? 0)}</Text>
-            </Group>
-          ))}
-        </SimpleGrid>
-      </Paper>
-    </>
+            ))}
+            <Table.Tr bg="gray.0">
+              <Table.Td fw={700}>{by === 'country' ? 'All countries' : 'All departments'}</Table.Td>
+              {page.rating_levels.map((level) => (
+                <Table.Td key={level.id} ta="right" fw={700}>
+                  {count(scoreTotal(level.score))}
+                </Table.Td>
+              ))}
+              <Table.Td ta="right" fw={800}>
+                {count(round.in_round)}
+              </Table.Td>
+            </Table.Tr>
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </Paper>
   )
 }
 

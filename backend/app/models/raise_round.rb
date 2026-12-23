@@ -70,7 +70,7 @@ class RaiseRound
         { country_id:, people: people.size, by_score: people.map { |r| r[:score] }.tally }
       end,
       by_department: in_round.group_by { |r| r[:department] }.map do |department_id, people|
-        { department_id:, people: people.size }
+        { department_id:, people: people.size, by_score: people.map { |r| r[:score] }.tally }
       end
     }
   end

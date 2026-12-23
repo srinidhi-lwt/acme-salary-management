@@ -23,7 +23,7 @@ export type Round = {
   joined_before: string
   notice_days: number
   by_country: { country_id: number; people: number; by_score: Record<string, number> }[]
-  by_department: { department_id: number; people: number }[]
+  by_department: { department_id: number; people: number; by_score: Record<string, number> }[]
 }
 
 export type RoundPage = {

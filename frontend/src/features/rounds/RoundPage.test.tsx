@@ -19,7 +19,7 @@ const page: Page = {
     rated: 7847, in_round: 7617, not_rated: 12, promoted: 931, left_out: { on_notice: 4, too_new: 226 }, contractors: 1052,
     joined_before: '2026-10-01', notice_days: 60,
     by_country: [{ country_id: 2, people: 7617, by_score: { 5: 17, 9: 7600 } }],
-    by_department: [{ department_id: 1, people: 7617 }],
+    by_department: [{ department_id: 1, people: 7617, by_score: { 5: 17, 9: 7600 } }],
   },
   rules: null,
   rating_levels: [{ id: 1, score: 5, label: 'Did not meet expectations' }, { id: 5, score: 9, label: 'Beyond expectations' }],
@@ -71,9 +71,17 @@ describe('Appraisal cycles', () => {
     expect(leftOut).toHaveTextContent('On notice: leaving before 60 days after the raise date4')
     expect(leftOut).toHaveTextContent('Joined less than 6 months before the raise: after 1 Oct 2026226')
 
-    const byCountry = screen.getByRole('table', { name: 'In the cycle by country and rating' })
-    expect(within(byCountry).getAllByRole('row')[2]).toHaveTextContent('India177,6007,617')
-    expect(within(byCountry).getAllByRole('row')[1]).toHaveTextContent('Canada000')
+    // One table: by country first, then a switch to departments, with their ratings.
+    const inCycle = screen.getByRole('table', { name: 'In the cycle by rating' })
+    expect(within(inCycle).getAllByRole('row')[2]).toHaveTextContent('India177,6007,617')
+    expect(within(inCycle).getAllByRole('row')[1]).toHaveTextContent('Canada000')
+    await userEvent.click(screen.getByText('By department'))
+    const rows = within(inCycle).getAllByRole('row')
+    expect(rows[0]).toHaveTextContent('DepartmentRated 5Rated 9People')
+    expect(rows[1]).toHaveTextContent('Engineering177,6007,617')
+    expect(rows[2]).toHaveTextContent('Sales000')
+    expect(rows[3]).toHaveTextContent('All departments177,6007,617')
+    expect(screen.queryByText('In the cycle, by department')).not.toBeInTheDocument()
     expect(screen.getByText('No appraisal rules set for FY 2026–27 yet.')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Set appraisal rules' }))

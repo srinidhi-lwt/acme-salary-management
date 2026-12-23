@@ -37,6 +37,10 @@ RSpec.describe "Raise rounds", type: :request do
       { "country_id" => india.id, "people" => 4, "by_score" => { "6" => 1, "7" => 1, "8" => 1, "9" => 1 } },
       { "country_id" => germany.id, "people" => 1, "by_score" => { "7" => 1 } }
     )
+    # Each department carries its ratings too, for the switch on the page.
+    expect(round["by_department"].map { |d| d["by_score"].values.sum }).to eq(round["by_department"].map { |d| d["people"] })
+    expect(round["by_department"].flat_map { |d| d["by_score"].to_a }.group_by(&:first).transform_values { |v| v.sum(&:last) })
+      .to eq("6" => 1, "7" => 2, "8" => 1, "9" => 1)
     expect(response.parsed_body["rules"]).to be_nil
   end
 
