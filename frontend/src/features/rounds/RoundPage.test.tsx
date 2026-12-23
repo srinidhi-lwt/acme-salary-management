@@ -113,6 +113,12 @@ describe('Appraisal cycles', () => {
     expect(screen.queryByText('In the cycle, by department')).not.toBeInTheDocument()
     expect(screen.getByText('No appraisal rules set for FY 2026–27 yet.')).toBeInTheDocument()
 
+    // Publish sits beside Set appraisal rules, waiting for rules; no Publish panel.
+    const publish = screen.getByRole('button', { name: 'Publish cycle' })
+    expect(publish).toBeDisabled()
+    expect(publish.parentElement).toContainElement(screen.getByRole('button', { name: 'Set appraisal rules' }))
+    expect(screen.getByTestId('publish-hint')).toHaveTextContent('Set and apply the appraisal rules, then publish')
+    expect(screen.queryByText('Publish FY 2026–27')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Set appraisal rules' }))
     expect(window.location.pathname + window.location.search).toBe('/appraisal-rules?cycle=15')
   })

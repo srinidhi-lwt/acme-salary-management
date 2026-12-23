@@ -61,9 +61,21 @@ function RoundDetails({ page }: { page: Page }) {
             </Text>
           )}
         </div>
-        <Button variant={page.rules ? 'default' : 'filled'} onClick={() => navigate(`/appraisal-rules?cycle=${cycle.id}`)}>
-          {page.rules ? 'See its appraisal rules' : 'Set appraisal rules'}
-        </Button>
+        <Stack gap={4} align="flex-end">
+          <Group gap="sm">
+            <Button variant={page.rules ? 'default' : 'filled'} onClick={() => navigate(`/appraisal-rules?cycle=${cycle.id}`)}>
+              {page.rules ? 'See its appraisal rules' : 'Set appraisal rules'}
+            </Button>
+            {draft && <PublishRound cycle={cycle} hasRules={page.rules !== null} />}
+          </Group>
+          {draft && (
+            <Text size="xs" c="dimmed" data-testid="publish-hint">
+              {page.rules
+                ? `Publish adds the new pay from ${formatDate(cycle.raise_effective_on)} · can't be undone`
+                : 'Set and apply the appraisal rules, then publish'}
+            </Text>
+          )}
+        </Stack>
       </Group>
 
       <SimpleGrid cols={{ base: 2, md: 4 }} spacing="md">
@@ -85,8 +97,6 @@ function RoundDetails({ page }: { page: Page }) {
           <Text c="dimmed">No appraisal rules set for {cycle.name} yet.</Text>
         )}
       </Paper>
-
-      {draft && <PublishRound cycle={cycle} hasRules={page.rules !== null} />}
 
       <Paper withBorder radius="md">
         <Title order={3} fz={18} px="lg" pt="md" pb="xs">

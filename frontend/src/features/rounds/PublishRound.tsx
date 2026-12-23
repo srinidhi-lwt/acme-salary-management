@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Group, Modal, Paper, Select, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Modal, Select, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -12,29 +12,18 @@ import { percent } from '../rules/ruleSet'
 const NUM = { whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } as const
 const money = (amount: number | null, currency: string) => (amount ? formatMoney(amount, currency) : '—')
 
-// Publishing a draft round: the rules become pay lines, one per person in
-// the round, dated the raise date. A yes/no box shows what it adds first.
+// Publishing a draft cycle: the rules become pay lines, one per person in
+// the cycle, dated the raise date. A yes/no box shows what it adds first.
+// The button sits beside "Set appraisal rules" on the cycle page.
 export function PublishRound({ cycle, hasRules }: { cycle: ReviewCycle; hasRules: boolean }) {
   const [opened, setOpened] = useState(false)
   return (
-    <Paper withBorder radius="md" p="lg" bg="grape.0" data-testid="publish">
-      <Group justify="space-between" wrap="wrap">
-        <div>
-          <Title order={3} fz={18}>
-            Publish {cycle.name}
-          </Title>
-          <Text size="sm" c="dimmed">
-            {hasRules
-              ? `Adds each person's new pay and bonus from the rules, from ${formatDate(cycle.raise_effective_on)} · locks the rules · can't be undone`
-              : 'Set and apply the appraisal rules first'}
-          </Text>
-        </div>
-        <Button onClick={() => setOpened(true)} disabled={!hasRules}>
-          Publish cycle
-        </Button>
-      </Group>
+    <>
+      <Button onClick={() => setOpened(true)} disabled={!hasRules}>
+        Publish cycle
+      </Button>
       {opened && <PublishModal cycle={cycle} onClose={() => setOpened(false)} />}
-    </Paper>
+    </>
   )
 }
 
