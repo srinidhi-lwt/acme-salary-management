@@ -70,9 +70,14 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
                       <Stack gap="xs" pl="md" pb="xs">
                         <DefaultTable lines={batch.default} lists={page} />
                         {batch.exceptions.map((line, i) => (
-                          <Text key={i} size="sm">
-                            <b>Override {i + 1}</b> <ExceptionSentence line={line} lists={page} />
-                          </Text>
+                          <div key={i}>
+                            <Text size="sm" fw={700}>
+                              Override {i + 1}
+                            </Text>
+                            <Text size="sm">
+                              <ExceptionSentence line={line} lists={page} />
+                            </Text>
+                          </div>
                         ))}
                       </Stack>
                     </Table.Td>

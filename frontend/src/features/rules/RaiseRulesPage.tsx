@@ -315,10 +315,8 @@ function CycleRules({ page }: { page: Page }) {
                       data-testid="exception"
                     >
                       <div>
+                        <Text fw={700}>Override {index + 1}</Text>
                         <Text>
-                          <Text component="span" fw={700} c="dimmed" mr={6}>
-                            Override {index + 1}
-                          </Text>
                           <ExceptionSentence line={line} lists={page} />
                         </Text>
                         <Group gap="xs">
