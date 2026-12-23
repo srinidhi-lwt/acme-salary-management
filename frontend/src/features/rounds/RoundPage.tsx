@@ -88,35 +88,23 @@ function RoundDetails({ page }: { page: Page }) {
   )
 }
 
-// Everything to know before setting rules, in one panel: the dates, who
-// counts as 6, who is left out and why, and the next step.
+// Everything to know before setting rules, in one panel of sentences: the
+// dates, who counts as 6, who is left out and why, and the next step.
 function Notes({ page }: { page: Page }) {
   const { review_cycle: cycle, round } = page
   const draft = cycle.status === 'draft'
-  const people = (n: number) => `${count(n)} ${n === 1 ? 'person' : 'people'}`
-  const rows: { lead: string; text: string; people?: number; testId?: string }[] = [
-    {
-      lead: 'Dates',
-      text: `ratings for ${formatDate(cycle.starts_on)} – ${formatDate(cycle.ends_on)} · raise from ${formatDate(cycle.raise_effective_on)}`,
-    },
-    ...(draft ? [{ lead: 'Not rated by the manager', text: `counted as ${NOT_RATED_SCORE}`, people: round.not_rated, testId: 'not-rated' }] : []),
-    {
-      lead: 'On notice',
-      text: `leaving before ${round.notice_days} days after the raise: no raise`,
-      people: round.left_out.on_notice,
-    },
-    {
-      lead: `Joined after ${formatDate(round.joined_before)}`,
-      text: 'less than 6 months before the raise: no raise',
-      people: round.left_out.too_new,
-    },
+  const raiseOn = formatDate(cycle.raise_effective_on)
+  const points: { text: string; testId?: string }[] = [
+    { text: `Ratings are for ${formatDate(cycle.starts_on)} – ${formatDate(cycle.ends_on)}, and the raise applies from ${raiseOn}.` },
+    ...(draft ? [{ text: `People not rated by their manager are counted as rated ${NOT_RATED_SCORE}.`, testId: 'not-rated' }] : []),
+    { text: `People leaving within ${round.notice_days} days after the raise date get no raise.` },
+    { text: `People who joined after ${formatDate(round.joined_before)}, less than 6 months before the raise, get no raise.` },
     ...(draft
       ? [
           {
-            lead: 'Next',
             text: page.rules
-              ? `Publish adds the new pay from ${formatDate(cycle.raise_effective_on)} · can't be undone`
-              : 'set and apply the appraisal rules, then publish',
+              ? `Publishing adds the new pay from ${raiseOn} and can't be undone.`
+              : 'Set and apply the appraisal rules, then publish the cycle.',
             testId: 'publish-hint',
           },
         ]
@@ -137,18 +125,9 @@ function Notes({ page }: { page: Page }) {
         icon={<Box w={6} h={6} bg="grape.6" style={{ borderRadius: '50%' }} />}
         styles={{ itemWrapper: { alignItems: 'flex-start' }, itemIcon: { marginTop: 8, marginRight: 10 } }}
       >
-        {rows.map((row) => (
-          <List.Item key={row.lead} data-testid={row.testId}>
-            <Text span size="sm" fw={600}>
-              {row.lead}
-            </Text>
-            : {row.text}
-            {row.people !== undefined && (
-              <Text span size="sm" fw={700} c="grape.8">
-                {' '}
-                · {people(row.people)}
-              </Text>
-            )}
+        {points.map((point) => (
+          <List.Item key={point.text} data-testid={point.testId}>
+            {point.text}
           </List.Item>
         ))}
       </List>
