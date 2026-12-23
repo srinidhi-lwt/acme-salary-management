@@ -86,12 +86,12 @@ FOREIGN KEY ("created_by_id")
 );
 CREATE INDEX "index_raise_rule_batches_on_review_cycle_id" ON "raise_rule_batches" ("review_cycle_id") /*application='Backend'*/;
 CREATE INDEX "index_raise_rule_batches_on_created_by_id" ON "raise_rule_batches" ("created_by_id") /*application='Backend'*/;
-CREATE TABLE "raise_rule_lines" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "raise_rule_batch_id" integer NOT NULL, "position" integer NOT NULL, "kind" varchar NOT NULL, "rating_level_ids" text NOT NULL, "country_ids" text NOT NULL, "department_ids" text NOT NULL, "raise_percent" decimal(5,2) NOT NULL, "promotion_extra_percent" decimal(5,2), "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_05c1f6c375"
+CREATE TABLE "raise_rule_lines" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "raise_rule_batch_id" integer NOT NULL, "position" integer NOT NULL, "kind" varchar NOT NULL, "rating_level_ids" text NOT NULL, "country_ids" text NOT NULL, "department_ids" text NOT NULL, "raise_percent" decimal(5,2) NOT NULL, "promotion_extra_percent" decimal(5,2), "created_at" datetime(6) NOT NULL, bonus_percent decimal(5,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_line_bonus_in_range CHECK (bonus_percent BETWEEN 0 AND 100) /*application='Backend'*/, rsu_percent decimal(5,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_line_rsu_in_range CHECK (rsu_percent BETWEEN 0 AND 100) /*application='Backend'*/, CONSTRAINT "fk_rails_05c1f6c375"
 FOREIGN KEY ("raise_rule_batch_id")
   REFERENCES "raise_rule_batches" ("id")
 , CONSTRAINT raise_rule_line_kind_allowed CHECK (kind IN ('default', 'exception')), CONSTRAINT raise_rule_line_lists_are_json CHECK (json_valid(rating_level_ids) AND json_valid(country_ids) AND json_valid(department_ids)), CONSTRAINT raise_rule_line_raise_in_range CHECK (raise_percent BETWEEN 0 AND 100), CONSTRAINT raise_rule_line_promotion_in_range CHECK (promotion_extra_percent IS NULL OR promotion_extra_percent BETWEEN 0 AND 100));
 CREATE UNIQUE INDEX "index_raise_rule_lines_on_raise_rule_batch_id_and_position" ON "raise_rule_lines" ("raise_rule_batch_id", "position") /*application='Backend'*/;
-CREATE TABLE "raise_rules" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "review_cycle_id" integer NOT NULL, "country_id" integer NOT NULL, "department_id" integer NOT NULL, "rating_level_id" integer NOT NULL, "raise_percent" decimal(5,2) NOT NULL, "promotion_extra_percent" decimal(5,2), "raise_rule_batch_id" integer NOT NULL, "raise_rule_line_id" integer NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_81e259d39a"
+CREATE TABLE "raise_rules" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "review_cycle_id" integer NOT NULL, "country_id" integer NOT NULL, "department_id" integer NOT NULL, "rating_level_id" integer NOT NULL, "raise_percent" decimal(5,2) NOT NULL, "promotion_extra_percent" decimal(5,2), "raise_rule_batch_id" integer NOT NULL, "raise_rule_line_id" integer NOT NULL, "created_at" datetime(6) NOT NULL, bonus_percent decimal(5,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_bonus_in_range CHECK (bonus_percent BETWEEN 0 AND 100) /*application='Backend'*/, rsu_percent decimal(5,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_rsu_in_range CHECK (rsu_percent BETWEEN 0 AND 100) /*application='Backend'*/, CONSTRAINT "fk_rails_81e259d39a"
 FOREIGN KEY ("review_cycle_id")
   REFERENCES "review_cycles" ("id")
 , CONSTRAINT "fk_rails_c7612dd093"
@@ -123,6 +123,7 @@ CREATE TRIGGER raise_rule_lines_never_deleted BEFORE DELETE ON raise_rule_lines 
 CREATE TRIGGER raise_rules_never_updated BEFORE UPDATE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be changed'); END;
 CREATE TRIGGER raise_rules_never_deleted BEFORE DELETE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be deleted'); END;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223131000'),
 ('20261223130000'),
 ('20261223120000'),
 ('20261223101000'),

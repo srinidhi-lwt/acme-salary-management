@@ -36,8 +36,7 @@ module Api
       {
         batch_id: batch.id,
         default: defaults.map do |line|
-          { rating_level_id: line.rating_level_ids.first, raise_percent: line.raise_percent.to_f,
-            promotion_extra_percent: line.promotion_extra_percent&.to_f }
+          { rating_level_id: line.rating_level_ids.first, **percents_json(line) }
         end,
         exceptions: exceptions.map { |line| exception_json(line) }
       }
@@ -45,7 +44,11 @@ module Api
 
     def exception_json(line)
       { rating_level_ids: line.rating_level_ids, country_ids: line.country_ids, department_ids: line.department_ids,
-        raise_percent: line.raise_percent.to_f, promotion_extra_percent: line.promotion_extra_percent&.to_f }
+        **percents_json(line) }
+    end
+
+    def percents_json(line)
+      RaiseRuleSet::VALUES.to_h { |field| [ field, line[field]&.to_f ] }
     end
 
     def batch_json(batch)
@@ -73,8 +76,8 @@ module Api
     end
 
     def signature(line)
-      [ line.rating_level_ids, line.country_ids.sort, line.department_ids.sort, line.raise_percent.to_d,
-        line.promotion_extra_percent&.to_d ]
+      [ line.rating_level_ids, line.country_ids.sort, line.department_ids.sort ] +
+        RaiseRuleSet::VALUES.map { |field| line[field]&.to_d }
     end
 
     # The rule set in force for the cycle before this one, if any.

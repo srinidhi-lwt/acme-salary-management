@@ -29,3 +29,8 @@
 
 en:
   hello: "Hello world"
+  activerecord:
+    attributes:
+      raise_rule_line:
+        bonus_percent: "Bonus %"
+        rsu_percent: "RSU %"

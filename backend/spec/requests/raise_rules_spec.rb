@@ -16,7 +16,7 @@ RSpec.describe "Raise rules", type: :request do
   end
   let(:exception) do
     { rating_level_ids: [ level[9].id, level[10].id ], country_ids: [ india.id ], department_ids: [ engineering.id ],
-      raise_percent: 16, promotion_extra_percent: 6 }
+      raise_percent: 16, promotion_extra_percent: 6, bonus_percent: 12, rsu_percent: 20 }
   end
 
   def apply(cycle_id = cycle.id, exceptions: [ exception ], default: self.default)
@@ -41,7 +41,9 @@ RSpec.describe "Raise rules", type: :request do
     body = response.parsed_body
     expect(body["rule_set"]["default"].map { |d| d["raise_percent"] }).to eq([ 0.0, 5.0, 7.0, 10.0, 14.0, 18.0 ])
     expect(body["rule_set"]["exceptions"].map { |e| e.except("added") })
-      .to eq([ exception.stringify_keys.merge("raise_percent" => 16.0, "promotion_extra_percent" => 6.0) ])
+      .to eq([ exception.stringify_keys.merge("raise_percent" => 16.0, "promotion_extra_percent" => 6.0,
+                                              "bonus_percent" => 12.0, "rsu_percent" => 20.0) ])
+    expect(body["rule_set"]["default"].first).to include("bonus_percent" => 0.0, "rsu_percent" => 0.0)
     expect(body["batches"].map { |b| [ b["exceptions"].size, b["created_by"] ] }).to eq([ [ 1, "Meera Iyer" ], [ 0, "Meera Iyer" ] ])
     expect(body["batches"].first).not_to have_key("rules_changed")
     expect(body["rating_levels"].map { |l| [ l["score"], l["promotion_allowed"] ] }).to include([ 9, true ], [ 7, false ])
@@ -76,7 +78,8 @@ RSpec.describe "Raise rules", type: :request do
 
     expect(response.parsed_body["rule_set"]).to be_nil
     expect(response.parsed_body["previous"]).to include("review_cycle" => "FY 2025–26")
-    expect(response.parsed_body["previous"]["default"]).to eq([ { "rating_level_id" => level[9].id, "raise_percent" => 13.0, "promotion_extra_percent" => 5.0 } ])
+    expect(response.parsed_body["previous"]["default"]).to eq([ { "rating_level_id" => level[9].id, "raise_percent" => 13.0, "promotion_extra_percent" => 5.0,
+                                                               "bonus_percent" => 0.0, "rsu_percent" => 0.0 } ])
   end
 
   it "says what is wrong, by default rating and by exception" do

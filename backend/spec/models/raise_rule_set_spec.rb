@@ -24,6 +24,11 @@ RSpec.describe RaiseRuleSet do
       department_ids: departments.map(&:id), raise_percent: raise, promotion_extra_percent: promo }
   end
 
+  def bonus_and_rsu(country, department, score)
+    rule = RaiseRule.current.find_by!(review_cycle: cycle, country:, department:, rating_level: level[score])
+    [ rule.bonus_percent.to_f, rule.rsu_percent.to_f ]
+  end
+
   def in_force(country, department, score)
     rule = RaiseRule.current.find_by!(review_cycle: cycle, country:, department:, rating_level: level[score])
     [ rule.raise_percent.to_f, rule.promotion_extra_percent&.to_f ]
@@ -37,6 +42,26 @@ RSpec.describe RaiseRuleSet do
     expect(set.result.batch.lines.map(&:kind)).to eq(%w[default] * 6)
     expect(in_force(germany, engineering, 9)).to eq([ 14.0, 5.0 ])
     expect(in_force(india, engineering, 7)).to eq([ 7.0, nil ])
+  end
+
+  it "sets the year-end bonus and RSU per tile, none when left out; a bonus-only change is saved" do
+    with_bonus = default.map { |row| row[:raise_percent].zero? ? row : row.merge(bonus_percent: 8, rsu_percent: 0) }
+    apply(default: with_bonus)
+    set = apply([ exception([ 9, 10 ], 14, 5, countries: [ india ]).merge(bonus_percent: 12, rsu_percent: 20) ], default: with_bonus)
+
+    expect(set.result.rules_changed).to eq(16)
+    expect(bonus_and_rsu(india, engineering, 9)).to eq([ 12.0, 20.0 ])
+    expect(bonus_and_rsu(germany, engineering, 9)).to eq([ 8.0, 0.0 ])
+    expect(bonus_and_rsu(germany, engineering, 5)).to eq([ 0.0, 0.0 ])
+    expect(in_force(india, engineering, 9)).to eq([ 14.0, 5.0 ])
+  end
+
+  it "refuses a bonus or RSU without a raise" do
+    set = apply([ exception([ 7 ], 0).merge(bonus_percent: 5, rsu_percent: 10) ])
+
+    expect(set.errors[:exceptions]).to eq(0 => [ "Bonus % needs a raise: no bonus without one",
+                                                 "RSU % needs a raise: no RSU without one" ])
+    expect(RaiseRuleBatch.count).to eq(0)
   end
 
   it "lets a later exception win, and saves only the rules that change" do
