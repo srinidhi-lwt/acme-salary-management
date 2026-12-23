@@ -26,7 +26,7 @@ const lastYear: RuleSet = {
 const germanyNine = { rating_level_ids: [5], country_ids: [3], department_ids: [], raise_percent: 12, promotion_extra_percent: 5 }
 
 const batch = (id: number, set: RuleSet, over: Partial<RuleBatch> = {}): RuleBatch => ({
-  ...set, id, created_by: 'Meera Iyer', created_at: '2026-12-23T10:00:00Z', rules_changed: 18, ...over,
+  ...set, id, created_by: 'Meera Iyer', created_at: '2026-12-23T10:00:00Z', ...over,
 })
 
 const page = (cycle: ReviewCycleSummary, batches: RuleBatch[] = [], previous: Page['previous'] = null): Page => ({
@@ -42,7 +42,14 @@ const page = (cycle: ReviewCycleSummary, batches: RuleBatch[] = [], previous: Pa
     { id: 2, name: 'India', code: 'IN', currency: 'INR' },
   ],
   departments: [{ id: 1, name: 'Engineering' }, { id: 2, name: 'Sales' }],
-  rule_set: batches[0] ? { batch_id: batches[0].id, default: batches[0].default, exceptions: batches[0].exceptions } : null,
+  rule_set: batches[0]
+    ? {
+        batch_id: batches[0].id,
+        default: batches[0].default,
+        default_added: { by: 'Meera Iyer', at: '2026-12-01T10:00:00Z' },
+        exceptions: batches[0].exceptions.map((line) => ({ ...line, added: { by: 'Arjun Rao', at: '2026-12-20T10:00:00Z' } })),
+      }
+    : null,
   batches,
   previous,
   rated: [
@@ -74,7 +81,7 @@ describe('Raise rules page', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Start from FY 2025–26’s rules' }))
     expect(screen.getByRole('textbox', { name: 'Rating 9 raise' })).toHaveValue('14%')
-    expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · 18 tiles change · 52 people')
+    expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · changes the raise for 52 people')
 
     await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
 
@@ -100,7 +107,7 @@ describe('Raise rules page', () => {
 
     expect(await screen.findByTestId('pending')).toHaveTextContent('✓ All applied')
     await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 9 in Germany and Sales gets 12% +6')
-    expect(screen.getByTestId('impact')).toHaveTextContent('1 tile change · 12 people · 14% +5% → 12% +6% (1)')
+    expect(screen.getByTestId('impact')).toHaveTextContent('Changes the raise for 12 people rated · 14% +5% → 12% +6%')
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
 
     const row = screen.getByTestId('exception')
@@ -136,7 +143,7 @@ describe('Raise rules page', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Move #2 up' }))
     expect(screen.getAllByTestId('exception')[0]).toHaveTextContent('gets 13%')
-    expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · 2 tiles change')
+    expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · changes the raise for 52 people')
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove #1' }))
     expect(screen.getAllByTestId('exception')).toHaveLength(1)
@@ -157,13 +164,27 @@ describe('Raise rules page', () => {
     expect(screen.getByTestId('exception')).toHaveTextContent('gets 11%')
   })
 
-  it('shows each country’s result', async () => {
+  it('says who added each rule, marks new ones, and never shows tile counts', async () => {
     fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [germanyNine] })]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    const result = await screen.findByLabelText('Result by country')
-    expect(result).toHaveTextContent('Canada default')
-    expect(result).toHaveTextContent('Germany default except 2 tiles')
+    expect(await screen.findByText('Rules')).toBeInTheDocument()
+    expect(screen.getByTestId('exception')).toHaveTextContent(/Added by Arjun Rao · 20 Dec 2026\s*· 52 people rated/)
+    expect(screen.getByText('Meera Iyer', { selector: 'b' })).toBeInTheDocument()
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 9 in India gets 12% +5')
+    await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
+    expect(screen.getAllByTestId('exception')[1]).toHaveTextContent('Not applied yet')
+    expect(document.body).not.toHaveTextContent(/\btiles?\b|288|Rules changed/)
+  })
+
+  it('notes who is left out of the round', async () => {
+    fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    expect(await screen.findByTestId('left-out')).toHaveTextContent(
+      'People on notice, and people who joined less than 6 months before the raise on 1 Apr 2027 (joined after 1 Oct 2026), get no raise in FY 2026–27',
+    )
   })
 
   it('shows the server’s problems by default rating', async () => {
@@ -181,7 +202,7 @@ describe('Raise rules page', () => {
   })
 
   it('looks back at a raised cycle: its rules read only, and its history', async () => {
-    fakeApi({ 15: page(draft), 14: page(raised, [batch(7, { ...lastYear, exceptions: [germanyNine] }, { created_at: '2026-03-17T10:00:00Z', rules_changed: 288 })]) })
+    fakeApi({ 15: page(draft), 14: page(raised, [batch(7, { ...lastYear, exceptions: [germanyNine] }, { created_at: '2026-03-17T10:00:00Z' })]) })
     renderWithProviders(<RaiseRulesPage />)
 
     await userEvent.click(await screen.findByRole('combobox', { name: 'Review cycle' }))
@@ -194,7 +215,7 @@ describe('Raise rules page', () => {
     expect(screen.getByTestId('default-9')).toHaveTextContent('14% +5% if promoted')
 
     const history = screen.getByRole('table', { name: 'Rule sets applied' })
-    expect(history).toHaveTextContent('#7Meera Iyer17 Mar 2026Default + 1 rule override288In force')
+    expect(history).toHaveTextContent('#7Meera Iyer17 Mar 2026Default + 1 rule overrideIn force')
     expect(within(history).getByText('Germany').closest('[data-kind]')).toHaveAttribute('data-kind', 'country')
   })
 })

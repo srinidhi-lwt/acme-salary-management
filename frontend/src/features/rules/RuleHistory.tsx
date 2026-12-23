@@ -31,7 +31,6 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
               <Table.Th>Rule set</Table.Th>
               <Table.Th>Applied by</Table.Th>
               <Table.Th>Lines</Table.Th>
-              <Table.Th ta="right">Rules changed</Table.Th>
               <Table.Th>State</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -60,9 +59,6 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
                     {batch.exceptions.length > 0 &&
                       ` + ${batch.exceptions.length} rule override${batch.exceptions.length === 1 ? '' : 's'}`}
                   </Table.Td>
-                  <Table.Td ta="right" fw={600}>
-                    {batch.rules_changed}
-                  </Table.Td>
                   <Table.Td>
                     <Badge size="sm" variant="light" color={index === 0 ? 'green' : 'gray'} tt="none">
                       {index === 0 ? 'In force' : 'Replaced'}
@@ -71,7 +67,7 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
                 </Table.Tr>
                 {open === batch.id && (
                   <Table.Tr bg="gray.0">
-                    <Table.Td colSpan={5}>
+                    <Table.Td colSpan={4}>
                       <Stack gap="xs" pl="md" pb="xs">
                         <Text size="xs" c="dimmed" fw={700} tt="uppercase">
                           Default

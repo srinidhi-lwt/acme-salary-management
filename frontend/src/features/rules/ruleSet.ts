@@ -72,8 +72,9 @@ const same = (a: Raise | undefined, b: Raise | undefined) => a?.raise === b?.rai
 
 export const raiseLabel = ({ raise, promo }: Raise) => (promo === null ? percent(raise) : `${percent(raise)} +${percent(promo)}`)
 
-// What changes between two evaluations: how many tiles, the people in
-// them, and the changes grouped, most common first ("12% +5% → 13% +5%").
+// What changes between two evaluations: whether anything does, the
+// people rated where it does, and each change, most common first
+// ("12% +5% → 13% +5%"). Tile counts stay internal: never shown.
 export function diff(before: Map<string, Tile>, after: Map<string, Tile>, people: Map<string, number>) {
   const groups = new Map<string, number>()
   let tiles = 0
@@ -86,7 +87,11 @@ export function diff(before: Map<string, Tile>, after: Map<string, Tile>, people
     const label = `${was ? raiseLabel(was) : 'not set'} → ${raiseLabel(now)}`
     groups.set(label, (groups.get(label) ?? 0) + 1)
   }
-  return { tiles, people: rated, groups: [...groups].sort((a, b) => b[1] - a[1]) }
+  return {
+    any: tiles > 0,
+    people: rated,
+    changes: [...groups].sort((a, b) => b[1] - a[1]).map(([label]) => label),
+  }
 }
 
 export function peopleByTile(rated: RaiseRulesPage['rated']): Map<string, number> {
@@ -97,22 +102,14 @@ export function peopleLabel(people: number): string {
   return people === 1 ? '1 person' : `${people.toLocaleString('en-IN')} people`
 }
 
-export function tileLabel(tiles: number): string {
-  return tiles === 1 ? '1 tile' : `${tiles} tiles`
-}
-
-// The tiles an exception names, and the people rated in them.
-export function reach(line: ExceptionLine, lists: Lists, people: Map<string, number>) {
-  let tiles = 0
+// The people rated where an exception applies.
+export function peopleCovered(line: ExceptionLine, lists: Lists, people: Map<string, number>): number {
   let rated = 0
   for (const c of lists.countries)
     for (const d of lists.departments)
       for (const l of lists.rating_levels)
-        if (covers(line, c.id, d.id, l.id)) {
-          tiles += 1
-          rated += people.get(tileKey(c.id, d.id, l.id)) ?? 0
-        }
-  return { tiles, people: rated }
+        if (covers(line, c.id, d.id, l.id)) rated += people.get(tileKey(c.id, d.id, l.id)) ?? 0
+  return rated
 }
 
 // For each exception, how many of its tiles later exceptions replace,
@@ -137,16 +134,6 @@ export function replacedBy(exceptions: ExceptionLine[], lists: Lists) {
           }
         }
     return { total, replaced, by: [...by].sort((a, b) => a - b) }
-  })
-}
-
-// Per country, how many tiles an exception sets.
-export function exceptionTilesByCountry(tiles: Map<string, Tile>, lists: Lists) {
-  return lists.countries.map((country) => {
-    let count = 0
-    for (const d of lists.departments)
-      for (const l of lists.rating_levels) if ((tiles.get(tileKey(country.id, d.id, l.id))?.from ?? -1) >= 0) count += 1
-    return { country, tiles: count }
   })
 }
 
@@ -225,10 +212,21 @@ export function fromDraft(draft: ExceptionDraft, lists: Lists): { line?: Excepti
 
 export const needsPromotion = (draft: ExceptionDraft, lists: Lists) => promotable(lists, draft.rating_level_ids)
 
+// The rule itself, without who added it.
+export const plain = (line: ExceptionLine): ExceptionLine => ({ ...line, added: undefined })
+
+export const sameLine = (a: ExceptionLine, b: ExceptionLine) => JSON.stringify(plain(a)) === JSON.stringify(plain(b))
+
+export const sameDefault = (a: RuleSet['default'] | undefined, b: RuleSet['default']) => JSON.stringify(a) === JSON.stringify(b)
+
 // The same lines, in the same order?
 export function sameRuleSet(a: RuleSet | null, b: RuleSet): boolean {
   if (!a) return false
-  return JSON.stringify(a.default) === JSON.stringify(b.default) && JSON.stringify(a.exceptions) === JSON.stringify(b.exceptions)
+  return (
+    sameDefault(a.default, b.default) &&
+    a.exceptions.length === b.exceptions.length &&
+    a.exceptions.every((line, i) => sameLine(line, b.exceptions[i]))
+  )
 }
 
 // ---- Typing an exception ----

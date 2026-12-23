@@ -6,7 +6,6 @@ import {
   defaultLines,
   diff,
   evaluate,
-  exceptionTilesByCountry,
   parseException,
   peopleByTile,
   percent,
@@ -71,8 +70,8 @@ describe('diff', () => {
     const after = evaluate({ ...base, exceptions: [ex({ country_ids: [2] })] }, lists)
     const people = peopleByTile([{ country_id: 2, department_id: 1, rating_level_id: 3, people: 40 }])
 
-    expect(diff(before, after, people)).toEqual({ tiles: 2, people: 40, groups: [['14% +5% → 12% +5%', 2]] })
-    expect(diff(after, after, people).tiles).toBe(0)
+    expect(diff(before, after, people)).toEqual({ any: true, people: 40, changes: ['14% +5% → 12% +5%'] })
+    expect(diff(after, after, people).any).toBe(false)
   })
 })
 
@@ -119,9 +118,9 @@ describe('the default and rule sets', () => {
     expect(sameRuleSet({ ...base, exceptions: [ex({})] }, base)).toBe(false)
   })
 
-  it('counts, per country, the tiles an exception sets', () => {
-    const tiles = evaluate({ ...base, exceptions: [ex({ country_ids: [2] })] }, lists)
-    expect(exceptionTilesByCountry(tiles, lists).map((r) => [r.country.name, r.tiles])).toEqual([['India', 0], ['Germany', 2], ['United Kingdom', 0]])
+  it('compares rules without who added them', () => {
+    const added = { ...ex({}), added: { by: 'Meera Iyer', at: '2026-12-23T10:00:00Z' } }
+    expect(sameRuleSet({ ...base, exceptions: [added] }, { ...base, exceptions: [ex({})] })).toBe(true)
   })
 })
 

@@ -18,12 +18,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { ApiError } from '../../api/client'
-import type { ExceptionLine, RaiseRulesPage as Page, RuleSet } from '../../api/raiseRules'
+import type { Added, ExceptionLine, RaiseRulesPage as Page, RuleSet } from '../../api/raiseRules'
 import { applyRuleSet, fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
 import { formatDate } from '../../lib/format'
 import { ExceptionComposer } from './ExceptionComposer'
 import { RuleHistory } from './RuleHistory'
-import { CountryWord, ExceptionSentence, PercentWord } from './RuleWords'
+import { ExceptionSentence, PercentWord } from './RuleWords'
 import type { DefaultDraft } from './ruleSet'
 import {
   andList,
@@ -32,14 +32,13 @@ import {
   defaultLines,
   diff,
   evaluate,
-  exceptionTilesByCountry,
   peopleByTile,
   peopleLabel,
   percent,
-  reach,
+  peopleCovered,
   replacedBy,
+  sameDefault,
   sameRuleSet,
-  tileLabel,
 } from './ruleSet'
 
 // The raise for each rating in a review cycle: a default for every country
@@ -112,8 +111,7 @@ function CycleRules({ page }: { page: Page }) {
   const people = peopleByTile(page.rated)
   const { lines, missing } = defaultLines(defaults, page.rating_levels)
   const set: RuleSet = { default: lines, exceptions }
-  const tiles = evaluate(set, page)
-  const pending = diff(page.rule_set ? evaluate(page.rule_set, page) : new Map(), tiles, people)
+  const pending = diff(page.rule_set ? evaluate(page.rule_set, page) : new Map(), evaluate(set, page), people)
   const changed = !sameRuleSet(page.rule_set, set)
   const overlaps = replacedBy(exceptions, page)
   const nothingTyped = lines.length === 0 && exceptions.length === 0
@@ -126,12 +124,8 @@ function CycleRules({ page }: { page: Page }) {
 
   const apply = useMutation({
     mutationFn: () => applyRuleSet(cycle.id, set),
-    onSuccess: ({ rules_changed }) => {
-      notifications.show({
-        color: 'green',
-        title: 'Rules applied',
-        message: `${rules_changed} rule${rules_changed === 1 ? '' : 's'} changed in ${cycle.name} · no pay changes`,
-      })
+    onSuccess: () => {
+      notifications.show({ color: 'green', title: 'Rules applied', message: `Saved for ${cycle.name} · no pay changes` })
       void queryClient.invalidateQueries({ queryKey: ['raise-rules', cycle.id] })
       void queryClient.invalidateQueries({ queryKey: ['review-cycles'] })
     },
@@ -194,14 +188,29 @@ function CycleRules({ page }: { page: Page }) {
 
       {(draft || page.rule_set) && (
         <>
+          <Alert color="yellow" variant="light" title="Left out of this round" data-testid="left-out">
+            <Text size="sm">
+              People <b>on notice</b>, and people who joined <b>less than 6 months</b> before the raise on{' '}
+              {formatDate(cycle.raise_effective_on)} (joined after {formatDate(sixMonthsBefore(cycle.raise_effective_on))}),
+              get no raise in {cycle.name}, whatever the rules say.
+            </Text>
+          </Alert>
+
           <Paper withBorder radius="md" p="lg">
             <Group justify="space-between" align="baseline" mb="md">
               <Title order={3} fz={18}>
-                1 · Default
+                Rules
               </Title>
               <Text size="sm" c="dimmed">
-                For <b>every country</b> and <b>every department</b>
+                The default first · then rule overrides, in order · a later one wins where they overlap
               </Text>
+            </Group>
+
+            <Group justify="space-between" align="baseline" mb="xs">
+              <Text fw={700}>
+                Default · for <b>every country</b> and <b>every department</b>
+              </Text>
+              <AddedBy added={sameDefault(page.rule_set?.default, lines) ? page.rule_set?.default_added : undefined} draft={draft} />
             </Group>
             <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="sm">
               {page.rating_levels.map((level) => {
@@ -262,25 +271,18 @@ function CycleRules({ page }: { page: Page }) {
                 )
               })}
             </SimpleGrid>
-          </Paper>
 
-          <Paper withBorder radius="md" p="lg">
-            <Group justify="space-between" align="baseline" mb="sm">
-              <Title order={3} fz={18}>
-                2 · Rule overrides
-              </Title>
-              <Text size="sm" c="dimmed">
-                In order · a later one wins where they overlap
-              </Text>
-            </Group>
+            <Text fw={700} mt="xl" mb="xs">
+              Rule overrides
+            </Text>
             {exceptions.length === 0 ? (
               <Text c="dimmed">None: the default applies everywhere.</Text>
             ) : (
               <Stack gap={0} aria-label="Rule overrides">
                 {exceptions.map((line, index) => {
-                  const covered = reach(line, page, people)
                   const overlap = overlaps[index]
                   const problems = errors.exceptions[String(index)]
+                  const by = andList(overlap.by.map((j) => `#${j + 1}`))
                   return (
                     <Group
                       key={index}
@@ -289,7 +291,7 @@ function CycleRules({ page }: { page: Page }) {
                       py="sm"
                       px="sm"
                       bg={editing === index ? 'yellow.0' : undefined}
-                      style={{ borderTop: index === 0 ? undefined : '1px solid var(--mantine-color-gray-2)' }}
+                      style={{ borderTop: '1px solid var(--mantine-color-gray-2)' }}
                       data-testid="exception"
                     >
                       <div>
@@ -299,14 +301,17 @@ function CycleRules({ page }: { page: Page }) {
                           </Text>
                           <ExceptionSentence line={line} lists={page} />
                         </Text>
-                        <Text size="xs" c="dimmed">
-                          {tileLabel(covered.tiles)} · {peopleLabel(covered.people)}
-                        </Text>
+                        <Group gap="xs">
+                          <AddedBy added={line.added} draft={draft} />
+                          <Text size="xs" c="dimmed">
+                            · {peopleLabel(peopleCovered(line, page, people))} rated
+                          </Text>
+                        </Group>
                         {overlap.replaced > 0 && (
                           <Text size="xs" c="orange.8" fw={600}>
                             {overlap.replaced === overlap.total
-                              ? `Fully replaced by ${andList(overlap.by.map((j) => `#${j + 1}`))}${draft ? ': remove it?' : ''}`
-                              : `${overlap.replaced} of its ${overlap.total} tiles replaced by ${andList(overlap.by.map((j) => `#${j + 1}`))}`}
+                              ? `Fully replaced by ${by}${draft ? ': remove it?' : ''}`
+                              : `Partly replaced by ${by}`}
                           </Text>
                         )}
                         {problems && (
@@ -369,22 +374,6 @@ function CycleRules({ page }: { page: Page }) {
             />
           )}
 
-          {lines.length > 0 && (
-            <Paper withBorder radius="md" p="lg">
-              <Title order={3} fz={18} mb="sm">
-                3 · Result
-              </Title>
-              <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="xs" aria-label="Result by country">
-                {exceptionTilesByCountry(tiles, page).map(({ country, tiles: count }) => (
-                  <Text key={country.id} size="sm">
-                    <CountryWord>{country.name}</CountryWord>{' '}
-                    {count === 0 ? 'default' : `default except ${tileLabel(count)}`}
-                  </Text>
-                ))}
-              </SimpleGrid>
-            </Paper>
-          )}
-
           {draft && (
             <Paper
               withBorder
@@ -402,7 +391,7 @@ function CycleRules({ page }: { page: Page }) {
                     </Text>
                   ) : changed ? (
                     <Text fw={600} data-testid="pending">
-                      Not applied yet · {tileLabel(pending.tiles)} change · {peopleLabel(pending.people)}
+                      Not applied yet{pending.people > 0 && ` · changes the raise for ${peopleLabel(pending.people)}`}
                     </Text>
                   ) : (
                     <Text fw={600} c="green.8" data-testid="pending">
@@ -434,6 +423,23 @@ function CycleRules({ page }: { page: Page }) {
       <RuleHistory page={page} />
     </>
   )
+}
+
+// "Added by Meera Iyer · 23 Dec 2026", or "Not applied yet" while it's new.
+function AddedBy({ added, draft }: { added?: Added; draft: boolean }) {
+  if (!added) return draft ? <Text size="xs" c="grape.7" fw={600}>Not applied yet</Text> : null
+  return (
+    <Text size="xs" c="dimmed">
+      Added by <b>{added.by}</b> · {formatDate(added.at.slice(0, 10))}
+    </Text>
+  )
+}
+
+// A date six months before an ISO date: joined after it, too new for the round.
+function sixMonthsBefore(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  const date = new Date(Date.UTC(y, m - 1 - 6, d))
+  return date.toISOString().slice(0, 10)
 }
 
 function Fact({ label, value }: { label: string; value: string }) {

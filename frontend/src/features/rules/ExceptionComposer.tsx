@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import type { ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
 import type { ExceptionDraft } from './ruleSet'
-import { diff, emptyException, evaluate, fromDraft, needsPromotion, parseException, peopleLabel, tileLabel, toDraft } from './ruleSet'
+import { diff, emptyException, evaluate, fromDraft, needsPromotion, parseException, peopleLabel, toDraft } from './ruleSet'
 
 type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 
@@ -41,7 +41,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
     list.map((x) => ({ value: String(x.id), label: label(x) }))
 
   const save = () => {
-    if (!line || !change || change.tiles === 0) return
+    if (!line || !change?.any) return
     onSave(line)
     setDraft(emptyException)
     setText('')
@@ -133,19 +133,18 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
           <Text size="sm" c="dimmed" data-testid="impact">
             {missing}
           </Text>
-        ) : change.tiles === 0 ? (
+        ) : !change.any ? (
           <Alert color="yellow" variant="light" data-testid="impact" title="Same as now: nothing would change">
             Not needed.
           </Alert>
         ) : (
           <Text size="sm" data-testid="impact">
-            <b>{tileLabel(change.tiles)}</b> change · {peopleLabel(change.people)} ·{' '}
-            {change.groups.map(([label, count]) => `${label} (${count})`).join(' · ')}
+            Changes the raise for <b>{peopleLabel(change.people)}</b> rated · {change.changes.join(' · ')}
           </Text>
         )}
 
         <Group gap="sm">
-          <Button onClick={save} disabled={!change || change.tiles === 0}>
+          <Button onClick={save} disabled={!change?.any}>
             {editing === null ? '+ Add rule override' : `Save rule override #${editing + 1}`}
           </Button>
           {(editing !== null || text !== '' || draft !== emptyException) && (

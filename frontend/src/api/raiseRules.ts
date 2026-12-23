@@ -44,7 +44,12 @@ export type ExceptionLine = {
   department_ids: number[]
   raise_percent: number
   promotion_extra_percent: number | null
+  // Who applied it and when (rules in force only; absent until applied).
+  added?: Added
 }
+
+// The Apply a rule first came in, unchanged since.
+export type Added = { by: string; at: string }
 
 export type RuleSet = { default: DefaultLine[]; exceptions: ExceptionLine[] }
 
@@ -53,8 +58,6 @@ export type RuleBatch = RuleSet & {
   id: number
   created_by: string
   created_at: string
-  // Country, department and rating rules whose raise this Apply changed.
-  rules_changed: number
 }
 
 export type Country = { id: number; name: string; code: string; currency: string }
@@ -66,7 +69,7 @@ export type RaiseRulesPage = {
   countries: Country[]
   departments: Department[]
   // In force: the latest batch's lines; null until the first Apply.
-  rule_set: (RuleSet & { batch_id: number }) | null
+  rule_set: (RuleSet & { batch_id: number; default_added: Added }) | null
   // Every Apply in this cycle, newest first.
   batches: RuleBatch[]
   // The cycle before's rule set, to start from.
@@ -86,5 +89,6 @@ export function fetchRaiseRules(cycleId: number) {
 // Saves the whole rule set as one batch, and a rule for each country,
 // department and rating whose raise changes. Nothing else: no pay changes.
 export function applyRuleSet(cycleId: number, ruleSet: RuleSet) {
-  return postJson<{ batch_id: number; rules_changed: number }>(`/api/review_cycles/${cycleId}/raise_rule_batches`, ruleSet)
+  const body = { default: ruleSet.default, exceptions: ruleSet.exceptions.map((line) => ({ ...line, added: undefined })) }
+  return postJson<{ batch_id: number }>(`/api/review_cycles/${cycleId}/raise_rule_batches`, body)
 }
