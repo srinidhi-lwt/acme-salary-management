@@ -26,39 +26,14 @@ describe('EmployeePage', () => {
     expect(screen.getByText('India (INR)')).toBeInTheDocument()
   })
 
-  it('shows bonuses and RSU grants apart from pay: the total, the last bonus and each grant', async () => {
+  it('shows each bonus in the pay history, apart from pay', async () => {
     fakeApi(200, ben)
     renderWithProviders(<EmployeePage id={5936} />)
 
-    const panel = await screen.findByTestId('bonus-and-rsus')
-    expect(within(panel).getByText('Total RSUs granted').nextElementSibling).toHaveTextContent('₹4,40,000')
-    expect(within(panel).getByText('2 grants · latest 1 Apr 2022')).toBeInTheDocument()
-    expect(within(panel).getByText('Last bonus').nextElementSibling).toHaveTextContent('₹1,80,000')
-    expect(within(panel).getByText('FY 2025–26 round · paid once')).toBeInTheDocument()
-    const grants = within(screen.getByRole('table', { name: 'RSU grants' })).getAllByRole('row').slice(1)
-    expect(grants.map((row) => row.textContent)).toEqual([
-      '1 Apr 2022FY 2021–22 round₹1,40,000₹4,40,000',
-      '18 Jun 2015Joining₹3,00,000₹3,00,000',
-    ])
-    const history = within(screen.getByRole('table', { name: 'Pay history' })).getAllByRole('row')
+    const history = within(await screen.findByRole('table', { name: 'Pay history' })).getAllByRole('row')
     expect(history[1]).toHaveTextContent('₹1,80,000')
-    expect(history[14]).toHaveTextContent('₹1,00,000₹3,00,000')
-  })
-
-  it('shows a grant and bonus from a published round as upcoming, apart from the total so far', async () => {
-    const published = {
-      ...ben.salary_history[13], id: 15, added_on: '2027-04-01', is_current: false, upcoming: true,
-      annual_salary: 2_805_000.5, review_cycle: 'FY 2026–27', bonus_amount: 204_000.25, rsu_grant_value: 255_000,
-    }
-    fakeApi(200, { ...ben, salary_history: [...ben.salary_history, published] })
-    renderWithProviders(<EmployeePage id={5936} />)
-
-    const panel = await screen.findByTestId('bonus-and-rsus')
-    expect(within(panel).getByText('Total RSUs granted').nextElementSibling).toHaveTextContent('₹4,40,000')
-    expect(within(panel).getByText(/2 grants · latest 1 Apr 2022 · next ₹2,55,000 on 1 Apr 2027/)).toBeInTheDocument()
-    expect(within(panel).getByText(/next ₹2,04,000.25 on 1 Apr 2027/)).toBeInTheDocument()
-    const first = within(screen.getByRole('table', { name: 'RSU grants' })).getAllByRole('row')[1]
-    expect(first).toHaveTextContent('1 Apr 2027FY 2026–27 roundUpcoming₹2,55,000₹6,95,000')
+    expect(history[14]).toHaveTextContent('₹1,00,000')
+    expect(screen.queryByText(/RSU/)).not.toBeInTheDocument()
   })
 
   it('shows the pay summary and every history line, newest first', async () => {

@@ -10,7 +10,6 @@ import {
   SimpleGrid,
   Skeleton,
   Stack,
-  Table,
   Text,
   Title,
 } from '@mantine/core'
@@ -21,11 +20,10 @@ import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import type { Added, ExceptionLine, RaiseRulesPage as Page, RuleSet } from '../../api/raiseRules'
 import { applyRuleSet, fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
-import { formatDate, formatMoney } from '../../lib/format'
+import { formatDate } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { ExceptionComposer } from './ExceptionComposer'
 import { RuleHistory } from './RuleHistory'
-import { RsuInput } from './RsuInput'
 import { BonusWord, ExceptionSentence, PercentWord } from './RuleWords'
 import type { DefaultDraft } from './ruleSet'
 import {
@@ -217,8 +215,7 @@ function CycleRules({ page }: { page: Page }) {
               <AddedBy added={sameDefault(page.rule_set?.default, lines) ? page.rule_set?.default_added : undefined} draft={draft} />
             </Group>
             <Text size="sm" c="dimmed" mb="sm">
-              Bonus: % of the yearly salary before the raise, paid once · RSU: a fixed grant per country, below · empty =
-              none · neither is added to the salary
+              Bonus: % of the yearly salary before the raise, paid once · empty = none · never added to the salary
             </Text>
             <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="sm">
               {page.rating_levels.map((level) => {
@@ -293,62 +290,6 @@ function CycleRules({ page }: { page: Page }) {
               })}
             </SimpleGrid>
 
-            <Text fw={700} mt="lg" mb={4}>
-              RSU grant · per rating and country
-            </Text>
-            <Text size="sm" c="dimmed" mb="xs">
-              A fixed amount in each country's currency · half for someone who joined 6–12 months before the raise
-            </Text>
-            <Table.ScrollContainer minWidth={760}>
-              <Table withTableBorder withColumnBorders verticalSpacing={6} aria-label="RSU grant per rating and country">
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Rating</Table.Th>
-                    {page.countries.map((country) => (
-                      <Table.Th key={country.id} ta="right">
-                        {country.name}{' '}
-                        <Text component="span" size="xs" c="dimmed">
-                          {country.currency}
-                        </Text>
-                      </Table.Th>
-                    ))}
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {page.rating_levels.map((level) => {
-                    const value = defaults[level.id]
-                    return (
-                      <Table.Tr key={level.id}>
-                        <Table.Td fw={700}>{level.score}</Table.Td>
-                        {page.countries.map((country) => {
-                          const amount = value.rsu[country.id] ?? ''
-                          return (
-                            <Table.Td key={country.id} ta="right" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-                              {draft ? (
-                                <RsuInput
-                                  country={country}
-                                  label={`Rating ${level.score} RSU in ${country.name}`}
-                                  value={amount}
-                                  onChange={(v) =>
-                                    setDefaults({ ...defaults, [level.id]: { ...value, rsu: { ...value.rsu, [country.id]: v } } })
-                                  }
-                                />
-                              ) : amount ? (
-                                formatMoney(amount, country.currency)
-                              ) : (
-                                <Text component="span" c="dimmed">
-                                  —
-                                </Text>
-                              )}
-                            </Table.Td>
-                          )
-                        })}
-                      </Table.Tr>
-                    )
-                  })}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
 
             <Text fw={700} mt="xl" mb="xs">
               Rule overrides

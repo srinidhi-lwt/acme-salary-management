@@ -8,7 +8,6 @@ import { fetchEmployeeDetails } from '../../api/employeeDetails'
 import { formatDate, formatYears, yearsAtAcme } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { StatusBadge } from '../../components/StatusBadge'
-import { BonusAndRsus } from './BonusAndRsus'
 import { PayHistoryTable } from './PayHistoryTable'
 import { paySummary, withChanges } from './payHistory'
 import { PaySummaryCards } from './PaySummaryCards'
@@ -203,7 +202,6 @@ function PayDetails({ details }: { details: EmployeeDetails }) {
     <>
       <PaySummaryCards summary={summary} />
       <SalaryChart lines={withChanges(upToToday)} until={details.employee.exited_on} />
-      <BonusAndRsus lines={details.salary_history} />
       <PayHistoryTable lines={withChanges(details.salary_history)} />
     </>
   )

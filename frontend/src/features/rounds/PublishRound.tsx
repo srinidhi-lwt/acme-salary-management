@@ -25,7 +25,7 @@ export function PublishRound({ cycle, hasRules }: { cycle: ReviewCycle; hasRules
           </Title>
           <Text size="sm" c="dimmed">
             {hasRules
-              ? `Adds each person's new pay, bonus and RSU from the rules, from ${formatDate(cycle.raise_effective_on)} · locks the rules · can't be undone`
+              ? `Adds each person's new pay and bonus from the rules, from ${formatDate(cycle.raise_effective_on)} · locks the rules · can't be undone`
               : 'Set and apply the raise rules first'}
           </Text>
         </div>
@@ -108,7 +108,6 @@ function PreviewBody({ data, cycle }: { data: Publication; cycle: ReviewCycle })
             <Table.Th ta="right">Yearly pay now</Table.Th>
             <Table.Th ta="right">From {formatDate(cycle.raise_effective_on)}</Table.Th>
             <Table.Th ta="right">Bonuses</Table.Th>
-            <Table.Th ta="right">RSU grants</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -124,9 +123,6 @@ function PreviewBody({ data, cycle }: { data: Publication; cycle: ReviewCycle })
               </Table.Td>
               <Table.Td ta="right" style={NUM}>
                 {money(c.bonus, c.currency)}
-              </Table.Td>
-              <Table.Td ta="right" style={NUM}>
-                {money(c.rsu, c.currency)}
               </Table.Td>
             </Table.Tr>
           ))}
@@ -144,7 +140,6 @@ function PreviewBody({ data, cycle }: { data: Publication; cycle: ReviewCycle })
               <Table.Th ta="right">Now</Table.Th>
               <Table.Th ta="right">New</Table.Th>
               <Table.Th ta="right">Bonus</Table.Th>
-              <Table.Th ta="right">RSU grant</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -185,9 +180,6 @@ function PreviewBody({ data, cycle }: { data: Publication; cycle: ReviewCycle })
                 </Table.Td>
                 <Table.Td ta="right" style={NUM}>
                   {money(line.bonus, line.currency)}
-                </Table.Td>
-                <Table.Td ta="right" style={NUM}>
-                  {money(line.rsu, line.currency)}
                 </Table.Td>
               </Table.Tr>
             ))}

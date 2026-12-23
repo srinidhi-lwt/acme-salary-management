@@ -34,28 +34,28 @@ const lists: Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 
 const base: RuleSet = {
   default: [
-    { rating_level_id: 1, raise_percent: 7, promotion_extra_percent: null, bonus_percent: 0, rsu_amounts: {} },
-    { rating_level_id: 2, raise_percent: 10, promotion_extra_percent: 5, bonus_percent: 0, rsu_amounts: {} },
-    { rating_level_id: 3, raise_percent: 14, promotion_extra_percent: 5, bonus_percent: 0, rsu_amounts: {} },
-    { rating_level_id: 4, raise_percent: 18, promotion_extra_percent: 5, bonus_percent: 0, rsu_amounts: {} },
+    { rating_level_id: 1, raise_percent: 7, promotion_extra_percent: null, bonus_percent: 0 },
+    { rating_level_id: 2, raise_percent: 10, promotion_extra_percent: 5, bonus_percent: 0 },
+    { rating_level_id: 3, raise_percent: 14, promotion_extra_percent: 5, bonus_percent: 0 },
+    { rating_level_id: 4, raise_percent: 18, promotion_extra_percent: 5, bonus_percent: 0 },
   ],
   exceptions: [],
 }
 
 const ex = (over: Partial<ExceptionLine>): ExceptionLine => ({
-  rating_level_ids: [3], country_ids: [], department_ids: [], raise_percent: 12, promotion_extra_percent: 5, bonus_percent: 0, rsu_amounts: {}, ...over,
+  rating_level_ids: [3], country_ids: [], department_ids: [], raise_percent: 12, promotion_extra_percent: 5, bonus_percent: 0, ...over,
 })
 
 describe('evaluate', () => {
   it('gives every country, department and rating the default', () => {
     const tiles = evaluate(base, lists)
     expect(tiles.size).toBe(3 * 2 * 4)
-    expect(tiles.get(tileKey(2, 2, 1))).toEqual({ raise: 7, promo: null, bonus: 0, rsu: 0, currency: 'EUR', from: -1 })
+    expect(tiles.get(tileKey(2, 2, 1))).toEqual({ raise: 7, promo: null, bonus: 0, from: -1 })
   })
 
   it('lets the later exception win where they overlap', () => {
     const tiles = evaluate(
-      { ...base, exceptions: [ex({ country_ids: [2] }), ex({ rating_level_ids: [3, 4], department_ids: [1], raise_percent: 16, promotion_extra_percent: 6, bonus_percent: 0, rsu_amounts: {} })] },
+      { ...base, exceptions: [ex({ country_ids: [2] }), ex({ rating_level_ids: [3, 4], department_ids: [1], raise_percent: 16, promotion_extra_percent: 6, bonus_percent: 0 })] },
       lists,
     )
     expect(tiles.get(tileKey(2, 2, 3))).toMatchObject({ raise: 12, promo: 5, from: 0 })
@@ -102,33 +102,26 @@ describe('parseException', () => {
 
   it('leaves out what it cannot find', () => {
     expect(parseException('rating 7', lists)).toEqual({
-      rating_level_ids: [1], country_ids: [], department_ids: [], raise: '', promo: '', bonus: '', rsu: {},
+      rating_level_ids: [1], country_ids: [], department_ids: [], raise: '', promo: '', bonus: '',
     })
   })
 
-  it('reads the bonus %, and the RSU as an amount for the one country named', () => {
-    expect(parseException('rating 10 in India gets 18% +5 bonus 15 rsu 1 crore', lists)).toMatchObject({
-      rating_level_ids: [4], country_ids: [1], raise: 18, promo: 5, bonus: 15, rsu: { 1: 10_000_000 },
+  it('reads the bonus, after or before the word', () => {
+    expect(parseException('rating 10 in India gets 18% +5 bonus 15', lists)).toMatchObject({
+      rating_level_ids: [4], country_ids: [1], raise: 18, promo: 5, bonus: 15,
     })
-    expect(parseException('rating 9 in india gets 14% +5, 12% bonus and rsu 60,00,000', lists)).toMatchObject({
-      rating_level_ids: [3], raise: 14, bonus: 12, rsu: { 1: 6_000_000 },
-    })
-    expect(parseException('rating 9 in germany gets 14% rsu 60 lakh', lists).rsu).toEqual({ 2: 6_000_000 })
-    expect(parseException('rating 9 in UK gets 14% rsu £55k', lists).rsu).toEqual({ 3: 55_000 })
-    expect(parseException('rating 9 in UK gets 14% rsu 1,500.50', lists).rsu).toEqual({ 3: 1500.5 })
-    // Several countries, or none: each currency needs its own box.
-    expect(parseException('rating 9 in India and Germany gets 14% rsu 60000', lists)).toMatchObject({ rating_level_ids: [3], rsu: {} })
+    expect(parseException('rating 9 gets 14% +5, 12% bonus', lists)).toMatchObject({ rating_level_ids: [3], raise: 14, bonus: 12 })
   })
 })
 
 describe('the default and rule sets', () => {
   it('says which ratings still need a raise or a promotion', () => {
-    const empty = { bonus: '', rsu: {} } as const
+    const empty = { bonus: '' } as const
     const { lines, missing } = defaultLines(
-      { 1: { raise: 7, promo: '', bonus: 3, rsu: { 1: 6_000_000, 2: '', 3: 0 } }, 2: { raise: 10, promo: '', ...empty }, 3: { raise: '', promo: 5, ...empty } },
+      { 1: { raise: 7, promo: '', bonus: 3 }, 2: { raise: 10, promo: '', ...empty }, 3: { raise: '', promo: 5, ...empty } },
       lists.rating_levels,
     )
-    expect(lines).toEqual([{ rating_level_id: 1, raise_percent: 7, promotion_extra_percent: null, bonus_percent: 3, rsu_amounts: { 1: 6_000_000 } }])
+    expect(lines).toEqual([{ rating_level_id: 1, raise_percent: 7, promotion_extra_percent: null, bonus_percent: 3 }])
     expect(missing).toEqual([8, 9, 10])
   })
 

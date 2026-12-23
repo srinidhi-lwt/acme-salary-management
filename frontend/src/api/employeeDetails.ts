@@ -23,11 +23,9 @@ export type SalaryLine = {
   recorded_by: string
   // The review cycle whose raise round added it, e.g. "FY 2025–26".
   review_cycle: string | null
-  // A one-time cash bonus, and an RSU grant's value granted on added_on,
-  // in the line's currency. Only on a joining or year-end line; null when
-  // none. Never part of annual_salary.
+  // A one-time cash bonus, in the line's currency. Only on a joining or
+  // year-end line; null when none. Never part of annual_salary.
   bonus_amount: number | null
-  rsu_grant_value: number | null
 }
 
 // The person's rating in one review cycle, from Performance management.

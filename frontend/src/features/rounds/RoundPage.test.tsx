@@ -72,13 +72,13 @@ describe('Raise rounds', () => {
 describe('Publishing a round', () => {
   const preview = {
     problems: [], people: 2, promotions: 1, unchanged: 1,
-    by_currency: [{ currency: 'INR', people: 2, salary_before: 2_000_000, salary_after: 2_215_000.5, bonus: 144_000, rsu: 0 }],
+    by_currency: [{ currency: 'INR', people: 2, salary_before: 2_000_000, salary_after: 2_215_000.5, bonus: 144_000 }],
     lines: [
       { employee_id: 1, full_name: 'Aarav Sharma', country: 'India', score: 9, promoted: true, half: false, percent: 19,
         job_title: 'Senior Software Engineer', currency: 'INR', salary_before: 1_200_000, salary_after: 1_428_000,
-        bonus: 144_000, rsu: null },
+        bonus: 144_000 },
       { employee_id: 5, full_name: 'Arjun Das', country: 'India', score: 6, promoted: false, half: true, percent: 2.5,
-        job_title: 'Software Engineer', currency: 'INR', salary_before: 800_000, salary_after: 787_000.5, bonus: null, rsu: null },
+        job_title: 'Software Engineer', currency: 'INR', salary_before: 800_000, salary_after: 787_000.5, bonus: null },
     ],
   }
 

@@ -3,15 +3,8 @@ import type { EmployeeDetails, SalaryLine, SalaryReason } from '../api/employeeD
 // Ben Harris (ACM-05936) from the 10,000-person seed: a promotion, a
 // retention adjustment, and a typo (an extra zero) corrected two days later.
 const RECORDERS = ['Meera Iyer', 'Daniel Brooks', 'Sara Lim']
-// [bonus, RSU grant] on his joining line and year-end lines.
-const REWARDS: Record<number, [number | null, number | null]> = {
-  1: [100_000, 300_000],
-  10: [170_000, 140_000],
-  11: [140_000, null],
-  12: [150_000, null],
-  13: [170_000, null],
-  14: [180_000, null],
-}
+// The bonus on his joining line and year-end lines.
+const BONUS: Record<number, number> = { 1: 100_000, 10: 170_000, 11: 140_000, 12: 150_000, 13: 170_000, 14: 180_000 }
 
 const line = (
   id: number,
@@ -25,8 +18,7 @@ const line = (
   currency: 'INR', job_title, department: 'Operations',
   recorded_by: RECORDERS[id % 3],
   review_cycle: added_on.endsWith('-04-01') ? `FY ${Number(added_on.slice(0, 4)) - 1}–${added_on.slice(2, 4)}` : null,
-  bonus_amount: REWARDS[id]?.[0] ?? null,
-  rsu_grant_value: REWARDS[id]?.[1] ?? null,
+  bonus_amount: BONUS[id] ?? null,
 })
 
 export const ben: EmployeeDetails = {

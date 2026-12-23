@@ -2,7 +2,6 @@ import { Alert, Button, Group, MultiSelect, NumberInput, Paper, Stack, Text, Tex
 import { useState } from 'react'
 
 import type { ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
-import { RsuInput } from './RsuInput'
 import type { ExceptionDraft } from './ruleSet'
 import { diff, emptyException, evaluate, fromDraft, needsPromotion, parseException, peopleLabel, toDraft } from './ruleSet'
 
@@ -38,8 +37,6 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
     : null
   const idList = (ids: number[]) => ids.map(String)
   const toIds = (values: string[]) => values.map(Number)
-  // RSU boxes for the countries it names, or every country when none.
-  const rsuCountries = draft.country_ids.length ? lists.countries.filter((c) => draft.country_ids.includes(c.id)) : lists.countries
   const options = <T extends { id: number }>(list: T[], label: (x: T) => string) =>
     list.map((x) => ({ value: String(x.id), label: label(x) }))
 
@@ -59,8 +56,8 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
 
         <TextInput
           label="Type it"
-          placeholder="e.g. rating 10 in India gets 18% +5 bonus 15 rsu 1 crore"
-          description="Ratings (also “8 to 10”), countries, departments, the raise with %, + what a promotion adds, bonus %, then the RSU amount (60 lakh, 1 crore, 75k) for one country"
+          placeholder="e.g. rating 9 and 10 in Germany and Sales gets 12% +5 bonus 10"
+          description="Ratings (also “8 to 10”), countries, departments, the raise with %, + what a promotion adds, then bonus"
           value={text}
           onChange={(event) => {
             setText(event.currentTarget.value)
@@ -143,23 +140,6 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
             onChange={(v) => update({ bonus: v === '' ? '' : Number(v) })}
           />
           <Text pb={8}>bonus</Text>
-        </Group>
-        <Group gap="sm" align="flex-end" wrap="wrap">
-          <Text pb={6}>and an RSU grant of</Text>
-          {rsuCountries.map((country) => (
-            <Stack key={country.id} gap={2}>
-              <Text size="xs" c="dimmed">
-                {country.name}
-              </Text>
-              <RsuInput
-                country={country}
-                label={`RSU in ${country.name}`}
-                w={140}
-                value={draft.rsu[country.id] ?? ''}
-                onChange={(v) => update({ rsu: { ...draft.rsu, [country.id]: v } })}
-              />
-            </Stack>
-          ))}
         </Group>
 
         {change === null ? (

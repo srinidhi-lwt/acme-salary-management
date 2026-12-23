@@ -48,7 +48,6 @@ export type PublicationLine = {
   salary_before: number
   salary_after: number
   bonus: number | null
-  rsu: number | null
 }
 
 export type Publication = {
@@ -57,7 +56,7 @@ export type Publication = {
   promotions: number
   // In the round with a 0% raise: no line.
   unchanged: number
-  by_currency: { currency: string; people: number; salary_before: number; salary_after: number; bonus: number; rsu: number }[]
+  by_currency: { currency: string; people: number; salary_before: number; salary_after: number; bonus: number }[]
   // The first 200.
   lines: PublicationLine[]
 }

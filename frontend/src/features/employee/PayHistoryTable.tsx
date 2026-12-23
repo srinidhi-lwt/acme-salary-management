@@ -37,9 +37,6 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
               <Table.Th w="9%" ta="right">
                 Bonus
               </Table.Th>
-              <Table.Th w="9%" ta="right">
-                RSU grant
-              </Table.Th>
               <Table.Th w="14%">Recorded by</Table.Th>
               <Table.Th>Note</Table.Th>
             </Table.Tr>
@@ -84,9 +81,6 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                 </Table.Td>
                 <Table.Td ta="right" c={line.bonus_amount ? undefined : 'dimmed'} style={NUM}>
                   {line.bonus_amount ? formatMoney(line.bonus_amount, line.currency) : '—'}
-                </Table.Td>
-                <Table.Td ta="right" c={line.rsu_grant_value ? undefined : 'dimmed'} style={NUM}>
-                  {line.rsu_grant_value ? formatMoney(line.rsu_grant_value, line.currency) : '—'}
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm">{line.recorded_by}</Text>
