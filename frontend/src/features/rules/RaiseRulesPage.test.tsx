@@ -61,8 +61,8 @@ describe('Raise rules page', () => {
     renderWithProviders(<RaiseRulesPage />)
 
     const cell = await screen.findByRole('button', { name: 'Engineering, rating 9: 14%' })
-    expect(cell).toHaveTextContent('14%+5% if promoted')
-    expect(cell).not.toHaveTextContent('rated')
+    expect(cell).toHaveTextContent('14%+5% if promoted412 people')
+    expect(screen.getByRole('button', { name: 'Sales, rating 9: no rule' })).toHaveTextContent(/^\+ Add$/)
     expect(screen.getByRole('radio', { name: 'India' })).toBeChecked()
     expect(screen.getByTestId('coverage')).toHaveTextContent('1 of 6 rules set for India')
     expect(within(screen.getByRole('table', { name: 'Rules applied' })).getByText('In force')).toBeInTheDocument()

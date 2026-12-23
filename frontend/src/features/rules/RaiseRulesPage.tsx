@@ -21,7 +21,7 @@ import { fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
 import { formatDate } from '../../lib/format'
 import { AddRuleModal } from './AddRuleModal'
 import type { Cell } from './ruleGrid'
-import { cellKey, defaultCountry, defaultCycle, percent, rulesByCell } from './ruleGrid'
+import { cellKey, defaultCountry, defaultCycle, peopleByCell, peopleLabel, percent, rulesByCell } from './ruleGrid'
 
 // The raise for each rating, by country and department, in one review
 // cycle. HR adds rules here; applying a rule only saves it.
@@ -84,6 +84,7 @@ function CycleRules({ page }: { page: Page }) {
   const [form, setForm] = useState<Partial<Cell> | null>(null)
 
   const rules = rulesByCell(page.rules)
+  const people = peopleByCell(page.rated)
   const country = page.countries.find((c) => c.id === countryId)
   const inCountry = page.rules.filter((rule) => rule.country_id === countryId).length
   const total = page.departments.length * page.rating_levels.length
@@ -165,6 +166,9 @@ function CycleRules({ page }: { page: Page }) {
                                 +{percent(rule.promotion_extra_percent)} if promoted
                               </Text>
                             )}
+                            <Text size="xs" c="dimmed">
+                              {peopleLabel(people.get(cellKey(cell)) ?? 0)}
+                            </Text>
                           </>
                         ) : (
                           <Text c="dimmed">{draft ? '+ Add' : '—'}</Text>
