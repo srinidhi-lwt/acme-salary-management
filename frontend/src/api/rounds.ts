@@ -94,3 +94,11 @@ export function fetchPublication(cycleId: number, { countryId, departmentId }: P
 export function publishRound(cycleId: number) {
   return postJson<{ published: number }>(`/api/review_cycles/${cycleId}/publish`, {})
 }
+
+// A new draft cycle for the financial year starting in April of startYear,
+// with its ratings from Performance management.
+export function createReviewCycle(startYear: number) {
+  return postJson<{ review_cycle: ReviewCycle; ratings: { loaded: number; skipped: number } }>('/api/review_cycles', {
+    start_year: startYear,
+  })
+}

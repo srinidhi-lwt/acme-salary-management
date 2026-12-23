@@ -29,7 +29,11 @@ const page: Page = {
 
 function fakeApi() {
   vi.stubGlobal('fetch', vi.fn(async (url: string) =>
-    Response.json(url === '/api/review_cycles' ? { review_cycles: [cycle, { ...cycle, id: 14, name: 'FY 2025–26', status: 'raised', batches: 1 }] } : page),
+    Response.json(
+      url === '/api/review_cycles'
+        ? { years_to_create: [2027], review_cycles: [cycle, { ...cycle, id: 14, name: 'FY 2025–26', status: 'raised', batches: 1 }] }
+        : page,
+    ),
   ))
 }
 
@@ -46,6 +50,31 @@ describe('Appraisal cycles', () => {
     expect(first).toHaveTextContent('Draft7,8477,617Not set yet')
     expect(second).toHaveTextContent('Published7,8477,617✓ Set')
     expect(within(first).getByRole('link', { name: 'FY 2026–27' })).toHaveAttribute('href', '/cycles/15')
+  })
+
+  it('starts from nothing: creates a draft cycle for a year, with its ratings', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST')
+        return Response.json({ review_cycle: { ...cycle, id: 21 }, ratings: { loaded: 17, skipped: 0 } }, { status: 201 })
+      if (url === '/api/review_cycles') return Response.json({ years_to_create: [2026, 2027], review_cycles: [] })
+      return Response.json(page)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    window.history.pushState(null, '', '/cycles')
+    renderWithProviders(<RoundsPage />)
+
+    expect(await screen.findByTestId('no-cycles')).toHaveTextContent('No appraisal cycles yet')
+    await userEvent.click(screen.getByRole('button', { name: 'New appraisal cycle' }))
+    expect(screen.getByTestId('new-cycle-dates')).toHaveTextContent('Ratings 1 Apr 2026 – 31 Mar 2027 · raise from 1 Apr 2027')
+    await userEvent.click(screen.getByRole('combobox', { name: 'Financial year' }))
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['FY 2026–27', 'FY 2027–28'])
+    await userEvent.click(screen.getByRole('option', { name: 'FY 2026–27' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
+
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
+    expect(post[0]).toBe('/api/review_cycles')
+    expect(JSON.parse(String(post[1]!.body))).toEqual({ start_year: 2026 })
+    await waitFor(() => expect(window.location.pathname).toBe('/cycles/21'))
   })
 
   it('opens a cycle from anywhere on its row', async () => {

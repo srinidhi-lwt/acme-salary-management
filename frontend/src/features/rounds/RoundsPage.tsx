@@ -1,10 +1,11 @@
-import { Alert, Badge, Paper, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Group, Paper, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 
 import { fetchReviewCycles } from '../../api/raiseRules'
 import { formatDate } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { navigate } from '../../lib/router'
+import { NewCycle } from './NewCycle'
 
 const count = (n: number) => n.toLocaleString('en-IN')
 
@@ -22,18 +23,31 @@ export function RoundsPage() {
 
   return (
     <Stack gap="lg">
-      <div>
-        <Title order={2}>Appraisal cycles</Title>
-        <Text c="dimmed" size="sm">
-          One cycle a year, April to March · click a cycle to see who it applies to
-        </Text>
-      </div>
+      <Group justify="space-between" align="flex-end">
+        <div>
+          <Title order={2}>Appraisal cycles</Title>
+          <Text c="dimmed" size="sm">
+            One cycle a year, April to March · click a cycle to see who it applies to
+          </Text>
+        </div>
+        {cycles.data && cycles.data.review_cycles.length > 0 && <NewCycle years={cycles.data.years_to_create} />}
+      </Group>
       {cycles.isError ? (
         <Alert color="red" title="Couldn't load the appraisal cycles">
           Please try again in a moment.
         </Alert>
       ) : !cycles.data ? (
         <Skeleton height={420} radius="md" />
+      ) : cycles.data.review_cycles.length === 0 ? (
+        <Paper withBorder radius="md" p="xl" ta="center" data-testid="no-cycles">
+          <Stack align="center" gap="sm">
+            <Text fw={700}>No appraisal cycles yet</Text>
+            <Text c="dimmed" size="sm">
+              Create one to set its appraisal rules and publish it
+            </Text>
+            <NewCycle years={cycles.data.years_to_create} />
+          </Stack>
+        </Paper>
       ) : (
         <Paper withBorder radius="md">
           <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover aria-label="Appraisal cycles">

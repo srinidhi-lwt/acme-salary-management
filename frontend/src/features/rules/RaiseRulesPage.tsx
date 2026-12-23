@@ -106,8 +106,7 @@ export function RaiseRulesPage() {
         </Alert>
       ) : cycles.data?.review_cycles.length === 0 ? (
         <Alert color="gray" title="No appraisal cycles yet">
-          Appraisal cycles and ratings come from Performance management. None are loaded here yet: run the seed to load
-          them.
+          Create one on <Link to="/cycles">Appraisal cycles</Link> first.
         </Alert>
       ) : !page.data ? (
         <Skeleton height={420} radius="md" />

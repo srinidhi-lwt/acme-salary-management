@@ -84,7 +84,8 @@ export type RaiseRulesPage = {
 }
 
 export function fetchReviewCycles() {
-  return getJson<{ review_cycles: ReviewCycleSummary[] }>('/api/review_cycles')
+  // years_to_create: start years HR can create a cycle for (this one and next).
+  return getJson<{ review_cycles: ReviewCycleSummary[]; years_to_create: number[] }>('/api/review_cycles')
 }
 
 export function fetchRaiseRules(cycleId: number) {
