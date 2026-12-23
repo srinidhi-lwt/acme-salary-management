@@ -38,6 +38,7 @@ export type PublicationLine = {
   employee_id: number
   full_name: string
   country: string
+  department: string
   score: number
   promoted: boolean
   // Joined 6 to 12 months before the raise: half of everything.
@@ -57,12 +58,22 @@ export type Publication = {
   // In the round with a 0% raise: no line.
   unchanged: number
   by_currency: { currency: string; people: number; salary_before: number; salary_after: number; bonus: number }[]
-  // The first 200.
+  // Who is in the round, by country and department, to filter the lines by.
+  countries: { id: number; name: string; people: number }[]
+  departments: { id: number; name: string; people: number }[]
+  // Lines matching the filters; the first 200 of them.
+  matching: number
   lines: PublicationLine[]
 }
 
-export function fetchPublication(cycleId: number) {
-  return getJson<Publication>(`/api/review_cycles/${cycleId}/publication`)
+export type PublicationFilters = { countryId: string | null; departmentId: string | null }
+
+export function fetchPublication(cycleId: number, { countryId, departmentId }: PublicationFilters = { countryId: null, departmentId: null }) {
+  const query = new URLSearchParams()
+  if (countryId) query.set('country_id', countryId)
+  if (departmentId) query.set('department_id', departmentId)
+  const qs = query.toString()
+  return getJson<Publication>(`/api/review_cycles/${cycleId}/publication${qs ? `?${qs}` : ''}`)
 }
 
 // Adds the pay lines and publishes the round: all or nothing.

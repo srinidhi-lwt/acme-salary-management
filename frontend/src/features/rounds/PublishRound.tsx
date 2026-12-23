@@ -1,10 +1,10 @@
-import { Alert, Badge, Button, Group, Modal, Paper, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Modal, Paper, Select, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import type { ReviewCycle } from '../../api/raiseRules'
-import type { Publication } from '../../api/rounds'
+import type { Publication, PublicationFilters } from '../../api/rounds'
 import { fetchPublication, publishRound } from '../../api/rounds'
 import { formatDate, formatMoney } from '../../lib/format'
 import { percent } from '../rules/ruleSet'
@@ -40,7 +40,13 @@ export function PublishRound({ cycle, hasRules }: { cycle: ReviewCycle; hasRules
 
 function PublishModal({ cycle, onClose }: { cycle: ReviewCycle; onClose: () => void }) {
   const queryClient = useQueryClient()
-  const preview = useQuery({ queryKey: ['publication', cycle.id], queryFn: () => fetchPublication(cycle.id), gcTime: 0 })
+  const [filters, setFilters] = useState<PublicationFilters>({ countryId: null, departmentId: null })
+  const preview = useQuery({
+    queryKey: ['publication', cycle.id, filters],
+    queryFn: () => fetchPublication(cycle.id, filters),
+    placeholderData: keepPreviousData,
+    gcTime: 0,
+  })
   const publish = useMutation({
     mutationFn: () => publishRound(cycle.id),
     onSuccess: (result) => {
@@ -64,7 +70,7 @@ function PublishModal({ cycle, onClose }: { cycle: ReviewCycle; onClose: () => v
         ) : !data ? (
           <Skeleton height={240} />
         ) : (
-          <PreviewBody data={data} cycle={cycle} />
+          <PreviewBody data={data} cycle={cycle} filters={filters} onFilter={setFilters} />
         )}
         {publish.isError && <Alert color="red">{publish.error.message}</Alert>}
         <Group justify="flex-end">
@@ -80,7 +86,15 @@ function PublishModal({ cycle, onClose }: { cycle: ReviewCycle; onClose: () => v
   )
 }
 
-function PreviewBody({ data, cycle }: { data: Publication; cycle: ReviewCycle }) {
+type BodyProps = {
+  data: Publication
+  cycle: ReviewCycle
+  filters: PublicationFilters
+  onFilter: (filters: PublicationFilters) => void
+}
+
+function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
+  const options = (list: Publication['countries']) => list.map((x) => ({ value: String(x.id), label: `${x.name} · ${x.people}` }))
   if (data.problems.length > 0) {
     return (
       <Alert color="red" title="Can't publish yet" data-testid="problems">
@@ -129,6 +143,33 @@ function PreviewBody({ data, cycle }: { data: Publication; cycle: ReviewCycle })
         </Table.Tbody>
       </Table>
 
+      <Group gap="sm" align="flex-end">
+        <Select
+          label="Country"
+          placeholder="Every country"
+          clearable
+          w={240}
+          data={options(data.countries)}
+          value={filters.countryId}
+          onChange={(countryId) => onFilter({ ...filters, countryId })}
+        />
+        <Select
+          label="Department"
+          placeholder="Every department"
+          clearable
+          w={240}
+          data={options(data.departments)}
+          value={filters.departmentId}
+          onChange={(departmentId) => onFilter({ ...filters, departmentId })}
+        />
+        <Text size="sm" c="dimmed" pb={8} data-testid="showing">
+          {data.matching === data.people
+            ? `${data.people} new pay lines`
+            : `${data.matching} of ${data.people} new pay lines`}
+          {data.matching > data.lines.length && ` · showing the first ${data.lines.length}`}
+        </Text>
+      </Group>
+
       <Table.ScrollContainer minWidth={1000} maxHeight={420}>
         <Table verticalSpacing="xs" horizontalSpacing="md" stickyHeader aria-label="New pay lines">
           <Table.Thead>
@@ -150,7 +191,7 @@ function PreviewBody({ data, cycle }: { data: Publication; cycle: ReviewCycle })
                     {line.full_name}
                   </Text>
                   <Text size="xs" c="dimmed">
-                    {line.country}
+                    {line.country} · {line.department}
                   </Text>
                 </Table.Td>
                 <Table.Td>
@@ -186,11 +227,6 @@ function PreviewBody({ data, cycle }: { data: Publication; cycle: ReviewCycle })
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-      {data.people > data.lines.length && (
-        <Text size="sm" c="dimmed">
-          Showing the first {data.lines.length} of {data.people}.
-        </Text>
-      )}
     </>
   )
 }

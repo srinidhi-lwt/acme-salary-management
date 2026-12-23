@@ -22,6 +22,20 @@ RSpec.describe "Publish a raise round", type: :request do
     expect(arjun["salary_after"]).to be_a(Float).or be_a(Integer)
   end
 
+  it "narrows the list of new lines to a country and a department, keeping the round's figures whole" do
+    india = Country.find_by!(code: "IN")
+    engineering = Department.find_by!(name: "Engineering")
+
+    get "/api/review_cycles/#{cycle.id}/publication", params: { country_id: india.id, department_id: engineering.id }
+
+    body = response.parsed_body
+    expect(body["lines"].map { |l| [ l["full_name"], l["department"] ] }).to contain_exactly([ "Aarav Sharma", "Engineering" ],
+                                                                                           [ "Arjun Das", "Engineering" ])
+    expect(body).to include("matching" => 2, "people" => 14)
+    expect(body["countries"]).to include("id" => india.id, "name" => "India", "people" => 5)
+    expect(body["departments"].sum { |d| d["people"] }).to eq(14)
+  end
+
   it "publishes: adds the lines and marks the cycle raised; a second try is refused" do
     expect { post "/api/review_cycles/#{cycle.id}/publish" }.to change(SalaryHistory, :count).by(14)
     expect(response).to have_http_status(:created)
