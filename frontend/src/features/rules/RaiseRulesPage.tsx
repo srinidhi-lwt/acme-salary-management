@@ -62,7 +62,7 @@ export function RaiseRulesPage() {
       <Group justify="space-between" align="flex-end">
         <div>
           <Group gap="sm">
-            <Title order={2}>Raise rules</Title>
+            <Title order={2}>Appraisal rules</Title>
             {cycle && cycle.status !== 'draft' && (
               <Badge variant="light" color="green" tt="none">
                 Published
@@ -99,7 +99,7 @@ export function RaiseRulesPage() {
       </Group>
 
       {cycles.isError || page.isError ? (
-        <Alert color="red" title="Couldn't load the raise rules">
+        <Alert color="red" title="Couldn't load the appraisal rules">
           Please try again in a moment.
         </Alert>
       ) : cycles.data?.review_cycles.length === 0 ? (

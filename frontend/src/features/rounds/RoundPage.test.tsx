@@ -73,10 +73,10 @@ describe('Appraisal cycles', () => {
     const byCountry = screen.getByRole('table', { name: 'In the cycle by country and rating' })
     expect(within(byCountry).getAllByRole('row')[2]).toHaveTextContent('India177,6007,617')
     expect(within(byCountry).getAllByRole('row')[1]).toHaveTextContent('Canada000')
-    expect(screen.getByText('No raise rules set for FY 2026–27 yet.')).toBeInTheDocument()
+    expect(screen.getByText('No appraisal rules set for FY 2026–27 yet.')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Set raise rules' }))
-    expect(window.location.pathname + window.location.search).toBe('/raise-rules?cycle=15')
+    await userEvent.click(screen.getByRole('button', { name: 'Set appraisal rules' }))
+    expect(window.location.pathname + window.location.search).toBe('/appraisal-rules?cycle=15')
   })
 })
 

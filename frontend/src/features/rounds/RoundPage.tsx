@@ -58,8 +58,8 @@ function RoundDetails({ page }: { page: Page }) {
             {formatDate(cycle.raise_effective_on)}
           </Text>
         </div>
-        <Button variant={page.rules ? 'default' : 'filled'} onClick={() => navigate(`/raise-rules?cycle=${cycle.id}`)}>
-          {page.rules ? 'See its raise rules' : 'Set raise rules'}
+        <Button variant={page.rules ? 'default' : 'filled'} onClick={() => navigate(`/appraisal-rules?cycle=${cycle.id}`)}>
+          {page.rules ? 'See its appraisal rules' : 'Set appraisal rules'}
         </Button>
       </Group>
 
@@ -79,7 +79,7 @@ function RoundDetails({ page }: { page: Page }) {
             Set by <b>{page.rules.applied_by}</b> · last applied {formatDate(page.rules.applied_at.slice(0, 10))}
           </Text>
         ) : (
-          <Text c="dimmed">No raise rules set for {cycle.name} yet.</Text>
+          <Text c="dimmed">No appraisal rules set for {cycle.name} yet.</Text>
         )}
       </Paper>
 

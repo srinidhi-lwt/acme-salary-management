@@ -26,7 +26,7 @@ export function PublishRound({ cycle, hasRules }: { cycle: ReviewCycle; hasRules
           <Text size="sm" c="dimmed">
             {hasRules
               ? `Adds each person's new pay and bonus from the rules, from ${formatDate(cycle.raise_effective_on)} · locks the rules · can't be undone`
-              : 'Set and apply the raise rules first'}
+              : 'Set and apply the appraisal rules first'}
           </Text>
         </div>
         <Button onClick={() => setOpened(true)} disabled={!hasRules}>

@@ -16,7 +16,8 @@ export function matchRoute(pathname: string): Route {
   if (pathname === '/' || pathname === '') return { name: 'list' }
   const employee = /^\/employees\/(\d+)\/?$/.exec(pathname)
   if (employee) return { name: 'employee', id: Number(employee[1]) }
-  if (/^\/raise-rules\/?$/.test(pathname)) return { name: 'raise_rules' }
+  // /raise-rules is the old address of the appraisal rules; it still works.
+  if (/^\/(appraisal-rules|raise-rules)\/?$/.test(pathname)) return { name: 'raise_rules' }
   // /rounds is the old address of the appraisal cycles; it still works.
   if (/^\/(cycles|rounds)\/?$/.test(pathname)) return { name: 'rounds' }
   if (/^\/overview\/?$/.test(pathname)) return { name: 'overview' }

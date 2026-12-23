@@ -74,7 +74,7 @@ const body = (fetchMock: ReturnType<typeof fakeApi>) => JSON.parse(String(posted
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('Raise rules page', () => {
+describe('Appraisal rules page', () => {
   it('starts a new cycle from last year’s rules, then applies them as one rule set', async () => {
     const fetchMock = fakeApi({ 15: page(draft, [], { ...lastYear, batch_id: 1, review_cycle: 'FY 2025–26' }) })
     renderWithProviders(<RaiseRulesPage />)
@@ -240,7 +240,7 @@ describe('Raise rules page', () => {
     await userEvent.click(screen.getByRole('option', { name: 'FY 2025–26 · Published' }))
 
     expect(await screen.findByTestId('cycle-caption')).toHaveTextContent(/raise from 1 Apr 2026$/)
-    expect(screen.getByRole('heading', { name: 'Raise rules' }).parentElement).toHaveTextContent('Raise rulesPublished')
+    expect(screen.getByRole('heading', { name: 'Appraisal rules' }).parentElement).toHaveTextContent('Appraisal rulesPublished')
     expect(document.body).not.toHaveTextContent(/🔒|final/)
     expect(screen.queryByRole('textbox', { name: 'Rating 9 raise' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply rules' })).not.toBeInTheDocument()

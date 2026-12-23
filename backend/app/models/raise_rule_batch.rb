@@ -1,4 +1,4 @@
-# One Apply on the Raise rules page: the whole rule set for a review cycle
+# One Apply on the Appraisal rules page: the whole rule set for a review cycle
 # as it stood then (its lines), and the rules it changed. Batches are only
 # ever added; the latest batch's lines are the rule set in force.
 class RaiseRuleBatch < ApplicationRecord
