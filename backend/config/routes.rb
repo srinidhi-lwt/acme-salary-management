@@ -7,7 +7,8 @@ Rails.application.routes.draw do
     end
     resource :filter_options, only: %i[show]
     resources :review_cycles, only: %i[index] do
-      resources :raise_rules, only: %i[index create]
+      resources :raise_rules, only: %i[index]
+      resources :raise_rule_batches, only: %i[create]
     end
   end
 

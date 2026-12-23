@@ -1,98 +1,100 @@
 require "rails_helper"
 
 RSpec.describe "Raise rules", type: :request do
-  let!(:hr) { create(:user) }
-  let(:cycle) { create(:review_cycle) }
-  let(:india) { create(:country) }
-  let(:engineering) { create(:department) }
-  let(:nine) { create(:rating_level, score: 9, label: "Beyond expectations") }
-  let(:seven) { create(:rating_level, score: 7, label: "Met some expectations") }
-  let(:path) { "/api/review_cycles/#{cycle.id}/raise_rules" }
+  before { ReferenceData.load! }
 
-  def apply(**attrs)
-    post path, params: { country_id: india.id, department_id: engineering.id, rating_level_id: nine.id,
-                         raise_percent: 14, promotion_extra_percent: 5, **attrs }, as: :json
+  let(:cycle) { create(:review_cycle, created_by: User.first) }
+  let(:level) { RatingLevel.all.index_by(&:score) }
+  let(:india) { Country.find_by!(code: "IN") }
+  let(:engineering) { Department.find_by!(name: "Engineering") }
+  let(:default) do
+    { 5 => [ 0, nil ], 6 => [ 5, nil ], 7 => [ 7, nil ], 8 => [ 10, 5 ], 9 => [ 14, 5 ], 10 => [ 18, 5 ] }.map do |score, (raise, promo)|
+      { rating_level_id: level[score].id, raise_percent: raise, promotion_extra_percent: promo }
+    end
+  end
+  let(:exception) do
+    { rating_level_ids: [ level[9].id, level[10].id ], country_ids: [ india.id ], department_ids: [ engineering.id ],
+      raise_percent: 16, promotion_extra_percent: 6 }
   end
 
-  it "applies a rule: one new row, by the HR user, and nothing else changes" do
-    employee = create(:employee, :with_salary)
+  def apply(cycle_id = cycle.id, exceptions: [ exception ], default: self.default)
+    post "/api/review_cycles/#{cycle_id}/raise_rule_batches", params: { default:, exceptions: }, as: :json
+  end
 
-    expect { apply }.to change(RaiseRule, :count).by(1)
-    expect(SalaryHistory.count).to eq(1)
+  it "applies a rule set: one batch, by the HR user, and no pay changes" do
+    expect { apply }.to change(RaiseRuleBatch, :count).by(1).and change(RaiseRule, :count).by(288)
 
     expect(response).to have_http_status(:created)
-    expect(response.parsed_body["rule"]).to include("raise_percent" => 14.0, "promotion_extra_percent" => 5.0,
-                                                    "created_by" => "Meera Iyer", "current" => true)
-    expect(response.parsed_body["replaced"]).to be_nil
-    expect(employee.salary_histories.count).to eq(1)
+    expect(response.parsed_body).to include("rules_changed" => 288)
+    expect(RaiseRuleBatch.last.created_by).to eq(User.first)
+    expect(SalaryHistory.count).to eq(0)
   end
 
-  it "applying the same country, department and rating again replaces the rule and keeps the old row" do
-    apply(raise_percent: 14)
-    apply(raise_percent: 15.5)
+  it "shows the rule set in force and every batch, newest first" do
+    apply(exceptions: [])
+    apply
 
-    expect(response.parsed_body["replaced"]).to include("raise_percent" => 14.0)
-    get path
+    get "/api/review_cycles/#{cycle.id}/raise_rules"
+
     body = response.parsed_body
-    expect(body["rules"].map { |r| r["raise_percent"] }).to eq([ 15.5 ])
-    expect(body["changes"].map { |r| [ r["raise_percent"], r["current"] ] }).to eq([ [ 15.5, true ], [ 14.0, false ] ])
+    expect(body["rule_set"]["default"].map { |d| d["raise_percent"] }).to eq([ 0.0, 5.0, 7.0, 10.0, 14.0, 18.0 ])
+    expect(body["rule_set"]["exceptions"]).to eq([ exception.stringify_keys.merge("raise_percent" => 16.0, "promotion_extra_percent" => 6.0) ])
+    expect(body["batches"].map { |b| [ b["rules_changed"], b["exceptions"].size, b["created_by"] ] })
+      .to eq([ [ 2, 1, "Meera Iyer" ], [ 288, 0, "Meera Iyer" ] ])
+    expect(body["rating_levels"].map { |l| [ l["score"], l["promotion_allowed"] ] }).to include([ 9, true ], [ 7, false ])
   end
 
-  it "says what is wrong, by field" do
-    apply(department_id: nil, raise_percent: "lots", rating_level_id: seven.id, promotion_extra_percent: 5)
+  it "offers the previous cycle's rule set to start from" do
+    raised = create(:review_cycle, :raised, created_by: User.first)
+    RaiseRuleBatch.create!(review_cycle: raised, created_by: User.first).tap do |batch|
+      RaiseRuleLine.create!(raise_rule_batch: batch, position: 1, kind: "default", rating_level_ids: [ level[9].id ],
+                            country_ids: [], department_ids: [], raise_percent: 13, promotion_extra_percent: 5)
+    end
+
+    get "/api/review_cycles/#{cycle.id}/raise_rules"
+
+    expect(response.parsed_body["rule_set"]).to be_nil
+    expect(response.parsed_body["previous"]).to include("review_cycle" => "FY 2025–26")
+    expect(response.parsed_body["previous"]["default"]).to eq([ { "rating_level_id" => level[9].id, "raise_percent" => 13.0, "promotion_extra_percent" => 5.0 } ])
+  end
+
+  it "says what is wrong, by default rating and by exception" do
+    apply(exceptions: [ exception.merge(promotion_extra_percent: nil) ], default: default.first(5))
 
     expect(response).to have_http_status(:unprocessable_content)
-    fields = response.parsed_body["field_errors"]
-    expect(fields["department"]).to include("Department must exist")
-    expect(fields["raise_percent"]).to include("Raise percent is not a number")
-    expect(fields["promotion_extra_percent"].first).to match(/isn't allowed for rating 7/)
-    expect(RaiseRule.count).to eq(0)
+    body = response.parsed_body
+    expect(body["field_errors"]["default"]).to eq("10" => [ "Raise percent can't be blank", "Promotion extra percent is needed for ratings 8 and above" ])
+    expect(body["field_errors"]["exceptions"]).to eq("0" => [ "Promotion extra percent is needed for ratings 8 and above" ])
+    expect(RaiseRuleBatch.count).to eq(0)
   end
 
   it "refuses rules for a raised cycle" do
-    raised = create(:review_cycle, :raised)
+    raised = create(:review_cycle, :raised, created_by: User.first)
 
-    post "/api/review_cycles/#{raised.id}/raise_rules",
-         params: { country_id: india.id, department_id: engineering.id, rating_level_id: nine.id, raise_percent: 14, promotion_extra_percent: 5 },
-         as: :json
+    apply(raised.id)
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(response.parsed_body["errors"]).to include("FY 2025–26 is already raised: its rules can't change")
-  end
-
-  it "lists what the form picks from, and how many people were rated in each group" do
-    title = create(:job_title)
-    2.times do
-      person = create(:employee, :with_salary, country: india, job_title: title)
-      create(:performance_review, review_cycle: cycle, employee: person, rating_level: nine)
-    end
-
-    get path
-
-    body = response.parsed_body
-    expect(body["review_cycle"]).to include("name" => "FY 2026–27", "status" => "draft")
-    expect(body["rating_levels"].map { |l| [ l["score"], l["promotion_allowed"] ] }).to include([ 9, true ])
-    expect(body["rated"]).to eq([ { "country_id" => india.id, "department_id" => title.department_id,
-                                    "rating_level_id" => nine.id, "people" => 2 } ])
+    expect(response.parsed_body["errors"]).to eq([ "FY 2025–26 is already raised: its rules can't change" ])
   end
 
   it "answers 404 for a cycle that doesn't exist" do
     get "/api/review_cycles/999/raise_rules"
-
+    expect(response).to have_http_status(:not_found)
+    apply(999)
     expect(response).to have_http_status(:not_found)
   end
 end
 
 RSpec.describe "Review cycles", type: :request do
-  it "lists cycles newest first, with people rated and rules in force" do
+  it "lists cycles newest first, with people rated and rule sets applied" do
     old = create(:review_cycle, :raised)
     current = create(:review_cycle)
     create(:performance_review, review_cycle: current)
-    create(:raise_rule, review_cycle: current)
+    create(:raise_rule_batch, review_cycle: current)
 
     get "/api/review_cycles"
 
-    expect(response.parsed_body["review_cycles"].map { |c| c.values_at("name", "status", "reviews", "rules") }).to eq(
+    expect(response.parsed_body["review_cycles"].map { |c| c.values_at("name", "status", "reviews", "batches") }).to eq(
       [ [ current.name, "draft", 1, 1 ], [ old.name, "raised", 0, 0 ] ]
     )
   end
