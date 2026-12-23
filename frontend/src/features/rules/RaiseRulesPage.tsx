@@ -21,6 +21,7 @@ import { ApiError } from '../../api/client'
 import type { Added, ExceptionLine, RaiseRulesPage as Page, RuleSet } from '../../api/raiseRules'
 import { applyRuleSet, fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
 import { formatDate } from '../../lib/format'
+import { Link } from '../../lib/Link'
 import { ExceptionComposer } from './ExceptionComposer'
 import { RuleHistory } from './RuleHistory'
 import { BonusAndRsu, ExceptionSentence, PercentWord } from './RuleWords'
@@ -70,7 +71,7 @@ export function RaiseRulesPage() {
             w={260}
             data={cycles.data.review_cycles.map((c) => ({
               value: String(c.id),
-              label: `${c.name} · ${c.status === 'draft' ? 'Draft' : 'Raised'}`,
+              label: `${c.name} · ${c.status === 'draft' ? 'Draft' : 'Published'}`,
             }))}
             value={cycleId === undefined ? null : String(cycleId)}
             onChange={(value) => value && setPickedCycle(Number(value))}
@@ -164,14 +165,14 @@ function CycleRules({ page }: { page: Page }) {
               Status
             </Text>
             <Badge mt={4} variant={draft ? 'outline' : 'light'} color={draft ? 'orange' : 'gray'} tt="none">
-              {draft ? 'Draft: rules can change' : 'Raised: rules are final'}
+              {draft ? 'Draft: rules can change' : 'Published: rules are final'}
             </Badge>
           </div>
         </Group>
       </Paper>
 
       {!draft && (
-        <Alert color="gray" variant="light" title={`${cycle.name} is raised`}>
+        <Alert color="gray" variant="light" title={`${cycle.name} is published`}>
           {page.rule_set ? 'These are the rules its raises came from. They can’t change.' : 'No rules were applied for it.'}
         </Alert>
       )}
@@ -424,9 +425,14 @@ function CycleRules({ page }: { page: Page }) {
                       Not applied yet{pending.people > 0 && ` · changes the rules for ${peopleLabel(pending.people)}`}
                     </Text>
                   ) : (
-                    <Text fw={600} c="green.8" data-testid="pending">
-                      ✓ All applied
-                    </Text>
+                    <Group gap="md">
+                      <Text fw={600} c="green.8" data-testid="pending">
+                        ✓ All applied
+                      </Text>
+                      <Link to={`/rounds/${cycle.id}`} size="sm" fw={600}>
+                        Next: publish the round →
+                      </Link>
+                    </Group>
                   )}
                   {errors.base.map((message) => (
                     <Text key={message} size="sm" c="red">

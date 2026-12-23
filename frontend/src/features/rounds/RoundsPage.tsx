@@ -53,7 +53,7 @@ export function RoundsPage() {
                   <Table.Td>{formatDate(cycle.raise_effective_on)}</Table.Td>
                   <Table.Td>
                     <Badge variant={cycle.status === 'draft' ? 'outline' : 'light'} color={cycle.status === 'draft' ? 'orange' : 'gray'} tt="none">
-                      {cycle.status === 'draft' ? 'Draft' : 'Raised'}
+                      {cycle.status === 'draft' ? 'Draft' : 'Published'}
                     </Badge>
                   </Table.Td>
                   <Table.Td ta="right">{count(cycle.reviews)}</Table.Td>

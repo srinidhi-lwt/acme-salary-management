@@ -44,7 +44,7 @@ describe('Raise rounds', () => {
     const [, first, second] = within(table).getAllByRole('row')
     expect(first).toHaveTextContent('FY 2026–27')
     expect(first).toHaveTextContent('Draft7,8477,617Not set yet')
-    expect(second).toHaveTextContent('Raised7,8477,617✓ Set')
+    expect(second).toHaveTextContent('Published7,8477,617✓ Set')
     expect(within(first).getByRole('link', { name: 'FY 2026–27' })).toHaveAttribute('href', '/rounds/15')
   })
 
@@ -66,5 +66,55 @@ describe('Raise rounds', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Set raise rules' }))
     expect(window.location.pathname + window.location.search).toBe('/raise-rules?cycle=15')
+  })
+})
+
+describe('Publishing a round', () => {
+  const preview = {
+    problems: [], people: 2, promotions: 1, unchanged: 1,
+    by_currency: [{ currency: 'INR', people: 2, salary_before: 2_000_000, salary_after: 2_215_000.5, bonus: 144_000, rsu: 0 }],
+    lines: [
+      { employee_id: 1, full_name: 'Aarav Sharma', country: 'India', score: 9, promoted: true, half: false, percent: 19,
+        job_title: 'Senior Software Engineer', currency: 'INR', salary_before: 1_200_000, salary_after: 1_428_000,
+        bonus: 144_000, rsu: null },
+      { employee_id: 5, full_name: 'Arjun Das', country: 'India', score: 6, promoted: false, half: true, percent: 2.5,
+        job_title: 'Software Engineer', currency: 'INR', salary_before: 800_000, salary_after: 787_000.5, bonus: null, rsu: null },
+    ],
+  }
+
+  function fakePublishApi(publication: typeof preview | { problems: string[] } = preview) {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/publication')) return Response.json({ ...preview, ...publication })
+      if (url.endsWith('/publish') && init?.method === 'POST') return Response.json({ published: 2 }, { status: 201 })
+      return Response.json({ ...page, rules: { applied_by: 'Meera Iyer', applied_at: '2026-12-23T10:00:00Z' } })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+
+  it('shows what it adds, with exact amounts, and publishes only on yes', async () => {
+    const fetchMock = fakePublishApi()
+    renderWithProviders(<RoundPage id={15} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Publish round' }))
+    const lines = await screen.findByRole('table', { name: 'New pay lines' })
+    expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('Aarav Sharma')
+    expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('Promoted')
+    expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('Half: joined 6–12 months before')
+    expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('₹7,87,000.50')
+    expect(screen.getByRole('table', { name: 'By currency' })).toHaveTextContent('₹22,15,000.50')
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, publish' }))
+    expect(fetchMock.mock.calls.filter(([url, init]) => url === '/api/review_cycles/15/publish' && init?.method === 'POST')).toHaveLength(1)
+  })
+
+  it('says why it cannot publish, and keeps Yes off', async () => {
+    fakePublishApi({ problems: ['Aarav Sharma already has pay from 1 Apr 2027, on or after the raise date'] })
+    renderWithProviders(<RoundPage id={15} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Publish round' }))
+    expect(await screen.findByTestId('problems')).toHaveTextContent('Aarav Sharma already has pay from 1 Apr 2027')
+    expect(screen.getByRole('button', { name: 'Yes, publish' })).toBeDisabled()
   })
 })

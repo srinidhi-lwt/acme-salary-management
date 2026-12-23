@@ -8,6 +8,7 @@ import { formatDate } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { navigate } from '../../lib/router'
 import { CountryWord, DepartmentWord } from '../rules/RuleWords'
+import { PublishRound } from './PublishRound'
 
 const count = (n: number) => n.toLocaleString('en-IN')
 
@@ -49,7 +50,7 @@ function RoundDetails({ page }: { page: Page }) {
           <Group gap="sm">
             <Title order={2}>{cycle.name} raise round</Title>
             <Badge variant={draft ? 'outline' : 'light'} color={draft ? 'orange' : 'gray'} tt="none">
-              {draft ? 'Draft' : 'Raised'}
+              {draft ? 'Draft' : 'Published'}
             </Badge>
           </Group>
           <Text c="dimmed" size="sm">
@@ -81,6 +82,8 @@ function RoundDetails({ page }: { page: Page }) {
           <Text c="dimmed">No raise rules set for {cycle.name} yet.</Text>
         )}
       </Paper>
+
+      {draft && <PublishRound cycle={cycle} hasRules={page.rules !== null} />}
 
       <Paper withBorder radius="md">
         <Title order={3} fz={18} px="lg" pt="md" pb="xs">

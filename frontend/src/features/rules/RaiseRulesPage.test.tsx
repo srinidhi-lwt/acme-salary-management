@@ -235,9 +235,9 @@ describe('Raise rules page', () => {
     renderWithProviders(<RaiseRulesPage />)
 
     await userEvent.click(await screen.findByRole('combobox', { name: 'Review cycle' }))
-    await userEvent.click(screen.getByRole('option', { name: 'FY 2025–26 · Raised' }))
+    await userEvent.click(screen.getByRole('option', { name: 'FY 2025–26 · Published' }))
 
-    expect(await screen.findByText('FY 2025–26 is raised')).toBeInTheDocument()
+    expect(await screen.findByText('FY 2025–26 is published')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Rating 9 raise' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply rules' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
