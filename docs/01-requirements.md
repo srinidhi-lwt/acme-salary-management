@@ -28,6 +28,7 @@ ACME already runs systems for **joining and leaving**, **payroll** and **perform
 | F10 | **Organization growth**: people joining and leaving each month, with headcount month by month; filter by country and department | Is the organization growing, and where are people leaving? | Should |
 | F11 | **Pay changes list**: every salary change across the organization, filtered by reason, country, department and date, e.g. "all adjustments in the last 12 months" | Check adjustments and corrections, and spot patterns such as one team needing repeated retention raises | Should |
 | F12 | **Former employees** filter in the directory (built early, as the Status filter in F1) | Look up people who have left | Done |
+| F13 | **Raise rules for the yearly round**: review cycles run April to March and are *draft* until raised; each full-time person's rating (5 to 10 out of 10) and promotion come from the **Performance management system** and are read here (seeded); a promotion goes only with 8 or more. On the *Raise rules* screen HR sets, per cycle, the raise for each country, department (required) and rating, and for 8 to 10 what a promotion adds. **Apply** adds one rule row: a later rule for the same country, department and rating replaces the earlier one, which stays listed; rules are never edited or deleted, and a raised cycle's rules can't change. Applying a rule changes no pay yet: running the round is a next step. Each person's page lists their ratings, and pay lines from a round name the cycle | One rule per group instead of 10,000 hand-typed raises, with a record of every rule set | Done |
 
 ### Employee record
 
@@ -59,6 +60,8 @@ Management decides pay; the HR Manager records agreed changes and checks them. A
 | Left out | Reason |
 |----------|--------|
 | **Adding people, editing their details, recording exits** | The Joining and Leaving system owns who works here and until when. A second place to change it would drift out of step; this app reads it. |
+| **Entering ratings and promotions** | The Performance management system owns them; this app reads them for the raise round. |
+| **Running the raise round from the rules** (for now) | Rules are saved only. Turning them into pay lines, and how ad hoc raises, corrections and mid-year promotions relate to a cycle, come next. |
 | **Tax sheets, deductions, payslips** | That is payroll, not salary management. Tax rules differ by country and change every year; a rough calculator would be wrong for real people. This app could feed a payroll system later. |
 | **PAN or other national IDs** | Highly sensitive personal data in a different format per country, and not needed to answer pay questions. Storing it would require encryption, masking and access control. |
 | **Monthly cash outflow, cross-country money totals** | A finance question, not an HR one. It needs bonuses, exits and employer costs that we don't store, and adding INR to USD needs an exchange-rate policy. |
