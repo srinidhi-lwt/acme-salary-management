@@ -11,10 +11,7 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { PayHistoryTable } from './PayHistoryTable'
 import { paySummary, withChanges } from './payHistory'
 import { PaySummaryCards } from './PaySummaryCards'
-import { CancelExitModal } from './CancelExitModal'
 import { EditDetailsModal } from './EditDetailsModal'
-import { ExitHistory } from './ExitHistory'
-import { RecordExitModal } from './RecordExitModal'
 import { RecordPayChangeModal } from './RecordPayChangeModal'
 import { SalaryChart } from './SalaryChart'
 
@@ -49,7 +46,6 @@ export function EmployeePage({ id }: { id: number }) {
       ) : (
         <>
           <EmployeeHeader details={data} />
-          <ExitHistory events={data.exit_history} />
           <PayDetails details={data} />
         </>
       )}
@@ -76,16 +72,14 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 function EmployeeHeader({ details }: { details: EmployeeDetails }) {
-  const { employee, exit, pay_change: payOptions } = details
+  const { employee, pay_change: payOptions } = details
   const [recordingPay, setRecordingPay] = useState(false)
   const years = formatYears(yearsAtAcme(employee.joined_on, employee.exited_on))
-  const [recordingExit, setRecordingExit] = useState(false)
-  const [cancellingExit, setCancellingExit] = useState(false)
   const [editing, setEditing] = useState(false)
   // Someone who has left can't be edited: their record is final.
+  // The last working day comes from the Joining and Leaving system; this
+  // app only shows it (On notice, Left) and never records it.
   const hasLeft = employee.status === 'exited'
-  // An exit can be cancelled while on notice: up to the last working day.
-  const canCancelExit = exit !== null && employee.status === 'on_notice'
 
   return (
     <Paper withBorder radius="md" p="lg">
@@ -105,12 +99,6 @@ function EmployeeHeader({ details }: { details: EmployeeDetails }) {
             <Text size="sm" c="dimmed">
               {employee.email}
             </Text>
-            {exit && (
-              <Text size="sm" c="dimmed" mt={4}>
-                Exit recorded by {exit.recorded_by} on {formatDate(exit.recorded_on)}
-                {exit.note && <> · “{exit.note}”</>}
-              </Text>
-            )}
           </div>
         </Group>
 
@@ -126,19 +114,8 @@ function EmployeeHeader({ details }: { details: EmployeeDetails }) {
           >
             Edit details
           </Button>
-          {!exit && (
-            <Button variant="default" c="red.8" onClick={() => setRecordingExit(true)}>
-              Record exit
-            </Button>
-          )}
-          {canCancelExit && (
-            <Button variant="default" onClick={() => setCancellingExit(true)}>
-              Cancel exit
-            </Button>
-          )}
         </Group>
       </Group>
-      <RecordExitModal employee={employee} opened={recordingExit} onClose={() => setRecordingExit(false)} />
       <EditDetailsModal employee={employee} opened={editing} onClose={() => setEditing(false)} />
       {payOptions && (
         <RecordPayChangeModal
@@ -147,9 +124,6 @@ function EmployeeHeader({ details }: { details: EmployeeDetails }) {
           opened={recordingPay}
           onClose={() => setRecordingPay(false)}
         />
-      )}
-      {exit && (
-        <CancelExitModal employee={employee} exit={exit} opened={cancellingExit} onClose={() => setCancellingExit(false)} />
       )}
 
       <SimpleGrid cols={{ base: 2, sm: 3, md: 5 }} spacing="md" mt="lg" pt="md" style={{ borderTop: '1px solid var(--mantine-color-gray-2)' }}>

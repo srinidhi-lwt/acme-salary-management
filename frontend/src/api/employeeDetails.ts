@@ -23,33 +23,11 @@ export type SalaryLine = {
   recorded_by: string
 }
 
-// The person's current exit: recorded and not cancelled.
-export type ExitDetails = {
-  last_working_day: string
-  let_go: boolean
-  recorded_by: string
-  recorded_on: string
-  note: string | null
-}
-
-// One row of the exit history, which is only ever added to: an exit that
-// was recorded, or the cancellation of one (pointing to it).
-export type ExitEvent = {
-  id: number
-  kind: 'recorded' | 'cancelled'
-  last_working_day: string | null
-  let_go: boolean
-  cancels_id: number | null
-  note: string | null
-  recorded_by: string
-  recorded_on: string
-}
-
 export type ChangeReason = 'annual_raise' | 'promotion' | 'correction'
 
 // What the Record pay change form can offer this person, from the server.
 export type PayChangeOptions = {
-  // Only a correction once an exit is recorded, or while a change is upcoming.
+  // Only a correction once a last working day is known, or while a change is upcoming.
   reasons: ChangeReason[]
   // The 1st of each month a change can apply from, newest first: 2 months
   // back to 3 ahead, or only an upcoming change's month, to correct it.
@@ -66,9 +44,6 @@ export type PayChangeOptions = {
 
 export type EmployeeDetails = {
   employee: Employee
-  exit: ExitDetails | null
-  // Oldest first.
-  exit_history: ExitEvent[]
   // Null when the person has no pay recorded yet.
   pay_change: PayChangeOptions | null
   // Oldest first, exactly as recorded.

@@ -24,8 +24,6 @@ export const ben: EmployeeDetails = {
     exited_on: null, status: 'active', job_title: 'Operations Head', department: 'Operations',
     annual_salary: 2_550_000, currency: 'INR', upcoming_salary: null,
   },
-  exit: null,
-  exit_history: [],
   pay_change: {
     reasons: ['annual_raise', 'promotion', 'correction'],
     months: ['2027-03-01', '2027-02-01', '2027-01-01', '2026-12-01', '2026-11-01', '2026-10-01'],

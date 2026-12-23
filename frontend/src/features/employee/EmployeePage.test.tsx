@@ -39,17 +39,13 @@ describe('EmployeePage', () => {
     expect(rows[13]).toHaveTextContent('Joining')
   })
 
-  it('shows a recorded exit: On notice tag, who recorded it, and no Record exit button', async () => {
-    fakeApi(200, {
-      ...ben,
-      employee: { ...ben.employee, exited_on: '2027-02-16', status: 'on_notice' },
-      exit: { last_working_day: '2027-02-16', let_go: false, recorded_by: 'Meera Iyer', recorded_on: '2026-12-18', note: 'Moving abroad' },
-    })
+  it('shows someone on notice from their last working day, with no way to record or cancel an exit', async () => {
+    fakeApi(200, { ...ben, employee: { ...ben.employee, exited_on: '2027-02-16', status: 'on_notice' } })
     renderWithProviders(<EmployeePage id={5936} />)
 
     expect(await screen.findByText('On notice · last day 16 Feb 2027')).toBeInTheDocument()
-    expect(screen.getByText(/Exit recorded by Meera Iyer on 18 Dec 2026/)).toHaveTextContent('“Moving abroad”')
     expect(screen.queryByRole('button', { name: 'Record exit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancel exit' })).not.toBeInTheDocument()
   })
 
   it('names who recorded each line, and tags only the latest as current', async () => {
