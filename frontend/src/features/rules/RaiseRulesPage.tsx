@@ -1,7 +1,6 @@
 import {
   ActionIcon,
   Alert,
-  Badge,
   Button,
   Group,
   NumberInput,
@@ -50,6 +49,7 @@ export function RaiseRulesPage() {
   // ?cycle=15 opens that cycle (from a round's page).
   const [pickedCycle, setPickedCycle] = useState<number | null>(() => Number(new URLSearchParams(window.location.search).get('cycle')) || null)
   const cycleId = pickedCycle ?? defaultCycle(cycles.data?.review_cycles)?.id
+  const cycle = cycles.data?.review_cycles.find((c) => c.id === cycleId)
   const page = useQuery({
     queryKey: ['raise-rules', cycleId],
     queryFn: () => fetchRaiseRules(cycleId!),
@@ -61,9 +61,19 @@ export function RaiseRulesPage() {
       <Group justify="space-between" align="flex-end">
         <div>
           <Title order={2}>Raise rules</Title>
-          <Text c="dimmed" size="sm">
-            A default for everyone, then rule overrides · applying saves the rules, no pay changes
-          </Text>
+          {/* The cycle in two lines: its dates and status, and who gets no raise. */}
+          {cycle && (
+            <>
+              <Text c="dimmed" size="sm" data-testid="cycle-caption">
+                Ratings {formatDate(cycle.starts_on)} – {formatDate(cycle.ends_on)} · raise from{' '}
+                {formatDate(cycle.raise_effective_on)} ·{' '}
+                {cycle.status === 'draft' ? 'Draft · Apply saves rules, pay changes only on Publish' : '🔒 final'}
+              </Text>
+              <Text c="dimmed" size="sm" data-testid="left-out">
+                No raise for: on notice · joined after {formatDate(sixMonthsBefore(cycle.raise_effective_on))}
+              </Text>
+            </>
+          )}
         </div>
         {cycles.data && (
           <Select
@@ -155,26 +165,8 @@ function CycleRules({ page }: { page: Page }) {
 
   return (
     <>
-      <Paper withBorder radius="md" p="md">
-        <Group gap="lg">
-          <Fact label="Appraisal cycle" value={cycle.name} />
-          <Fact label="Ratings for" value={`${formatDate(cycle.starts_on)} – ${formatDate(cycle.ends_on)}`} />
-          <Fact label="Raise from" value={formatDate(cycle.raise_effective_on)} />
-          <div>
-            <Text size="xs" c="dimmed">
-              Status
-            </Text>
-            <Badge mt={4} variant={draft ? 'outline' : 'light'} color={draft ? 'orange' : 'gray'} tt="none">
-              {draft ? 'Draft: rules can change' : 'Published: rules are final'}
-            </Badge>
-          </div>
-        </Group>
-      </Paper>
-
-      {!draft && (
-        <Alert color="gray" variant="light" title={`${cycle.name} is published`}>
-          {page.rule_set ? 'These are the rules its raises came from. They can’t change.' : 'No rules were applied for it.'}
-        </Alert>
+      {!draft && !page.rule_set && (
+        <Alert color="gray" variant="light" title={`No rules were applied for ${cycle.name}`} />
       )}
 
       {draft && !page.rule_set && page.previous && nothingTyped && (
@@ -190,14 +182,6 @@ function CycleRules({ page }: { page: Page }) {
 
       {(draft || page.rule_set) && (
         <>
-          <Alert color="yellow" variant="light" title="Left out of this cycle" data-testid="left-out">
-            <Text size="sm">
-              People <b>on notice</b>, and people who joined <b>less than 6 months</b> before the raise on{' '}
-              {formatDate(cycle.raise_effective_on)} (joined after {formatDate(sixMonthsBefore(cycle.raise_effective_on))}),
-              get no raise in {cycle.name}, whatever the rules say.
-            </Text>
-          </Alert>
-
           <Paper withBorder radius="md" p="lg">
             <Group justify="space-between" align="baseline" mb="md">
               <Title order={3} fz={18}>
@@ -459,20 +443,11 @@ function AddedBy({ added, draft }: { added?: Added; draft: boolean }) {
   )
 }
 
-// A date six months before an ISO date: joined after it, too new for the round.
+// A date six months before an ISO date: joined after it, too new for the cycle.
 function sixMonthsBefore(isoDate: string): string {
   const [y, m, d] = isoDate.split('-').map(Number)
   const date = new Date(Date.UTC(y, m - 1 - 6, d))
   return date.toISOString().slice(0, 10)
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <Text size="xs" c="dimmed">
-        {label}
-      </Text>
-      <Text fw={600}>{value}</Text>
-    </div>
-  )
-}
+

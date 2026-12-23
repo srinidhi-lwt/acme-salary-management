@@ -207,13 +207,15 @@ describe('Raise rules page', () => {
     expect(document.body).not.toHaveTextContent(/\btiles?\b|288|Rules changed/)
   })
 
-  it('notes who is left out of the cycle', async () => {
+  it('sums up the cycle in two lines: dates and status, then who gets no raise', async () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    expect(await screen.findByTestId('left-out')).toHaveTextContent(
-      'People on notice, and people who joined less than 6 months before the raise on 1 Apr 2027 (joined after 1 Oct 2026), get no raise in FY 2026–27',
+    expect(await screen.findByTestId('cycle-caption')).toHaveTextContent(
+      'Ratings 1 Apr 2026 – 31 Mar 2027 · raise from 1 Apr 2027 · Draft · Apply saves rules, pay changes only on Publish',
     )
+    expect(screen.getByTestId('left-out')).toHaveTextContent('No raise for: on notice · joined after 1 Oct 2026')
+    expect(document.body).not.toHaveTextContent(/Left out of this cycle|Ratings for|is published/)
   })
 
   it('shows the server’s problems by default rating', async () => {
@@ -237,7 +239,7 @@ describe('Raise rules page', () => {
     await userEvent.click(await screen.findByRole('combobox', { name: 'Appraisal cycle' }))
     await userEvent.click(screen.getByRole('option', { name: 'FY 2025–26 · Published' }))
 
-    expect(await screen.findByText('FY 2025–26 is published')).toBeInTheDocument()
+    expect(await screen.findByTestId('cycle-caption')).toHaveTextContent('raise from 1 Apr 2026 · 🔒 final')
     expect(screen.queryByRole('textbox', { name: 'Rating 9 raise' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply rules' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
