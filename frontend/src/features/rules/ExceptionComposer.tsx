@@ -1,4 +1,4 @@
-import { Alert, Button, Group, MultiSelect, NumberInput, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { ActionIcon, Alert, Button, Group, MultiSelect, NumberInput, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useState } from 'react'
 
 import type { ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
@@ -19,12 +19,15 @@ type Props = {
 }
 
 // Write an exception by typing it ("rating 9 in Germany gets 12% +5") or
-// by picking each part; see what it would change before adding it.
+// by picking each part; see what it would change before adding it. Closed
+// until + opens it; × closes it and clears it (and stops an edit).
+// Changing an override opens it straight away.
 export function ExceptionComposer({ lists, people, set, editing, onSave, onCancel }: Props) {
   const [draft, setDraft] = useState<ExceptionDraft>(() =>
     editing === null ? emptyException : toDraft(set.exceptions[editing]),
   )
   const [text, setText] = useState('')
+  const [opened, setOpened] = useState(editing !== null)
   const update = (patch: Partial<ExceptionDraft>) => setDraft((d) => ({ ...d, ...patch }))
 
   const { line, missing } = fromDraft(draft, lists)
@@ -45,14 +48,38 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
     onSave(line)
     setDraft(emptyException)
     setText('')
+    setOpened(false)
   }
+  const close = () => {
+    setDraft(emptyException)
+    setText('')
+    setOpened(false)
+    onCancel()
+  }
+  const title = editing === null ? 'Add a rule override' : `Change override ${editing + 1}`
 
   return (
-    <Paper withBorder radius="md" p="lg" bg="gray.0">
-      <Stack gap="md">
+    <Paper withBorder radius="md" px="lg" py={opened ? 'lg' : 'sm'} bg="gray.0">
+      <Group justify="space-between" wrap="nowrap">
         <Title order={3} fz={18}>
-          {editing === null ? 'Add a rule override' : `Change override ${editing + 1}`}
+          {title}
         </Title>
+        <ActionIcon
+          variant={opened ? 'subtle' : 'filled'}
+          color={opened ? 'gray' : 'grape'}
+          size="lg"
+          radius="xl"
+          onClick={opened ? close : () => setOpened(true)}
+          aria-label={opened ? `Close: ${title}` : `Open: ${title}`}
+          aria-expanded={opened}
+        >
+          <Text fz={22} lh={1} c="inherit">
+            {opened ? '×' : '+'}
+          </Text>
+        </ActionIcon>
+      </Group>
+      {opened && (
+      <Stack gap="md" mt="md">
 
         <TextInput
           label="Type it"
@@ -160,20 +187,9 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
           <Button onClick={save} disabled={!change?.any}>
             {editing === null ? '+ Add rule override' : `Save override ${editing + 1}`}
           </Button>
-          {(editing !== null || text !== '' || draft !== emptyException) && (
-            <Button
-              variant="default"
-              onClick={() => {
-                setDraft(emptyException)
-                setText('')
-                onCancel()
-              }}
-            >
-              Cancel
-            </Button>
-          )}
         </Group>
       </Stack>
+      )}
     </Paper>
   )
 }

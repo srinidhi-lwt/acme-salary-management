@@ -115,6 +115,9 @@ function CycleRules({ page }: { page: Page }) {
   const [defaults, setDefaults] = useState<DefaultDraft>(() => defaultDraft(page.rule_set, page.rating_levels))
   const [exceptions, setExceptions] = useState<ExceptionLine[]>(() => page.rule_set?.exceptions ?? [])
   const [editing, setEditing] = useState<number | null>(null)
+  // The default opens with its + button on a new draft; once rules are
+  // applied (or on a published cycle) it is always shown.
+  const [defaultOpen, setDefaultOpen] = useState(() => !draft || page.rule_set !== null)
   const [errors, setErrors] = useState<ServerErrors>(noErrors)
 
   const people = peopleByTile(page.rated)
@@ -126,6 +129,7 @@ function CycleRules({ page }: { page: Page }) {
   const nothingTyped = lines.length === 0 && exceptions.length === 0
 
   const startFrom = (from: RuleSet) => {
+    setDefaultOpen(true)
     setDefaults(defaultDraft(from, page.rating_levels))
     setExceptions(from.exceptions)
     setEditing(null)
@@ -186,12 +190,36 @@ function CycleRules({ page }: { page: Page }) {
               </Title>
             </Group>
 
-            <Group justify="space-between" align="baseline" mb="xs">
+            <Group justify="space-between" align="center" mb="xs" wrap="nowrap">
               <Text fw={700}>
                 Default · for <b>every country</b> and <b>every department</b>
               </Text>
-              <AddedBy added={sameDefault(page.rule_set?.default, lines) ? page.rule_set?.default_added : undefined} draft={draft} />
+              <Group gap="sm" wrap="nowrap">
+                {defaultOpen && (
+                  <AddedBy added={sameDefault(page.rule_set?.default, lines) ? page.rule_set?.default_added : undefined} draft={draft} />
+                )}
+                {draft && !page.rule_set && (
+                  <ActionIcon
+                    variant={defaultOpen ? 'subtle' : 'filled'}
+                    color={defaultOpen ? 'gray' : 'grape'}
+                    size="lg"
+                    radius="xl"
+                    aria-label={defaultOpen ? 'Close: Default rule' : 'Open: Add the default rule'}
+                    aria-expanded={defaultOpen}
+                    onClick={() => {
+                      // × clears what was typed; nothing was applied yet.
+                      if (defaultOpen) setDefaults(defaultDraft(null, page.rating_levels))
+                      setDefaultOpen(!defaultOpen)
+                    }}
+                  >
+                    <Text fz={22} lh={1} c="inherit">
+                      {defaultOpen ? '×' : '+'}
+                    </Text>
+                  </ActionIcon>
+                )}
+              </Group>
             </Group>
+            {defaultOpen && (
             <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="sm">
               {page.rating_levels.map((level) => {
                 const value = defaults[level.id]
@@ -264,6 +292,7 @@ function CycleRules({ page }: { page: Page }) {
                 )
               })}
             </SimpleGrid>
+            )}
 
 
             <Text fw={700} mt="xl" mb="xs">

@@ -58,6 +58,9 @@ const page = (cycle: ReviewCycleSummary, batches: RuleBatch[] = [], previous: Pa
   ],
 })
 
+// The rule override form opens with its + button.
+const openOverride = async () => userEvent.click(await screen.findByRole('button', { name: 'Open: Add a rule override' }))
+
 function fakeApi(pages: Record<number, Page>, reply = { status: 201, body: { batch_id: 2, rules_changed: 2 } as unknown }) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') return Response.json(reply.body, { status: reply.status })
@@ -95,10 +98,34 @@ describe('Appraisal rules page', () => {
     const fetchMock = fakeApi({ 15: page(draft) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Rating 5 raise' }), '0')
+    // A new draft: the default and the override each start closed, behind +.
+    await userEvent.click(await screen.findByRole('button', { name: 'Open: Add the default rule' }))
+    expect(screen.getByRole('button', { name: 'Open: Add a rule override' })).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rating 5 raise' }), '0')
     expect(screen.getByText('Fill in the default for ratings 7 and 9')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Apply rules' })).toBeDisabled()
     expect(posted(fetchMock)).toHaveLength(0)
+
+    // × closes the default and clears what was typed.
+    await userEvent.click(screen.getByRole('button', { name: 'Close: Default rule' }))
+    expect(screen.queryByRole('textbox', { name: 'Rating 5 raise' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Open: Add the default rule' }))
+    expect(screen.getByRole('textbox', { name: 'Rating 5 raise' })).toHaveValue('')
+  })
+
+  it('opens a rule override with + and closes it with ×, clearing it', async () => {
+    fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    expect(await screen.findByTestId('default-9')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close: Default rule' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Type it' })).not.toBeInTheDocument()
+    await openOverride()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 9 gets 20%')
+    await userEvent.click(screen.getByRole('button', { name: 'Close: Add a rule override' }))
+    expect(screen.queryByRole('textbox', { name: 'Type it' })).not.toBeInTheDocument()
+    await openOverride()
+    expect(screen.getByRole('textbox', { name: 'Type it' })).toHaveValue('')
   })
 
   it('adds a typed exception, shows what it changes, and highlights its country, department and percentages', async () => {
@@ -106,6 +133,7 @@ describe('Appraisal rules page', () => {
     renderWithProviders(<RaiseRulesPage />)
 
     expect(await screen.findByTestId('pending')).toHaveTextContent('✓ All applied')
+    await openOverride()
     await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 9 in Germany and Sales gets 12% +6')
     expect(screen.getByTestId('impact')).toHaveTextContent('Changes the rules for 12 people rated · 14% +5% → 12% +6%')
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
@@ -115,7 +143,9 @@ describe('Appraisal rules page', () => {
     expect(within(row).getByText('Germany').closest('[data-kind]')).toHaveAttribute('data-kind', 'country')
     expect(within(row).getByText('Sales').closest('[data-kind]')).toHaveAttribute('data-kind', 'department')
     expect(within(row).getByText('12%').closest('[data-kind]')).toHaveAttribute('data-kind', 'percent')
-    expect(screen.getByRole('textbox', { name: 'Type it' })).toHaveValue('')
+    // Added: the form closes, back to its + button.
+    expect(screen.queryByRole('textbox', { name: 'Type it' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open: Add a rule override' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
@@ -128,7 +158,8 @@ describe('Appraisal rules page', () => {
     const fetchMock = fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Type it' }), 'rating 9 in Germany gets 14% +5 bonus 12')
+    await openOverride()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 9 in Germany gets 14% +5 bonus 12')
     expect(screen.getByTestId('impact')).toHaveTextContent('Changes the rules for 52 people rated · 14% +5% → 14% +5% · bonus 12%')
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
     expect(screen.getByTestId('exception')).toHaveTextContent(
@@ -148,7 +179,8 @@ describe('Appraisal rules page', () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Type it' }), 'rating 7 gets 0% bonus 5')
+    await openOverride()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 7 gets 0% bonus 5')
     expect(screen.getByTestId('impact')).toHaveTextContent('A bonus needs a raise')
     expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeDisabled()
   })
@@ -157,7 +189,8 @@ describe('Appraisal rules page', () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Type it' }), 'rating 7 gets 7%')
+    await openOverride()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 7 gets 7%')
     expect(screen.getByTestId('impact')).toHaveTextContent('Same as now: nothing would change')
     expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeDisabled()
   })
@@ -201,6 +234,7 @@ describe('Appraisal rules page', () => {
     expect(screen.getByTestId('exception')).toHaveTextContent(/Added by Arjun Rao · 20 Dec 2026\s*· 52 people rated/)
     expect(screen.getByText('Meera Iyer', { selector: 'b' })).toBeInTheDocument()
 
+    await openOverride()
     await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 9 in India gets 12% +5')
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
     expect(screen.getAllByTestId('exception')[1]).toHaveTextContent('Not applied yet')
@@ -232,7 +266,8 @@ describe('Appraisal rules page', () => {
     )
     renderWithProviders(<RaiseRulesPage />)
 
-    await userEvent.type(await screen.findByRole('textbox', { name: 'Type it' }), 'rating 9 in India gets 12% +5')
+    await openOverride()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 9 in India gets 12% +5')
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
     await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
 
