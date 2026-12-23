@@ -4,6 +4,9 @@ import type { ReviewCycle } from './raiseRules'
 // In a draft cycle, full-time people with no rating from their manager
 // count as rated 6, not promoted (RaiseRound::DEFAULT_SCORE on the server).
 export const NOT_RATED_SCORE = 6
+// People leaving within this many days after the raise date get no raise
+// (RaiseRound::NOTICE_DAYS on the server).
+export const NOTICE_DAYS = 60
 export const NOT_RATED_TEXT = `Not rated by the manager: counted as ${NOT_RATED_SCORE}`
 
 // Who a cycle applies to: everyone rated in it (and, in a draft, everyone

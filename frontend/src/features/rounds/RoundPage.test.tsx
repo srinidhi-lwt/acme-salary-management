@@ -93,18 +93,10 @@ describe('Appraisal cycles', () => {
     renderWithProviders(<RoundPage id={15} />)
 
     expect(await screen.findByTestId('stat-In this cycle')).toHaveTextContent('In this cycle7,617of 7,847 rated · 12 not rated, counted as 6')
-    expect(screen.getByTestId('not-rated')).toHaveTextContent('People not rated by their manager are counted as rated 6.')
     expect(screen.getByTestId('stat-Left out')).toHaveTextContent('230')
     expect(screen.getByTestId('stat-Contractors')).toHaveTextContent('1,052')
-    // One panel at the top says it all, in order.
-    const notes = screen.getByRole('list', { name: 'Read before you set rules' })
-    expect(within(notes).getAllByRole('listitem').map((r) => r.textContent)).toEqual([
-      'Ratings are for 1 Apr 2026 – 31 Mar 2027, and the raise applies from 1 Apr 2027.',
-      'People not rated by their manager are counted as rated 6.',
-      'People leaving within 60 days after the raise date get no raise.',
-      'People who joined after 1 Oct 2026, less than 6 months before the raise, get no raise.',
-      'Set and apply the appraisal rules, then publish the cycle.',
-    ])
+    // The notes live on the Appraisal rules page, not here.
+    expect(screen.queryByText('Read before you set rules')).not.toBeInTheDocument()
     expect(screen.queryByText('Left out, and why')).not.toBeInTheDocument()
 
     // One table: by country first, then a switch to departments, with their ratings.
@@ -124,7 +116,6 @@ describe('Appraisal cycles', () => {
     const publish = screen.getByRole('button', { name: 'Publish cycle' })
     expect(publish).toBeDisabled()
     expect(publish.parentElement).toContainElement(screen.getByRole('button', { name: 'Set appraisal rules' }))
-    expect(screen.getByTestId('publish-hint')).toHaveTextContent('Set and apply the appraisal rules, then publish the cycle.')
     expect(screen.queryByText('Publish FY 2026–27')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Set appraisal rules' }))
     expect(window.location.pathname + window.location.search).toBe('/appraisal-rules?cycle=15')

@@ -207,17 +207,22 @@ describe('Appraisal rules page', () => {
     expect(document.body).not.toHaveTextContent(/\btiles?\b|288|Rules changed/)
   })
 
-  it('sums up the cycle in two lines: dates and status, then who gets no raise', async () => {
+  it('says what to know before setting rules, in one panel of sentences', async () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    expect(await screen.findByTestId('cycle-caption')).toHaveTextContent(
-      'Ratings 1 Apr 2026 – 31 Mar 2027 · raise from 1 Apr 2027 · Draft · Apply saves rules, pay changes only on Publish',
-    )
-    expect(screen.getByTestId('left-out')).toHaveTextContent(
-      'No raise for: on notice · joined after 1 Oct 2026 · not rated by the manager: counted as 6',
-    )
-    expect(document.body).not.toHaveTextContent(/Left out of this cycle|Ratings for|is published/)
+    const notes = await screen.findByRole('list', { name: 'Read before you set rules' })
+    expect(within(notes).getAllByRole('listitem').map((r) => r.textContent)).toEqual([
+      'Ratings are for 1 Apr 2026 – 31 Mar 2027, and the raise applies from 1 Apr 2027.',
+      'People not rated by their manager are counted as rated 6.',
+      'People leaving within 60 days after the raise date get no raise.',
+      'People who joined after 1 Oct 2026, less than 6 months before the raise, get no raise.',
+      'The default applies to every country and department; a rule override changes it for some, and a later override wins where they overlap.',
+      'A bonus is a % of the yearly salary before the raise, paid once and never added to the salary.',
+      'Apply saves the rules; pay changes only when you publish the cycle.',
+    ])
+    // Said once, in the panel: the old caption and hint lines are gone.
+    expect(document.body).not.toHaveTextContent(/No raise for|The default first|Bonus: %|Left out of this cycle|is published/)
   })
 
   it('shows the server’s problems by default rating', async () => {
@@ -241,7 +246,9 @@ describe('Appraisal rules page', () => {
     await userEvent.click(await screen.findByRole('combobox', { name: 'Appraisal cycle' }))
     await userEvent.click(screen.getByRole('option', { name: 'FY 2025–26 · Published' }))
 
-    expect(await screen.findByTestId('cycle-caption')).toHaveTextContent(/raise from 1 Apr 2026$/)
+    const notes = await screen.findByRole('list', { name: 'Notes' })
+    expect(notes).toHaveTextContent('Ratings are for 1 Apr 2025 – 31 Mar 2026, and the raise applies from 1 Apr 2026.')
+    expect(notes).not.toHaveTextContent(/Apply saves/)
     expect(screen.getByRole('heading', { name: 'Appraisal rules' }).parentElement).toHaveTextContent('Appraisal rulesPublished')
     expect(document.body).not.toHaveTextContent(/🔒|final|counted as 6/)
     expect(screen.queryByRole('textbox', { name: 'Rating 9 raise' })).not.toBeInTheDocument()

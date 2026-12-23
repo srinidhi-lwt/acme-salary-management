@@ -1,4 +1,4 @@
-import { Alert, Badge, Box, Button, Group, List, Paper, SegmentedControl, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Paper, SegmentedControl, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -60,7 +60,6 @@ function RoundDetails({ page }: { page: Page }) {
         </Group>
       </Group>
 
-      <Notes page={page} />
 
       <SimpleGrid cols={{ base: 2, md: 4 }} spacing="md">
         <Stat label="In this cycle" value={count(round.in_round)} note={`of ${count(round.rated)} rated${round.not_rated > 0 ? ` · ${count(round.not_rated)} not rated, counted as ${NOT_RATED_SCORE}` : ''}`} strong />
@@ -85,53 +84,6 @@ function RoundDetails({ page }: { page: Page }) {
 
       <InTheCycle page={page} />
     </>
-  )
-}
-
-// Everything to know before setting rules, in one panel of sentences: the
-// dates, who counts as 6, who is left out and why, and the next step.
-function Notes({ page }: { page: Page }) {
-  const { review_cycle: cycle, round } = page
-  const draft = cycle.status === 'draft'
-  const raiseOn = formatDate(cycle.raise_effective_on)
-  const points: { text: string; testId?: string }[] = [
-    { text: `Ratings are for ${formatDate(cycle.starts_on)} – ${formatDate(cycle.ends_on)}, and the raise applies from ${raiseOn}.` },
-    ...(draft ? [{ text: `People not rated by their manager are counted as rated ${NOT_RATED_SCORE}.`, testId: 'not-rated' }] : []),
-    { text: `People leaving within ${round.notice_days} days after the raise date get no raise.` },
-    { text: `People who joined after ${formatDate(round.joined_before)}, less than 6 months before the raise, get no raise.` },
-    ...(draft
-      ? [
-          {
-            text: page.rules
-              ? `Publishing adds the new pay from ${raiseOn} and can't be undone.`
-              : 'Set and apply the appraisal rules, then publish the cycle.',
-            testId: 'publish-hint',
-          },
-        ]
-      : []),
-  ]
-  const title = draft ? 'Read before you set rules' : 'Notes'
-
-  return (
-    <Paper withBorder radius="md" bg="grape.0" px="md" py="sm">
-      <Text size="sm" fw={700} mb={6}>
-        {title}
-      </Text>
-      {/* Small dots in a fixed column, so every point starts at the same place. */}
-      <List
-        size="sm"
-        spacing={4}
-        aria-label={title}
-        icon={<Box w={6} h={6} bg="grape.6" style={{ borderRadius: '50%' }} />}
-        styles={{ itemWrapper: { alignItems: 'flex-start' }, itemIcon: { marginTop: 8, marginRight: 10 } }}
-      >
-        {points.map((point) => (
-          <List.Item key={point.text} data-testid={point.testId}>
-            {point.text}
-          </List.Item>
-        ))}
-      </List>
-    </Paper>
   )
 }
 

@@ -20,11 +20,11 @@ import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import type { Added, ExceptionLine, RaiseRulesPage as Page, RuleSet } from '../../api/raiseRules'
 import { applyRuleSet, fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
-import { NOT_RATED_TEXT } from '../../api/rounds'
 import { formatDate } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { ExceptionComposer } from './ExceptionComposer'
 import { RuleHistory } from './RuleHistory'
+import { CycleNotes } from './CycleNotes'
 import { BonusWord, ExceptionSentence, PercentWord } from './RuleWords'
 import type { DefaultDraft } from './ruleSet'
 import {
@@ -70,20 +70,6 @@ export function RaiseRulesPage() {
               </Badge>
             )}
           </Group>
-          {/* The cycle in two lines: its dates and status, and who gets no raise. */}
-          {cycle && (
-            <>
-              <Text c="dimmed" size="sm" data-testid="cycle-caption">
-                Ratings {formatDate(cycle.starts_on)} – {formatDate(cycle.ends_on)} · raise from{' '}
-                {formatDate(cycle.raise_effective_on)}
-                {cycle.status === 'draft' && ' · Draft · Apply saves rules, pay changes only on Publish'}
-              </Text>
-              <Text c="dimmed" size="sm" data-testid="left-out">
-                No raise for: on notice · joined after {formatDate(sixMonthsBefore(cycle.raise_effective_on))}
-                {cycle.status === 'draft' && ` · ${NOT_RATED_TEXT.toLowerCase()}`}
-              </Text>
-            </>
-          )}
         </div>
         {cycles.data && (
           <Select
@@ -99,6 +85,8 @@ export function RaiseRulesPage() {
           />
         )}
       </Group>
+
+      {cycle && <CycleNotes cycle={cycle} />}
 
       {cycles.isError || page.isError ? (
         <Alert color="red" title="Couldn't load the appraisal rules">
@@ -196,9 +184,6 @@ function CycleRules({ page }: { page: Page }) {
               <Title order={3} fz={18}>
                 Rules
               </Title>
-              <Text size="sm" c="dimmed">
-                The default first · then rule overrides, in order · a later one wins where they overlap
-              </Text>
             </Group>
 
             <Group justify="space-between" align="baseline" mb="xs">
@@ -207,9 +192,6 @@ function CycleRules({ page }: { page: Page }) {
               </Text>
               <AddedBy added={sameDefault(page.rule_set?.default, lines) ? page.rule_set?.default_added : undefined} draft={draft} />
             </Group>
-            <Text size="sm" c="dimmed" mb="sm">
-              Bonus: % of the yearly salary before the raise, paid once · empty = none · never added to the salary
-            </Text>
             <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="sm">
               {page.rating_levels.map((level) => {
                 const value = defaults[level.id]
@@ -452,11 +434,5 @@ function AddedBy({ added, draft }: { added?: Added; draft: boolean }) {
   )
 }
 
-// A date six months before an ISO date: joined after it, too new for the cycle.
-function sixMonthsBefore(isoDate: string): string {
-  const [y, m, d] = isoDate.split('-').map(Number)
-  const date = new Date(Date.UTC(y, m - 1 - 6, d))
-  return date.toISOString().slice(0, 10)
-}
 
 
