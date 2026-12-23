@@ -64,7 +64,7 @@ export function RaiseRulesPage() {
           <Group gap="sm">
             <Title order={2}>Raise rules</Title>
             {cycle && cycle.status !== 'draft' && (
-              <Badge variant="light" color="gray" tt="none">
+              <Badge variant="light" color="green" tt="none">
                 Published
               </Badge>
             )}

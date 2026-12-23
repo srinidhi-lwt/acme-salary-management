@@ -49,7 +49,7 @@ function RoundDetails({ page }: { page: Page }) {
         <div>
           <Group gap="sm">
             <Title order={2}>{cycle.name} appraisal cycle</Title>
-            <Badge variant={draft ? 'outline' : 'light'} color={draft ? 'orange' : 'gray'} tt="none">
+            <Badge variant={draft ? 'outline' : 'light'} color={draft ? 'orange' : 'green'} tt="none">
               {draft ? 'Draft' : 'Published'}
             </Badge>
           </Group>
