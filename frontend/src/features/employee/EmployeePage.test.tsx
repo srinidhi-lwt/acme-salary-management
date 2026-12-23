@@ -26,6 +26,25 @@ describe('EmployeePage', () => {
     expect(screen.getByText('India (INR)')).toBeInTheDocument()
   })
 
+  it('shows bonuses and RSU grants apart from pay: the total, the last bonus and each grant', async () => {
+    fakeApi(200, ben)
+    renderWithProviders(<EmployeePage id={5936} />)
+
+    const panel = await screen.findByTestId('bonus-and-rsus')
+    expect(within(panel).getByText('Total RSUs granted').nextElementSibling).toHaveTextContent('₹4,40,000')
+    expect(within(panel).getByText('2 grants · latest 1 Apr 2022')).toBeInTheDocument()
+    expect(within(panel).getByText('Last bonus').nextElementSibling).toHaveTextContent('₹1,80,000')
+    expect(within(panel).getByText('FY 2025–26 round · paid once')).toBeInTheDocument()
+    const grants = within(screen.getByRole('table', { name: 'RSU grants' })).getAllByRole('row').slice(1)
+    expect(grants.map((row) => row.textContent)).toEqual([
+      '1 Apr 2022FY 2021–22 round₹1,40,000₹4,40,000',
+      '18 Jun 2015Joining₹3,00,000₹3,00,000',
+    ])
+    const history = within(screen.getByRole('table', { name: 'Pay history' })).getAllByRole('row')
+    expect(history[1]).toHaveTextContent('₹1,80,000')
+    expect(history[14]).toHaveTextContent('₹1,00,000₹3,00,000')
+  })
+
   it('shows the pay summary and every history line, newest first', async () => {
     fakeApi(200, ben)
     renderWithProviders(<EmployeePage id={5936} />)
@@ -60,7 +79,7 @@ describe('EmployeePage', () => {
     fakeApi(200, ben)
     renderWithProviders(<EmployeePage id={5936} />)
 
-    const rows = (await screen.findAllByRole('row')).slice(1)
+    const rows = within(await screen.findByRole('table', { name: 'Pay history' })).getAllByRole('row').slice(1)
     expect(rows[0]).toHaveTextContent('Sara Lim')
     expect(rows[0]).toHaveTextContent('Current')
     expect(rows[1]).toHaveTextContent('Daniel Brooks')
@@ -71,12 +90,12 @@ describe('EmployeePage', () => {
   it('shows an upcoming line only in the pay history, with when it starts and when it was recorded', async () => {
     const upcoming = {
       ...ben.salary_history[13], id: 15, added_on: '2027-03-01', is_current: false, upcoming: true,
-      recorded_on: '2026-12-18', annual_salary: 2_932_500, recorded_by: 'Meera Iyer',
+      recorded_on: '2026-12-18', annual_salary: 2_932_500, recorded_by: 'Meera Iyer', bonus_amount: null,
     }
     fakeApi(200, { ...ben, salary_history: [...ben.salary_history, upcoming] })
     renderWithProviders(<EmployeePage id={5936} />)
 
-    const rows = (await screen.findAllByRole('row')).slice(1)
+    const rows = within(await screen.findByRole('table', { name: 'Pay history' })).getAllByRole('row').slice(1)
     expect(rows[0]).toHaveTextContent('Upcoming · from 1 Mar 2027')
     expect(rows[0]).toHaveTextContent('Meera Iyeron 18 Dec 2026')
     expect(rows[1]).toHaveTextContent('Current')

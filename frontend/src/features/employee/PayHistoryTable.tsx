@@ -6,6 +6,8 @@ import { formatPercent } from './payHistory'
 import { ReasonMark } from './ReasonMark'
 import { REASONS } from './reasons'
 
+const NUM = { whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } as const
+
 export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
   const newestFirst = [...lines].reverse()
 
@@ -19,7 +21,7 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
           Newest first · lines are never edited or deleted
         </Text>
       </Group>
-      <Table.ScrollContainer minWidth={1100}>
+      <Table.ScrollContainer minWidth={1280}>
         <Table verticalSpacing="sm" horizontalSpacing="lg" aria-label="Pay history">
           <Table.Thead>
             <Table.Tr>
@@ -32,7 +34,13 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
               <Table.Th w="7%" ta="right">
                 Change
               </Table.Th>
-              <Table.Th w="20%">Recorded by</Table.Th>
+              <Table.Th w="9%" ta="right">
+                Bonus
+              </Table.Th>
+              <Table.Th w="9%" ta="right">
+                RSU grant
+              </Table.Th>
+              <Table.Th w="14%">Recorded by</Table.Th>
               <Table.Th>Note</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -73,6 +81,12 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                   style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
                 >
                   {line.changePct === null ? '—' : formatPercent(line.changePct)}
+                </Table.Td>
+                <Table.Td ta="right" c={line.bonus_amount ? undefined : 'dimmed'} style={NUM}>
+                  {line.bonus_amount ? formatMoney(line.bonus_amount, line.currency) : '—'}
+                </Table.Td>
+                <Table.Td ta="right" c={line.rsu_grant_value ? undefined : 'dimmed'} style={NUM}>
+                  {line.rsu_grant_value ? formatMoney(line.rsu_grant_value, line.currency) : '—'}
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm">{line.recorded_by}</Text>
