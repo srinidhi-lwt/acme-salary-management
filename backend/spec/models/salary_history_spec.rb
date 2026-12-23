@@ -23,30 +23,27 @@ RSpec.describe SalaryHistory do
     expect(build(:salary_history, reason: "correction", note: "A zero was missing")).to be_valid
   end
 
-  describe "bonus and RSU grant" do
+  describe "bonus" do
     let(:cycle) { create(:review_cycle) }
 
     it "can sit on a joining line or a year-end line" do
-      expect(build(:salary_history, reason: "joining", bonus_amount: 100_000, rsu_grant_value: 300_000)).to be_valid
-      expect(build(:salary_history, reason: "annual_raise", review_cycle: cycle, bonus_amount: 100_000,
-                                    rsu_grant_value: 300_000)).to be_valid
+      expect(build(:salary_history, reason: "joining", bonus_amount: 100_000)).to be_valid
+      expect(build(:salary_history, reason: "annual_raise", review_cycle: cycle, bonus_amount: 100_000)).to be_valid
     end
 
     it "is refused on any other line, by the model and by the database" do
-      line = build(:salary_history, reason: "correction", note: "A zero was missing", bonus_amount: 100_000,
-                                    rsu_grant_value: 300_000)
+      line = build(:salary_history, reason: "correction", note: "A zero was missing", bonus_amount: 100_000)
 
       expect(line).not_to be_valid
       expect(line.errors[:bonus_amount]).to include("can only be on a joining line or a year-end line")
-      expect(line.errors[:rsu_grant_value]).to include("can only be on a joining line or a year-end line")
       expect { line.save!(validate: false) }.to raise_error(ActiveRecord::StatementInvalid, /bonus_on_joining_or_year_end/)
     end
 
     it "is a positive amount, to 2 decimals at most; empty means none" do
       expect(build(:salary_history, bonus_amount: 0)).not_to be_valid
-      expect(build(:salary_history, rsu_grant_value: 10.555)).not_to be_valid
-      expect(build(:salary_history, rsu_grant_value: 10.55)).to be_valid
-      expect(build(:salary_history, bonus_amount: nil, rsu_grant_value: nil)).to be_valid
+      expect(build(:salary_history, reason: "joining", bonus_amount: 10.555)).not_to be_valid
+      expect(build(:salary_history, reason: "joining", bonus_amount: 10.55)).to be_valid
+      expect(build(:salary_history, bonus_amount: nil)).to be_valid
     end
   end
 

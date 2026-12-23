@@ -1,8 +1,8 @@
 # The raise for everyone in one country and department with one rating, in
 # one review cycle: raise_percent, plus promotion_extra_percent for those
-# promoted (ratings 8 to 10 only), the year-end bonus as a percent of the
-# yearly salary before the raise, and the RSU grant as an amount in the
-# country's currency (0 = none). Written when HR applies a rule set: one
+# promoted (ratings 8 to 10 only), and the year-end bonus as a percent of
+# the yearly salary before the raise (0 = none). Written when HR applies a
+# rule set: one
 # row for each country, department and rating whose raise it changed,
 # pointing at its batch and the line that set it.
 #
@@ -24,7 +24,6 @@ class RaiseRule < ApplicationRecord
   validates :promotion_extra_percent, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 },
                                       allow_nil: true
   validates :bonus_percent, presence: true, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }
-  validates :rsu_amount, presence: true, numericality: { greater_than_or_equal_to: 0 }
 
   # The rule in force for each combination: its latest row.
   scope :current, lambda {

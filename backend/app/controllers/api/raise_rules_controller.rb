@@ -49,7 +49,6 @@ module Api
 
     def percents_json(line)
       RaiseRuleLine::PERCENTS.to_h { |field| [ field, line[field]&.to_f ] }
-        .merge(rsu_amounts: line.rsu_amounts.keys.to_h { |c| [ c, line.rsu_amount_for(c).to_f ] }.reject { |_, v| v.zero? })
     end
 
     def batch_json(batch)

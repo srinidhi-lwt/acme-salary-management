@@ -123,20 +123,18 @@ RSpec.describe SampleData do
       end
     end
 
-    it "gives a bonus and an RSU grant only on joining and year-end lines, following the rating" do
-      with_reward = lines.select { |l| l[:bonus_amount] || l[:rsu_grant_value] }
+    it "gives a bonus only on joining and year-end lines" do
+      with_reward = lines.select { |l| l[:bonus_amount] }
       expect(with_reward.all? { |l| l[:reason] == "joining" || l[:review_cycle_id] }).to be(true)
       contractors = employees.values.select { |e| e[:employment_type] == "contractor" }.map { |e| e[:id] }
       expect(with_reward.map { |l| l[:employee_id] } & contractors).to be_empty
 
       joining = lines.select { |l| l[:reason] == "joining" }
-      expect(joining.count { |l| l[:bonus_amount] || l[:rsu_grant_value] }).to be_between(1, joining.size / 5)
+      expect(joining.count { |l| l[:bonus_amount] }).to be_between(1, joining.size / 5)
 
-      score = reviews.to_h { |r| [ r.values_at(:employee_id, :review_cycle_id), RatingLevel.find(r[:rating_level_id]).score ] }
       year_end = lines.select { |l| l[:review_cycle_id] }
       expect(year_end.all? { |l| l[:bonus_amount].to_i.positive? }).to be(true)
-      expect(year_end.select { |l| l[:rsu_grant_value] }.map { |l| score.fetch(l.values_at(:employee_id, :review_cycle_id)) }.uniq)
-        .to match_array([ 9, 10 ])
+      expect(lines.none? { |l| l.key?(:rsu_grant_value) }).to be(true)
     end
 
     it "gives no round raise to contractors or to anyone in the draft cycle" do
@@ -221,13 +219,6 @@ RSpec.describe SampleData do
       expect(RaiseRule.joins(:rating_level).where(rating_levels: { score: 9 })
                       .distinct.pluck(:raise_percent, :promotion_extra_percent, :bonus_percent))
         .to eq([ [ 14, 5, 12 ] ])
-      india = Country.find_by!(code: "IN")
-      expect(RaiseRule.where(review_cycle: raised.first, country: india).joins(:rating_level)
-                      .group("rating_levels.score").distinct.pluck("rating_levels.score", :rsu_amount).to_h)
-        .to eq(5 => 0, 6 => 0, 7 => 0, 8 => 0, 9 => 6_000_000, 10 => 10_000_000)
-      ten = RatingLevel.find_by!(score: 10).id
-      expect(RaiseRuleLine.where(kind: "default").find { |l| l.rating_level_ids == [ ten ] }.rsu_amount_for(india.id))
-        .to eq(10_000_000)
       expect(RaiseRuleLine.where(kind: "default").count).to eq(raised.count * 6)
       expect(RaiseRuleBatch.where(review_cycle: ReviewCycle.find_by!(status: "draft"))).to be_empty
     end

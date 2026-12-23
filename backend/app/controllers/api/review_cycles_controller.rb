@@ -70,14 +70,13 @@ module Api
         unchanged: publication.unchanged,
         by_currency: lines.group_by { |l| l.base.currency }.sort.map do |currency, group|
           { currency:, people: group.size, salary_before: money[group.sum { |l| l.base.annual_salary }],
-            salary_after: money[group.sum(&:salary)], bonus: money[group.sum { |l| l.bonus.to_d }],
-            rsu: money[group.sum { |l| l.rsu.to_d }] }
+            salary_after: money[group.sum(&:salary)], bonus: money[group.sum { |l| l.bonus.to_d }] }
         end,
         lines: lines.first(PREVIEW_LINES).map do |l|
           { employee_id: l.employee.id, full_name: l.employee.full_name, country: l.employee.country.name,
             score: l.review.rating_level.score, promoted: l.promoted?, half: l.share != 1, percent: l.percent.to_f,
             job_title: l.job_title.title, currency: l.base.currency, salary_before: money[l.base.annual_salary],
-            salary_after: money[l.salary], bonus: money[l.bonus], rsu: money[l.rsu] }
+            salary_after: money[l.salary], bonus: money[l.bonus] }
         end
       }
     end

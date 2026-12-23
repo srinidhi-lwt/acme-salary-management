@@ -1,22 +1,20 @@
 # Applies a rule set to a draft review cycle: the default (a raise for each
-# rating, what a promotion adds for 8 to 10, the year-end bonus as a percent
-# of salary, and the RSU grant as an amount per country) and exceptions in
-# order.
+# rating, what a promotion adds for 8 to 10, and the year-end bonus as a
+# percent of salary) and exceptions in order.
 # Saving adds one batch, its lines as given, and one raise_rules row for
 # each country, department and rating whose raise changes. Nothing else
 # happens: no pay changes.
 class RaiseRuleSet
   Result = Struct.new(:batch, :rules_changed)
   # What a rule sets for each country, department and rating.
-  VALUES = %i[raise_percent promotion_extra_percent bonus_percent rsu_amount].freeze
+  VALUES = %i[raise_percent promotion_extra_percent bonus_percent].freeze
 
   attr_reader :errors, :lines
 
-  # default:    [{ rating_level_id:, raise_percent:, promotion_extra_percent:, bonus_percent:, rsu_amounts: }, ...]
+  # default:    [{ rating_level_id:, raise_percent:, promotion_extra_percent:, bonus_percent: }, ...]
   # exceptions: [{ rating_level_ids:, country_ids:, department_ids:, raise_percent:, promotion_extra_percent:,
-  #                bonus_percent:, rsu_amounts: }, ...]
-  # rsu_amounts: { country_id => amount }. A bonus left out, or a country
-  # with no RSU amount, means none (0).
+  #                bonus_percent: }, ...]
+  # A bonus left out means none (0).
   def initialize(review_cycle:, user:, default:, exceptions:)
     @cycle = review_cycle
     @user = user
@@ -68,7 +66,7 @@ class RaiseRuleSet
 
   def percents(row)
     { raise_percent: row[:raise_percent], promotion_extra_percent: row[:promotion_extra_percent],
-      bonus_percent: row.fetch(:bonus_percent, 0), rsu_amounts: row[:rsu_amounts] || {} }
+      bonus_percent: row.fetch(:bonus_percent, 0) }
   end
 
   def ids(list) = Array(list).map { |id| Integer(id, exception: false) || id }.uniq
@@ -108,7 +106,7 @@ class RaiseRuleSet
         line = @lines.reverse_each.find { |l| l.covers?(country_id, department_id, level_id) }
         promo = promotable.include?(level_id) ? line.promotion_extra_percent : nil
         out[[ country_id, department_id, level_id ]] =
-          [ line, line.raise_percent.to_d, promo&.to_d, line.bonus_percent.to_d, line.rsu_amount_for(country_id) ]
+          [ line, line.raise_percent.to_d, promo&.to_d, line.bonus_percent.to_d ]
       end
       out
     end
