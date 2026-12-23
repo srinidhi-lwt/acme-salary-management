@@ -6,7 +6,7 @@ Rails.application.routes.draw do
       resources :salary_changes, only: %i[create]
     end
     resource :filter_options, only: %i[show]
-    resources :review_cycles, only: %i[index] do
+    resources :review_cycles, only: %i[index show] do
       resources :raise_rules, only: %i[index]
       resources :raise_rule_batches, only: %i[create]
     end
