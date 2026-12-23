@@ -5,11 +5,13 @@
 #
 #   bin/rails db:seed                        # 10,000 employees
 #   SEED_EMPLOYEES=500 bin/rails db:seed     # a smaller set
+#   SEED_SET=play bin/rails db:seed          # 20 hand-picked people (PlayPeople)
 count = Integer(ENV.fetch("SEED_EMPLOYEES", 10_000))
+people = PlayPeople::LIST if ENV["SEED_SET"] == "play"
 started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
 ReferenceData.load!
-result = SampleData.generate!(count:)
+result = SampleData.generate!(count:, people:)
 
 seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
 

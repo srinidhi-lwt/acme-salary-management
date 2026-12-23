@@ -64,15 +64,18 @@ module SampleData
 
   BATCH_SIZE = 5_000
 
-  def self.generate!(count: 10_000, as_of: Date.current, seed: 42)
-    Generator.new(count:, as_of:, random: Random.new(seed)).write!
+  # people: a fixed list of people (PlayPeople::LIST) instead of count
+  # random ones.
+  def self.generate!(count: 10_000, as_of: Date.current, seed: 42, people: nil)
+    Generator.new(count: people&.size || count, as_of:, random: Random.new(seed), people:).write!
   end
 
   class Generator
     attr_reader :count, :as_of
 
-    def initialize(count:, as_of:, random:)
+    def initialize(count:, as_of:, random:, people: nil)
       @count = count
+      @people = people
       @as_of = as_of
       @random = random
       @first_names = read_names("first_names.txt")
@@ -146,7 +149,12 @@ module SampleData
       File.readlines(NAMES_DIR.join(file), chomp: true).map(&:strip).reject(&:empty?)
     end
 
+    # The fixed person for this id, if the generator was given a list.
+    def person(id) = @people&.fetch(id - 1)
+
     def build_employee(id, used_emails)
+      return fixed_employee(id, person(id), used_emails) if person(id)
+
       first = @first_names.sample(random: @random)
       last = @last_names.sample(random: @random)
       joined_on = pick_joining_date
@@ -161,6 +169,16 @@ module SampleData
         employment_type: @random.rand < CONTRACTOR_SHARE ? "contractor" : "full_time",
         joined_on:,
         last_working_day:
+      }
+    end
+
+    def fixed_employee(id, person, used_emails)
+      first, last = person[:name].rpartition(" ").values_at(0, 2)
+      {
+        id:, full_name: person[:name], email: unique_email(first, last, used_emails),
+        country_id: @countries.fetch(person[:country]).id,
+        employment_type: person[:contractor] ? "contractor" : "full_time",
+        joined_on: person[:joined_on], last_working_day: person[:last_working_day]
       }
     end
 
@@ -224,16 +242,18 @@ module SampleData
     # Returns [salary history rows, performance review rows].
     def build_history(employee)
       country = @countries.values.find { |c| c.id == employee[:country_id] }
-      department = weighted(DEPARTMENT_WEIGHTS)
-      level = [ weighted(STARTING_LEVEL_WEIGHTS), @max_level.fetch(department) ].min
-      salary = band(country.code, department, level)
+      person = person(employee[:id])
+      department = person ? person[:department] : weighted(DEPARTMENT_WEIGHTS)
+      level = person ? person[:level] : [ weighted(STARTING_LEVEL_WEIGHTS), @max_level.fetch(department) ].min
+      salary = person ? person[:salary] : band(country.code, department, level)
       contractor = employee[:employment_type] == "contractor"
       joined_on = employee[:joined_on]
       leaves_on = employee[:last_working_day]
       last_day = leaves_on || as_of
       last_promotion = joined_on
 
-      events = [ [ joined_on, "joining", level, salary, nil, nil, *joining_rewards(salary, country.code, contractor) ] ]
+      rewards = person ? person.values_at(:joining_bonus, :joining_rsu) : joining_rewards(salary, country.code, contractor)
+      events = [ [ joined_on, "joining", level, salary, nil, nil, *rewards ] ]
       reviews = []
 
       cycles.each do |cycle|
@@ -248,13 +268,17 @@ module SampleData
 
         if contractor
           if raised && settled
-            new_salary = round(salary * @random.rand(1.03..1.11), country.code)
+            new_salary = exact(salary * @random.rand(1.03..1.11))
             salary = add_raise(events, raise_on, level, salary, new_salary, country, last_day, nil, [])
           end
         else
           promoted = level < @max_level.fetch(department) && !on_notice &&
                      raise_on >= last_promotion.next_year(YEARS_BETWEEN_PROMOTIONS) && @random.rand < PROMOTION_CHANCE
           score = weighted(promoted ? PROMOTED_RATING_WEIGHTS : RATING_WEIGHTS)
+          # A fixed person: their given rating in the running cycle; no
+          # promotions before it.
+          promoted, score = person[:promoted] || false, person[:rating] if person && cycle[:status] == "draft"
+          promoted = false if person && cycle[:status] == "raised"
           reviews << {
             review_cycle_id: cycle[:id], employee_id: employee[:id], rating_level_id: @rating_ids.fetch(score),
             promoted:, rated_on:, created_at: rated_on.to_time.change(hour: 10)
@@ -266,7 +290,7 @@ module SampleData
             percent *= share
             if percent.positive?
               rewards = [ PAST_BONUS_PERCENT, PAST_RSU_PERCENT ].map { |p| reward(salary, p.fetch(score) * share, country.code) }
-              new_salary = round(salary * (100 + percent) / 100.0, country.code)
+              new_salary = exact(salary * (100 + percent) / 100.0)
               if promoted
                 new_salary = salary + ROUND_TO[country.code] if new_salary <= salary
                 level += 1
@@ -282,7 +306,7 @@ module SampleData
 
         adjustment_day = raise_on >> 6
         if raised && settled && @random.rand < ADJUSTMENT_CHANCE && adjustment_day <= last_day
-          salary = round(salary * @random.rand(1.06..1.15), country.code)
+          salary = exact(salary * @random.rand(1.06..1.15))
           events << [ adjustment_day, "adjustment", level, salary, ADJUSTMENT_NOTES.sample(random: @random), nil ]
         end
       end
@@ -316,11 +340,11 @@ module SampleData
         draws[2] < JOINING_RSU_CHANCE && reward(salary, draws[3], country_code) ].map { |v| v || nil }
     end
 
-    # percent of salary, rounded like pay; nil for nothing.
-    def reward(salary, percent, country_code)
+    # percent of salary, exact to 2 decimals; nil for nothing.
+    def reward(salary, percent, _country_code)
       return nil unless percent.positive?
 
-      [ round(salary * percent / 100.0, country_code), ROUND_TO[country_code] ].max
+      exact(salary * percent / 100.0)
     end
 
     def to_lines(employee, country, department, events)
@@ -351,6 +375,10 @@ module SampleData
       typical = LEVEL_ONE_SALARY.fetch(country_code) * LEVEL_MULTIPLIER.fetch(level) * DEPARTMENT_FACTOR.fetch(department)
       round(typical * @random.rand(0.88..1.12), country_code)
     end
+
+    # Raises, bonuses and grants are exact, to 2 decimals: never rounded to
+    # a whole unit. Only salaries offered on joining are round numbers.
+    def exact(amount) = BigDecimal(amount.to_s).round(2)
 
     def round(amount, country_code)
       step = ROUND_TO[country_code]

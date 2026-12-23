@@ -146,6 +146,34 @@ RSpec.describe SampleData do
     end
   end
 
+  describe "the 20 play people" do
+    let(:as_of) { Date.new(2026, 12, 23) }
+    let(:built) { SampleData::Generator.new(count: 20, as_of:, random: Random.new(42), people: PlayPeople::LIST).build }
+    let(:employees) { built[0] }
+    let(:running) { SampleData::Generator.new(count: 20, as_of:, random: Random.new(42)).cycles.last }
+
+    it "makes exactly the listed people, across all six countries" do
+      expect(employees.map { |e| e[:full_name] }).to eq(PlayPeople::LIST.map { |p| p[:name] })
+      expect(employees.map { |e| e[:country_id] }.uniq.size).to eq(6)
+      expect(employees.count { |e| e[:employment_type] == "contractor" }).to eq(2)
+    end
+
+    it "rates them in the running cycle as listed, and promotes only there" do
+      in_running = built[2].select { |r| r[:review_cycle_id] == running[:id] }
+      expect(in_running.size).to eq(17)
+      by_name = in_running.to_h { |r| [ employees[r[:employee_id] - 1][:full_name], r ] }
+      expect(RatingLevel.find(by_name["Jacob Miller"][:rating_level_id]).score).to eq(5)
+      expect(by_name.select { |_, r| r[:promoted] }.keys).to match_array([ "Priya Nair", "Kavya Iyer", "Anna Schmidt" ])
+      expect(built[2].count { |r| r[:promoted] }).to eq(3)
+    end
+
+    it "keeps raises exact, to 2 decimals, never rounded to a whole unit" do
+      raises = built[1].select { |l| l[:review_cycle_id] }
+      expect(raises.all? { |l| (l[:annual_salary] * 100) % 1 == 0 }).to be(true)
+      expect(raises.count { |l| l[:annual_salary] % 1000 != 0 }).to be_positive
+    end
+  end
+
   describe "writing" do
     it "replaces existing people with rows that pass every model check" do
       create(:employee, email: "old@acme.example")
