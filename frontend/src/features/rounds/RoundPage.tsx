@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Group, List, Paper, SegmentedControl, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Box, Button, Group, List, Paper, SegmentedControl, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -125,15 +125,30 @@ function Notes({ page }: { page: Page }) {
   const title = draft ? 'Read before you set rules' : 'Notes'
 
   return (
-    <Paper withBorder radius="md" bg="grape.0">
-      <Title order={3} fz={18} px="lg" pt="md" pb="xs">
+    <Paper withBorder radius="md" bg="grape.0" px="md" py="sm">
+      <Text size="sm" fw={700} mb={6}>
         {title}
-      </Title>
-      <List px="lg" pb="md" spacing={6} aria-label={title}>
+      </Text>
+      {/* Small dots in a fixed column, so every point starts at the same place. */}
+      <List
+        size="sm"
+        spacing={4}
+        aria-label={title}
+        icon={<Box w={6} h={6} bg="grape.6" style={{ borderRadius: '50%' }} />}
+        styles={{ itemWrapper: { alignItems: 'flex-start' }, itemIcon: { marginTop: 8, marginRight: 10 } }}
+      >
         {rows.map((row) => (
           <List.Item key={row.lead} data-testid={row.testId}>
-            <b>{row.lead}</b>: {row.text}
-            {row.people !== undefined && <b> · {people(row.people)}</b>}
+            <Text span size="sm" fw={600}>
+              {row.lead}
+            </Text>
+            : {row.text}
+            {row.people !== undefined && (
+              <Text span size="sm" fw={700} c="grape.8">
+                {' '}
+                · {people(row.people)}
+              </Text>
+            )}
           </List.Item>
         ))}
       </List>
