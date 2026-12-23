@@ -239,7 +239,9 @@ describe('Raise rules page', () => {
     await userEvent.click(await screen.findByRole('combobox', { name: 'Appraisal cycle' }))
     await userEvent.click(screen.getByRole('option', { name: 'FY 2025–26 · Published' }))
 
-    expect(await screen.findByTestId('cycle-caption')).toHaveTextContent('raise from 1 Apr 2026 · 🔒 final')
+    expect(await screen.findByTestId('cycle-caption')).toHaveTextContent(/raise from 1 Apr 2026$/)
+    expect(screen.getByRole('heading', { name: 'Raise rules' }).parentElement).toHaveTextContent('Raise rulesPublished')
+    expect(document.body).not.toHaveTextContent(/🔒|final/)
     expect(screen.queryByRole('textbox', { name: 'Rating 9 raise' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply rules' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()

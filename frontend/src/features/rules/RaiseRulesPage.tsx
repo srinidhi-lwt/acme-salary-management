@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Alert,
+  Badge,
   Button,
   Group,
   NumberInput,
@@ -60,14 +61,21 @@ export function RaiseRulesPage() {
     <Stack gap="lg">
       <Group justify="space-between" align="flex-end">
         <div>
-          <Title order={2}>Raise rules</Title>
+          <Group gap="sm">
+            <Title order={2}>Raise rules</Title>
+            {cycle && cycle.status !== 'draft' && (
+              <Badge variant="light" color="gray" tt="none">
+                Published
+              </Badge>
+            )}
+          </Group>
           {/* The cycle in two lines: its dates and status, and who gets no raise. */}
           {cycle && (
             <>
               <Text c="dimmed" size="sm" data-testid="cycle-caption">
                 Ratings {formatDate(cycle.starts_on)} – {formatDate(cycle.ends_on)} · raise from{' '}
-                {formatDate(cycle.raise_effective_on)} ·{' '}
-                {cycle.status === 'draft' ? 'Draft · Apply saves rules, pay changes only on Publish' : '🔒 final'}
+                {formatDate(cycle.raise_effective_on)}
+                {cycle.status === 'draft' && ' · Draft · Apply saves rules, pay changes only on Publish'}
               </Text>
               <Text c="dimmed" size="sm" data-testid="left-out">
                 No raise for: on notice · joined after {formatDate(sixMonthsBefore(cycle.raise_effective_on))}
