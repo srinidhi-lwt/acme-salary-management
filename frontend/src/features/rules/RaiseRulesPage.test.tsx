@@ -83,7 +83,7 @@ describe('Appraisal rules page', () => {
     renderWithProviders(<RaiseRulesPage />)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Start from FY 2025–26’s rules' }))
-    expect(screen.getByRole('textbox', { name: 'Rating 9 raise' })).toHaveValue('14%')
+    expect(screen.getByRole('textbox', { name: 'Rating 9 raise' })).toHaveValue('14')
     expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · changes the rules for 52 people')
 
     await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
@@ -103,6 +103,10 @@ describe('Appraisal rules page', () => {
     expect(screen.queryByRole('button', { name: 'Open: Add a rule override' })).not.toBeInTheDocument()
     expect(screen.queryByText('Rule overrides')).not.toBeInTheDocument()
     await userEvent.click(openDefault)
+    // One sentence per rating, like the overrides; no promotion box below 8.
+    expect(screen.getByTestId('default-5')).toHaveTextContent('no promotion at this rating')
+    expect(screen.getByTestId('default-9')).toHaveTextContent('more if promoted')
+    expect(screen.queryByRole('textbox', { name: 'Rating 5 promotion adds' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open: Add a rule override' })).toBeInTheDocument()
     await userEvent.type(screen.getByRole('textbox', { name: 'Rating 5 raise' }), '0')
     expect(screen.getByText('Fill in the default for ratings 7 and 9')).toBeInTheDocument()
@@ -294,7 +298,7 @@ describe('Appraisal rules page', () => {
     expect(screen.queryByRole('textbox', { name: 'Rating 9 raise' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply rules' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-    expect(screen.getByTestId('default-9')).toHaveTextContent('14% +5% if promoted')
+    expect(screen.getByTestId('default-9')).toHaveTextContent('Everyone rated 9 · Beyond expectationsgets14%raise·+5% more if promoted')
 
     const history = screen.getByRole('table', { name: 'Rule sets applied' })
     expect(history).toHaveTextContent('Default + Override 1Meera Iyer17 Mar 2026In force')

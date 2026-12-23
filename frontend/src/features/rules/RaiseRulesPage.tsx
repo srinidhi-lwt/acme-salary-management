@@ -4,10 +4,8 @@ import {
   Badge,
   Button,
   Group,
-  NumberInput,
   Paper,
   Select,
-  SimpleGrid,
   Skeleton,
   Stack,
   Text,
@@ -25,7 +23,9 @@ import { Link } from '../../lib/Link'
 import { ExceptionComposer } from './ExceptionComposer'
 import { RuleHistory } from './RuleHistory'
 import { CycleNotes } from './CycleNotes'
-import { BonusWord, ExceptionSentence, PercentWord } from './RuleWords'
+import { ExceptionSentence, PercentWord } from './RuleWords'
+import { Dot, PercentInput, RatingChip } from './DefaultRow'
+import classes from './DefaultRow.module.css'
 import type { DefaultDraft } from './ruleSet'
 import { OpenCloseButton } from './OpenCloseButton'
 import {
@@ -217,78 +217,78 @@ function CycleRules({ page }: { page: Page }) {
               </Group>
             </Group>
             {defaultOpen && (
-            <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="sm">
-              {page.rating_levels.map((level) => {
-                const value = defaults[level.id]
-                const problems = errors.default[String(level.score)]
-                return (
-                  <Paper key={level.id} withBorder radius="md" p="sm" data-testid={`default-${level.score}`}>
-                    <Text fw={800} fz={22} lh={1}>
-                      {level.score}
-                    </Text>
-                    <Text size="xs" c="dimmed" mb="xs" h={32}>
-                      {level.label}
-                    </Text>
-                    {draft ? (
-                      <Stack gap={6}>
-                        <NumberInput
-                          aria-label={`Rating ${level.score} raise`}
-                          suffix="%"
-                          min={0}
-                          max={100}
-                          decimalScale={2}
-                          value={value.raise}
-                          onChange={(v) => setDefaults({ ...defaults, [level.id]: { ...value, raise: v === '' ? '' : Number(v) } })}
-                        />
-                        {level.promotion_allowed && (
-                          <NumberInput
-                            aria-label={`Rating ${level.score} promotion adds`}
-                            prefix="+"
-                            suffix="% if promoted"
-                            min={0}
-                            max={100}
-                            decimalScale={2}
-                            size="xs"
-                            value={value.promo}
-                            onChange={(v) => setDefaults({ ...defaults, [level.id]: { ...value, promo: v === '' ? '' : Number(v) } })}
-                          />
-                        )}
-                        <NumberInput
-                          aria-label={`Rating ${level.score} bonus`}
-                          prefix="Bonus "
-                          suffix="%"
-                          placeholder="Bonus: none"
-                          min={0}
-                          max={100}
-                          decimalScale={2}
-                          size="xs"
-                          value={value.bonus}
-                          onChange={(v) => setDefaults({ ...defaults, [level.id]: { ...value, bonus: v === '' ? '' : Number(v) } })}
-                        />
-                      </Stack>
-                    ) : (
-                      value.raise !== '' && (
-                        <Text>
-                          <PercentWord>{percent(value.raise)}</PercentWord>
-                          {value.promo !== '' && (
-                            <Text component="span" size="sm" c="grape.8">
-                              {' '}
-                              +{percent(value.promo)} if promoted
-                            </Text>
-                          )}
-                          <BonusWord bonus={value.bonus} />
+              <Stack gap={0} aria-label="Default by rating">
+                {page.rating_levels.map((level, index) => {
+                  const value = defaults[level.id]
+                  const problems = errors.default[String(level.score)]
+                  const set = (key: 'raise' | 'promo' | 'bonus') => (v: string | number) =>
+                    setDefaults({ ...defaults, [level.id]: { ...value, [key]: v === '' ? '' : Number(v) } })
+                  return (
+                    <div key={level.id} data-testid={`default-${level.score}`} className={classes.row}>
+                      <Group gap="sm" wrap="nowrap" className={classes.who}>
+                        <RatingChip score={level.score} index={index} />
+                        <Text size="sm">
+                          Everyone rated {level.score} ·{' '}
+                          <Text component="span" size="sm" c="dimmed">
+                            {level.label}
+                          </Text>
                         </Text>
-                      )
-                    )}
-                    {problems && (
-                      <Text size="xs" c="red" mt={4}>
-                        {problems.join(' · ')}
-                      </Text>
-                    )}
-                  </Paper>
-                )
-              })}
-            </SimpleGrid>
+                      </Group>
+                      {draft ? (
+                        <Group gap={10} className={classes.sentence}>
+                          <span>gets</span>
+                          <PercentInput label={`Rating ${level.score} raise`} value={value.raise} onChange={set('raise')} bold />
+                          <span>raise</span>
+                          <Dot />
+                          <span className={classes.promo}>
+                            {level.promotion_allowed ? (
+                              <>
+                                <PercentInput label={`Rating ${level.score} promotion adds`} prefix="+" value={value.promo} onChange={set('promo')} />
+                                <span>more if promoted</span>
+                              </>
+                            ) : (
+                              <Text component="span" size="sm" c="dimmed">
+                                no promotion at this rating
+                              </Text>
+                            )}
+                          </span>
+                          <Dot />
+                          <span>bonus</span>
+                          <PercentInput label={`Rating ${level.score} bonus`} placeholder="none" value={value.bonus} onChange={set('bonus')} />
+                          <Text component="span" size="sm" c="dimmed">
+                            of the yearly salary, paid once
+                          </Text>
+                        </Group>
+                      ) : (
+                        value.raise !== '' && (
+                          <Group gap={10} className={classes.sentence}>
+                            <span>gets</span>
+                            <PercentWord>{percent(value.raise)}</PercentWord>
+                            <span>raise</span>
+                            {value.promo !== '' && (
+                              <>
+                                <Dot />
+                                <span>+{percent(value.promo)} more if promoted</span>
+                              </>
+                            )}
+                            {!!value.bonus && (
+                              <>
+                                <Dot />
+                                <span>bonus {percent(value.bonus)} of the yearly salary, paid once</span>
+                              </>
+                            )}
+                          </Group>
+                        )
+                      )}
+                      {problems && (
+                        <Text size="xs" c="red" className={classes.problems}>
+                          {problems.join(' · ')}
+                        </Text>
+                      )}
+                    </div>
+                  )
+                })}
+              </Stack>
             )}
 
 
