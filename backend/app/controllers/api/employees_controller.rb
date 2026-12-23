@@ -9,6 +9,11 @@ module Api
       }
     end
 
+    # GET /api/employees/stats: figures for everyone the same filters find.
+    def stats
+      render json: EmployeeSearch.new(params).stats
+    end
+
     # One person with their whole pay history, oldest first, as recorded.
     def show
       employee = Employee.includes(:country, current_salary: { job_title: :department }).find_by(id: params[:id])

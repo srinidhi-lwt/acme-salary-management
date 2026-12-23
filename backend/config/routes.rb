@@ -3,6 +3,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     resources :employees, only: %i[index show] do
+      get :stats, on: :collection
       resources :salary_changes, only: %i[create]
     end
     resource :filter_options, only: %i[show]
