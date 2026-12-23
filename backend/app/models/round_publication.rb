@@ -1,0 +1,136 @@
+# Publishes a draft review cycle's raise round: one new salary line for each
+# person in the round (see RaiseRound), from the rules in force, dated the
+# cycle's raise date, and the cycle becomes raised ("Published" on screen),
+# which locks its rules. All lines or none.
+#
+# For each person, from their latest line (the base) and the rule for their
+# country, department (from the base's title) and rating:
+#   - raise % (+ what a promotion adds, if promoted); bonus % and RSU % of
+#     the base salary. Joined 6 to 12 months before the raise date: half of
+#     each. Amounts are exact, to 2 decimals.
+#   - a promotion moves to the next title up in the same department;
+#   - a 0% raise adds no line (and so no bonus or RSU).
+#
+# Nothing is saved if any check fails; problems says why. Today this runs
+# straight away; for 10,000 people it will move to a background job.
+class RoundPublication
+  Line = Struct.new(:employee, :review, :base, :rule, :share, :percent, :job_title, keyword_init: true) do
+    def promoted? = review.promoted
+    def salary = (base.annual_salary * (100 + percent) / 100).round(2)
+    def bonus = reward(rule.bonus_percent)
+    def rsu = reward(rule.rsu_percent)
+
+    def reward(rule_percent)
+      amount = (base.annual_salary * rule_percent * share / 100).round(2)
+      amount.positive? ? amount : nil
+    end
+  end
+
+  attr_reader :problems
+
+  def initialize(cycle:, user:)
+    @cycle = cycle
+    @user = user
+    @problems = []
+  end
+
+  # Everyone in the round who gets a new line.
+  def lines
+    @lines ||= build_lines
+  end
+
+  # People in the round whose raise is 0%: no line.
+  def unchanged
+    lines
+    @unchanged
+  end
+
+  def ready?
+    lines
+    problems.empty?
+  end
+
+  def publish!
+    return false unless ready?
+
+    rows = lines.map { |line| row(line) }
+    ActiveRecord::Base.transaction do
+      rows.each_slice(1_000) { |slice| SalaryHistory.insert_all!(slice) }
+      @cycle.update!(status: "raised")
+    end
+    true
+  end
+
+  private
+
+  def raise_on = @cycle.raise_effective_on
+
+  def build_lines
+    @unchanged = 0
+    return [] unless cycle_can_publish?
+
+    reviews = RaiseRound.reviews.where(review_cycle: @cycle).where("#{RaiseRound::BUCKET_SQL} = 'in_round'")
+                        .includes(:rating_level, employee: :country).to_a
+    bases = latest_lines(reviews.map(&:employee_id))
+    rules = RaiseRule.current.where(review_cycle: @cycle)
+                     .index_by { |r| [ r.country_id, r.department_id, r.rating_level_id ] }
+
+    reviews.filter_map do |review|
+      line = line_for(review, bases[review.employee_id], rules)
+      @unchanged += 1 if line == :unchanged
+      line if line.is_a?(Line)
+    end
+  end
+
+  def cycle_can_publish?
+    @problems << "#{@cycle.name} is already published" unless @cycle.draft?
+    @problems << "Apply rules for #{@cycle.name} first" if @cycle.draft? && !@cycle.raise_rule_batches.exists?
+    @problems.empty?
+  end
+
+  def latest_lines(employee_ids)
+    SalaryHistory.where(employee_id: employee_ids).includes(job_title: :department).chronological
+                 .group_by(&:employee_id).transform_values(&:last)
+  end
+
+  def line_for(review, base, rules)
+    employee = review.employee
+    return problem("#{employee.full_name} has no pay recorded") unless base
+    if base.added_on >= raise_on
+      return problem("#{employee.full_name} already has pay from #{base.added_on.strftime('%-d %b %Y')}, on or after the raise date")
+    end
+
+    department = base.job_title.department
+    rule = rules[[ employee.country_id, department.id, review.rating_level_id ]]
+    unless rule
+      return problem("No rule for #{employee.country.name} · #{department.name} · rating #{review.rating_level.score}")
+    end
+
+    share = employee.joined_on > raise_on.prev_year ? BigDecimal("0.5") : 1
+    percent = (rule.raise_percent + (review.promoted ? rule.promotion_extra_percent.to_d : 0)) * share
+    return :unchanged if percent.zero?
+
+    job_title = base.job_title
+    if review.promoted
+      job_title = JobTitle.find_by(department:, level: base.job_title.level + 1)
+      return problem("#{employee.full_name} is promoted but is already #{base.job_title.title}, the top title") unless job_title
+    end
+
+    Line.new(employee:, review:, base:, rule:, share:, percent:, job_title:)
+  end
+
+  def problem(message)
+    @problems << message
+    nil
+  end
+
+  def row(line)
+    now = Time.current
+    {
+      employee_id: line.employee.id, country_id: line.employee.country_id, job_title_id: line.job_title.id,
+      annual_salary: line.salary, currency: line.base.currency, added_on: raise_on,
+      reason: line.promoted? ? "promotion" : "annual_raise", review_cycle_id: @cycle.id, recorded_by_id: @user.id,
+      bonus_amount: line.bonus, rsu_grant_value: line.rsu, created_at: now, updated_at: now
+    }
+  end
+end
