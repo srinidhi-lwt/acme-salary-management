@@ -177,9 +177,9 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
             <Table.Tr>
               <Table.Th>Person</Table.Th>
               <Table.Th>Rating</Table.Th>
-              <Table.Th ta="right">Raise</Table.Th>
               <Table.Th>Title</Table.Th>
               <Table.Th ta="right">Now</Table.Th>
+              <Table.Th ta="right">Raise</Table.Th>
               <Table.Th ta="right">New</Table.Th>
               <Table.Th ta="right">Bonus</Table.Th>
             </Table.Tr>
@@ -210,12 +210,12 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
                     )}
                   </Group>
                 </Table.Td>
-                <Table.Td ta="right" style={NUM}>
-                  {percent(line.percent)}
-                </Table.Td>
                 <Table.Td>{line.job_title}</Table.Td>
                 <Table.Td ta="right" style={NUM}>
                   {formatMoney(line.salary_before, line.currency)}
+                </Table.Td>
+                <Table.Td ta="right" c="green.8" fw={600} style={NUM}>
+                  +{percent(line.percent)}
                 </Table.Td>
                 <Table.Td ta="right" fw={600} style={NUM}>
                   {formatMoney(line.salary_after, line.currency)}

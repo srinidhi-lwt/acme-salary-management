@@ -104,6 +104,9 @@ describe('Publishing a round', () => {
     expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('Promoted')
     expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('Half: joined 6–12 months before')
     expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('₹7,87,000.50')
+    // Now, the raise, then the new pay, side by side.
+    expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('₹12,00,000+19%₹14,28,000')
+    expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('₹8,00,000+2.5%₹7,87,000.50')
     expect(screen.getByRole('table', { name: 'By currency' })).toHaveTextContent('₹22,15,000.50')
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
 
