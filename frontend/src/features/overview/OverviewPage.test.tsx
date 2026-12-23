@@ -25,12 +25,12 @@ describe('OverviewPage', () => {
     vi.stubGlobal('fetch', fetchMock)
     renderWithProviders(<OverviewPage />)
 
-    expect(await screen.findByTestId('stat-Active people')).toHaveTextContent('Active people8,8994 on notice')
+    expect(await screen.findByTestId('stat-Active employees')).toHaveTextContent('Active employees8,8994 on notice')
     expect(screen.getByTestId('stat-Full-time · Contractors')).toHaveTextContent('7,847 · 1,05288% full-time')
     expect(within(screen.getByRole('table', { name: 'Pay by country' })).getAllByRole('row')[1]).toHaveTextContent(
       'India3,638₹14,02,870₹5,30,000₹80,90,000',
     )
-    expect(screen.getByRole('list', { name: 'People by department' })).toHaveTextContent('Engineering3,532Sales1,345')
+    expect(screen.getByRole('list', { name: 'Active employees by department' })).toHaveTextContent('Engineering3,532Sales1,345')
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(String(fetchMock.mock.calls[0][0])).toBe('/api/employees/stats?status=active')
   })

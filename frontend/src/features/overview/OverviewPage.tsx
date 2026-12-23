@@ -10,8 +10,8 @@ import { Link } from '../../lib/Link'
 
 const count = (n: number) => n.toLocaleString('en-IN')
 
-// The company at a glance: active people today. Every figure opens the
-// people list with the matching filter.
+// The company at a glance: active employees, and who joined or left in
+// the last 12 months. The figures open the people list, filtered.
 export function OverviewPage() {
   const { data, isError } = useQuery({ queryKey: ['employee-stats'], queryFn: () => fetchPeopleStats(DEFAULT_QUERY) })
 
@@ -20,7 +20,7 @@ export function OverviewPage() {
       <div>
         <Title order={2}>Overview</Title>
         <Text c="dimmed" size="sm">
-          Active people today · click any figure to see the people
+          Active employees, and who joined or left in the last 12 months
         </Text>
       </div>
       {isError ? (
@@ -45,7 +45,7 @@ function Stats({ data }: { data: PeopleStats }) {
     <section aria-label="Stats">
       <SimpleGrid cols={{ base: 2, md: 4 }} spacing="md" mb="md">
         <Tile
-          label="Active people"
+          label="Active employees"
           value={<Link to="/" c="grape.8" fz={30} fw={800}>{count(data.people)}</Link>}
           note={<Link to="/?status=on_notice" c="dimmed" size="xs">{count(data.on_notice)} on notice</Link>}
           strong
@@ -83,7 +83,7 @@ function Stats({ data }: { data: PeopleStats }) {
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Country</Table.Th>
-                  <Table.Th ta="right">People</Table.Th>
+                  <Table.Th ta="right">Employees</Table.Th>
                   <Table.Th ta="right">Average pay</Table.Th>
                   <Table.Th ta="right">Lowest</Table.Th>
                   <Table.Th ta="right">Highest</Table.Th>
@@ -112,9 +112,9 @@ function Stats({ data }: { data: PeopleStats }) {
 
         <Paper withBorder radius="md" p="md" style={{ flex: '1 1 340px', minWidth: 0 }}>
           <Title order={3} fz={17} mb="sm">
-            People by department
+            Active employees by department
           </Title>
-          <ul aria-label="People by department" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          <ul aria-label="Active employees by department" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {data.by_department.map((row) => (
               <li
                 key={row.name}
