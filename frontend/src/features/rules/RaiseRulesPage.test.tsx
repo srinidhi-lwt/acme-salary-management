@@ -82,7 +82,7 @@ describe('Appraisal rules page', () => {
     const fetchMock = fakeApi({ 15: page(draft, [], { ...lastYear, batch_id: 1, review_cycle: 'FY 2025–26' }) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Start from FY 2025–26’s rules' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Import from the previous cycle' }))
     expect(screen.getByRole('textbox', { name: 'Rating 9 raise' })).toHaveValue('14')
     expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · changes the rules for 52 people')
 

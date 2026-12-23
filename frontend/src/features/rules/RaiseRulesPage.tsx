@@ -173,12 +173,9 @@ function CycleRules({ page }: { page: Page }) {
 
       {draft && !page.rule_set && page.previous && nothingTyped && (
         <Alert color="blue" variant="light" title={`No rules for ${cycle.name} yet`}>
-          <Group justify="space-between">
-            <Text size="sm">Start from last year’s, then change what’s different.</Text>
-            <Button size="xs" onClick={() => startFrom(page.previous!)}>
-              Start from {page.previous.review_cycle}’s rules
-            </Button>
-          </Group>
+          <Button size="xs" onClick={() => startFrom(page.previous!)}>
+            Import from the previous cycle
+          </Button>
         </Alert>
       )}
 
