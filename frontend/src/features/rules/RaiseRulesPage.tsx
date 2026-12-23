@@ -61,7 +61,7 @@ export function RaiseRulesPage() {
         <div>
           <Title order={2}>Raise rules</Title>
           <Text c="dimmed" size="sm">
-            A default for everyone, then exceptions · applying saves the rules, no pay changes
+            A default for everyone, then rule overrides · applying saves the rules, no pay changes
           </Text>
         </div>
         {cycles.data && (
@@ -267,7 +267,7 @@ function CycleRules({ page }: { page: Page }) {
           <Paper withBorder radius="md" p="lg">
             <Group justify="space-between" align="baseline" mb="sm">
               <Title order={3} fz={18}>
-                2 · Exceptions
+                2 · Rule overrides
               </Title>
               <Text size="sm" c="dimmed">
                 In order · a later one wins where they overlap
@@ -276,7 +276,7 @@ function CycleRules({ page }: { page: Page }) {
             {exceptions.length === 0 ? (
               <Text c="dimmed">None: the default applies everywhere.</Text>
             ) : (
-              <Stack gap={0} aria-label="Exceptions">
+              <Stack gap={0} aria-label="Rule overrides">
                 {exceptions.map((line, index) => {
                   const covered = reach(line, page, people)
                   const overlap = overlaps[index]

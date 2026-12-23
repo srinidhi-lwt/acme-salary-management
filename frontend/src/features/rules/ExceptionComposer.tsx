@@ -51,7 +51,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
     <Paper withBorder radius="md" p="lg" bg="gray.0">
       <Stack gap="md">
         <Title order={3} fz={18}>
-          {editing === null ? 'Add an exception' : `Change exception #${editing + 1}`}
+          {editing === null ? 'Add a rule override' : `Change rule override #${editing + 1}`}
         </Title>
 
         <TextInput
@@ -146,7 +146,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
 
         <Group gap="sm">
           <Button onClick={save} disabled={!change || change.tiles === 0}>
-            {editing === null ? '+ Add exception' : `Save exception #${editing + 1}`}
+            {editing === null ? '+ Add rule override' : `Save rule override #${editing + 1}`}
           </Button>
           {(editing !== null || text !== '' || draft !== emptyException) && (
             <Button

@@ -101,7 +101,7 @@ describe('Raise rules page', () => {
     expect(await screen.findByTestId('pending')).toHaveTextContent('✓ All applied')
     await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 9 in Germany and Sales gets 12% +6')
     expect(screen.getByTestId('impact')).toHaveTextContent('1 tile change · 12 people · 14% +5% → 12% +6% (1)')
-    await userEvent.click(screen.getByRole('button', { name: '+ Add exception' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
 
     const row = screen.getByTestId('exception')
     expect(row).toHaveTextContent('#1Everyone rated 9 in Germany and Sales gets 12%, plus 6% if promoted.')
@@ -123,7 +123,7 @@ describe('Raise rules page', () => {
 
     await userEvent.type(await screen.findByRole('textbox', { name: 'Type it' }), 'rating 7 gets 7%')
     expect(screen.getByTestId('impact')).toHaveTextContent('Same as now: nothing would change')
-    expect(screen.getByRole('button', { name: '+ Add exception' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeDisabled()
   })
 
   it('flags an exception a later one fully replaces, and can reorder and remove them', async () => {
@@ -152,7 +152,7 @@ describe('Raise rules page', () => {
     expect(raise).toHaveValue('12%')
     await userEvent.clear(raise)
     await userEvent.type(raise, '11')
-    await userEvent.click(screen.getByRole('button', { name: 'Save exception #1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save rule override #1' }))
 
     expect(screen.getByTestId('exception')).toHaveTextContent('gets 11%')
   })
@@ -174,7 +174,7 @@ describe('Raise rules page', () => {
     renderWithProviders(<RaiseRulesPage />)
 
     await userEvent.type(await screen.findByRole('textbox', { name: 'Type it' }), 'rating 9 in India gets 12% +5')
-    await userEvent.click(screen.getByRole('button', { name: '+ Add exception' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
     await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
 
     expect(await within(screen.getByTestId('default-9')).findByText('Raise percent can have at most 2 decimals')).toBeInTheDocument()
@@ -194,7 +194,7 @@ describe('Raise rules page', () => {
     expect(screen.getByTestId('default-9')).toHaveTextContent('14% +5% if promoted')
 
     const history = screen.getByRole('table', { name: 'Rule sets applied' })
-    expect(history).toHaveTextContent('#7Meera Iyer17 Mar 2026Default + 1 exception288In force')
+    expect(history).toHaveTextContent('#7Meera Iyer17 Mar 2026Default + 1 rule override288In force')
     expect(within(history).getByText('Germany').closest('[data-kind]')).toHaveAttribute('data-kind', 'country')
   })
 })

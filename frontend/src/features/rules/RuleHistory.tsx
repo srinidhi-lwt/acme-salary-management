@@ -58,7 +58,7 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
                   <Table.Td>
                     Default
                     {batch.exceptions.length > 0 &&
-                      ` + ${batch.exceptions.length} exception${batch.exceptions.length === 1 ? '' : 's'}`}
+                      ` + ${batch.exceptions.length} rule override${batch.exceptions.length === 1 ? '' : 's'}`}
                   </Table.Td>
                   <Table.Td ta="right" fw={600}>
                     {batch.rules_changed}
@@ -79,7 +79,7 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
                         <DefaultSummary lines={batch.default} lists={page} />
                         {batch.exceptions.length > 0 && (
                           <Text size="xs" c="dimmed" fw={700} tt="uppercase" mt="xs">
-                            Exceptions
+                            Rule overrides
                           </Text>
                         )}
                         {batch.exceptions.map((line, i) => (
