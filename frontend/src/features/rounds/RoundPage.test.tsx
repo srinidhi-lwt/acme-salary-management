@@ -64,7 +64,7 @@ describe('Appraisal cycles', () => {
     renderWithProviders(<RoundsPage />)
 
     expect(await screen.findByTestId('no-cycles')).toHaveTextContent('No appraisal cycles yet')
-    await userEvent.click(screen.getByRole('button', { name: 'New appraisal cycle' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create new appraisal cycle' }))
     expect(screen.getByTestId('new-cycle-dates')).toHaveTextContent('Ratings 1 Apr 2026 – 31 Mar 2027 · raise from 1 Apr 2027')
     await userEvent.click(screen.getByRole('combobox', { name: 'Financial year' }))
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['FY 2026–27', 'FY 2027–28'])
