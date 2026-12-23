@@ -1,4 +1,4 @@
-import { Badge, Group, Text } from '@mantine/core'
+import { Badge, Table, Text } from '@mantine/core'
 import { Fragment } from 'react'
 
 import type { DefaultLine, ExceptionLine, RaiseRulesPage } from '../../api/raiseRules'
@@ -85,27 +85,38 @@ export function BonusWord({ bonus }: { bonus: number | '' }) {
   )
 }
 
-// The default on one line: "5 → 0% · 6 → 5% bonus 3% · … · 10 → 18% +5% bonus 15%".
-export function DefaultSummary({ lines, lists }: { lines: DefaultLine[]; lists: Lists }) {
+// The default as a small table: a column per rating, a row each for the
+// raise, the promotion extra and the bonus; "—" where there is none.
+export function DefaultTable({ lines, lists }: { lines: DefaultLine[]; lists: Lists }) {
   const byLevel = new Map(lines.map((d) => [d.rating_level_id, d]))
+  const levels = lists.rating_levels.filter((level) => byLevel.has(level.id))
+  const row = (label: string, cell: (line: DefaultLine) => string) => (
+    <Table.Tr>
+      <Table.Th fw={600}>{label}</Table.Th>
+      {levels.map((level) => (
+        <Table.Td key={level.id} ta="right">
+          {cell(byLevel.get(level.id)!)}
+        </Table.Td>
+      ))}
+    </Table.Tr>
+  )
   return (
-    <Group gap="md" wrap="wrap">
-      {lists.rating_levels.map((level) => {
-        const line = byLevel.get(level.id)
-        if (!line) return null
-        return (
-          <Text key={level.id} size="sm" component="span">
-            <b>{level.score}</b> → <PercentWord>{percent(line.raise_percent)}</PercentWord>
-            {line.promotion_extra_percent !== null && (
-              <Text component="span" size="sm" c="grape.8">
-                {' '}
-                +{percent(line.promotion_extra_percent)}
-              </Text>
-            )}
-            <BonusWord bonus={line.bonus_percent} />
-          </Text>
-        )
-      })}
-    </Group>
+    <Table withTableBorder withColumnBorders fz="sm" w="auto" bg="white" aria-label="Default">
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>Rating</Table.Th>
+          {levels.map((level) => (
+            <Table.Th key={level.id} ta="right">
+              {level.score}
+            </Table.Th>
+          ))}
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {row('Raise', (line) => percent(line.raise_percent))}
+        {row('If promoted', (line) => (line.promotion_extra_percent === null ? '—' : `+${percent(line.promotion_extra_percent)}`))}
+        {row('Bonus', (line) => (line.bonus_percent ? percent(line.bonus_percent) : '—'))}
+      </Table.Tbody>
+    </Table>
   )
 }

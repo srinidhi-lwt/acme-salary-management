@@ -249,6 +249,23 @@ describe('Raise rules page', () => {
 
     const history = screen.getByRole('table', { name: 'Rule sets applied' })
     expect(history).toHaveTextContent('Default + Override 1Meera Iyer17 Mar 2026In force')
+    expect(history).not.toHaveTextContent('Shown above')
+    await userEvent.click(within(history).getByRole('button', { name: '▸ Default + Override 1' }))
+    expect(within(history).getByRole('table', { name: 'Default' })).toHaveTextContent('Raise0%7%14%')
+  })
+
+  it('opens any rule set, older ones too, as a small table, with its overrides below', async () => {
+    const older = batch(6, { default: lastYear.default.map((d) => (d.rating_level_id === 5 ? { ...d, bonus_percent: 10 } : d)), exceptions: [germanyNine] })
+    fakeApi({ 15: page(draft, [batch(7, lastYear), older]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    const history = await screen.findByRole('table', { name: 'Rule sets applied' })
+    await userEvent.click(within(history).getByRole('button', { name: '▸ Default + Override 1' }))
+
+    const table = within(history).getByRole('table', { name: 'Default' })
+    const rows = within(table).getAllByRole('row').map((row) => row.textContent)
+    expect(rows).toEqual(['Rating579', 'Raise0%7%14%', 'If promoted——+5%', 'Bonus——10%'])
     expect(within(history).getByText('Germany').closest('[data-kind]')).toHaveAttribute('data-kind', 'country')
+    expect(history).not.toHaveTextContent(/DEFAULT|→/)
   })
 })

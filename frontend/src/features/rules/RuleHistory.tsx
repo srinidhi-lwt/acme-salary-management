@@ -3,7 +3,7 @@ import { Fragment, useState } from 'react'
 
 import type { RaiseRulesPage } from '../../api/raiseRules'
 import { formatDate } from '../../lib/format'
-import { DefaultSummary, ExceptionSentence } from './RuleWords'
+import { DefaultTable, ExceptionSentence } from './RuleWords'
 import { andList } from './ruleSet'
 
 // A rule set by what it holds: "Default", "Default + Override 1 and Override 2".
@@ -11,9 +11,9 @@ const ruleSetName = (overrides: number) =>
   ['Default', andList(Array.from({ length: overrides }, (_, i) => `Override ${i + 1}`))].filter(Boolean).join(' + ')
 
 // Every rule set applied in this cycle, newest first. Each Apply adds a
-// batch; nothing is edited or deleted. Click one to see its lines.
+// batch; nothing is edited or deleted. Each row opens like an accordion.
 export function RuleHistory({ page }: { page: RaiseRulesPage }) {
-  const [open, setOpen] = useState<number | null>(page.review_cycle.status === 'raised' ? (page.batches[0]?.id ?? null) : null)
+  const [open, setOpen] = useState<number | null>(null)
 
   return (
     <Paper withBorder radius="md">
@@ -68,15 +68,7 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
                   <Table.Tr bg="gray.0">
                     <Table.Td colSpan={3}>
                       <Stack gap="xs" pl="md" pb="xs">
-                        <Text size="xs" c="dimmed" fw={700} tt="uppercase">
-                          Default
-                        </Text>
-                        <DefaultSummary lines={batch.default} lists={page} />
-                        {batch.exceptions.length > 0 && (
-                          <Text size="xs" c="dimmed" fw={700} tt="uppercase" mt="xs">
-                            Rule overrides
-                          </Text>
-                        )}
+                        <DefaultTable lines={batch.default} lists={page} />
                         {batch.exceptions.map((line, i) => (
                           <Text key={i} size="sm">
                             <b>Override {i + 1}</b> <ExceptionSentence line={line} lists={page} />
