@@ -1,9 +1,10 @@
 module Api
   # POST /api/review_cycles/:review_cycle_id/raise_rule_batches: applies a
   # rule set to a draft cycle. Body:
-  #   default:    [{ rating_level_id, raise_percent, promotion_extra_percent, bonus_percent, rsu_percent }]  one per rating
+  #   default:    [{ rating_level_id, raise_percent, promotion_extra_percent, bonus_percent, rsu_amounts }]  one per rating
   #   exceptions: [{ rating_level_ids, country_ids, department_ids, raise_percent, promotion_extra_percent,
-  #                  bonus_percent, rsu_percent }]
+  #                  bonus_percent, rsu_amounts }]
+  #   rsu_amounts: { country_id => amount in that country's currency }
   # Adds one batch, its lines, and a rule row for each country, department
   # and rating whose raise changes. Nothing else happens: no pay changes.
   class RaiseRuleBatchesController < ApplicationController
@@ -23,13 +24,13 @@ module Api
 
     def default_params
       Array(params[:default]).map do |row|
-        row.permit(:rating_level_id, *RaiseRuleSet::VALUES).to_h.symbolize_keys
+        row.permit(:rating_level_id, *RaiseRuleLine::PERCENTS, rsu_amounts: {}).to_h.symbolize_keys
       end
     end
 
     def exception_params
       Array(params[:exceptions]).map do |row|
-        row.permit(*RaiseRuleSet::VALUES, rating_level_ids: [], country_ids: [], department_ids: [])
+        row.permit(*RaiseRuleLine::PERCENTS, rsu_amounts: {}, rating_level_ids: [], country_ids: [], department_ids: [])
            .to_h.symbolize_keys
       end
     end

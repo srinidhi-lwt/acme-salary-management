@@ -219,8 +219,15 @@ RSpec.describe SampleData do
       expect(RaiseRuleBatch.distinct.pluck(:review_cycle_id)).to match_array(raised.pluck(:id))
       expect(RaiseRule.where(review_cycle: raised.first).count).to eq(288)
       expect(RaiseRule.joins(:rating_level).where(rating_levels: { score: 9 })
-                      .distinct.pluck(:raise_percent, :promotion_extra_percent, :bonus_percent, :rsu_percent))
-        .to eq([ [ 14, 5, 12, 10 ] ])
+                      .distinct.pluck(:raise_percent, :promotion_extra_percent, :bonus_percent))
+        .to eq([ [ 14, 5, 12 ] ])
+      india = Country.find_by!(code: "IN")
+      expect(RaiseRule.where(review_cycle: raised.first, country: india).joins(:rating_level)
+                      .group("rating_levels.score").distinct.pluck("rating_levels.score", :rsu_amount).to_h)
+        .to eq(5 => 0, 6 => 0, 7 => 0, 8 => 0, 9 => 6_000_000, 10 => 10_000_000)
+      ten = RatingLevel.find_by!(score: 10).id
+      expect(RaiseRuleLine.where(kind: "default").find { |l| l.rating_level_ids == [ ten ] }.rsu_amount_for(india.id))
+        .to eq(10_000_000)
       expect(RaiseRuleLine.where(kind: "default").count).to eq(raised.count * 6)
       expect(RaiseRuleBatch.where(review_cycle: ReviewCycle.find_by!(status: "draft"))).to be_empty
     end

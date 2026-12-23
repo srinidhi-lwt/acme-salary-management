@@ -26,7 +26,7 @@ RSpec.describe RaiseRuleSet do
 
   def bonus_and_rsu(country, department, score)
     rule = RaiseRule.current.find_by!(review_cycle: cycle, country:, department:, rating_level: level[score])
-    [ rule.bonus_percent.to_f, rule.rsu_percent.to_f ]
+    [ rule.bonus_percent.to_f, rule.rsu_amount.to_f ]
   end
 
   def in_force(country, department, score)
@@ -44,23 +44,31 @@ RSpec.describe RaiseRuleSet do
     expect(in_force(india, engineering, 7)).to eq([ 7.0, nil ])
   end
 
-  it "sets the year-end bonus and RSU per tile, none when left out; a bonus-only change is saved" do
-    with_bonus = default.map { |row| row[:raise_percent].zero? ? row : row.merge(bonus_percent: 8, rsu_percent: 0) }
+  it "sets the bonus % and the RSU amount per tile, each in its country's currency, none when left out" do
+    with_bonus = default.map do |row|
+      row[:raise_percent].zero? ? row : row.merge(bonus_percent: 8, rsu_amounts: { germany.id.to_s => "60000" })
+    end
     apply(default: with_bonus)
-    set = apply([ exception([ 9, 10 ], 14, 5, countries: [ india ]).merge(bonus_percent: 12, rsu_percent: 20) ], default: with_bonus)
+    set = apply([ exception([ 9, 10 ], 14, 5, countries: [ india ]).merge(bonus_percent: 12, rsu_amounts: { india.id => 10_000_000.5 }) ],
+                default: with_bonus)
 
     expect(set.result.rules_changed).to eq(16)
-    expect(bonus_and_rsu(india, engineering, 9)).to eq([ 12.0, 20.0 ])
-    expect(bonus_and_rsu(germany, engineering, 9)).to eq([ 8.0, 0.0 ])
+    expect(bonus_and_rsu(india, engineering, 9)).to eq([ 12.0, 10_000_000.5 ])
+    expect(bonus_and_rsu(germany, engineering, 9)).to eq([ 8.0, 60_000.0 ])
+    expect(bonus_and_rsu(india, engineering, 8)).to eq([ 8.0, 0.0 ])
     expect(bonus_and_rsu(germany, engineering, 5)).to eq([ 0.0, 0.0 ])
     expect(in_force(india, engineering, 9)).to eq([ 14.0, 5.0 ])
   end
 
-  it "refuses a bonus or RSU without a raise" do
-    set = apply([ exception([ 7 ], 0).merge(bonus_percent: 5, rsu_percent: 10) ])
+  it "refuses a bonus or RSU without a raise, and an RSU for a country the rule doesn't cover" do
+    set = apply([ exception([ 7 ], 0).merge(bonus_percent: 5, rsu_amounts: { india.id => 100 }),
+                  exception([ 9 ], 14, 5, countries: [ india ]).merge(rsu_amounts: { germany.id => 100 }),
+                  exception([ 9 ], 14, 5).merge(rsu_amounts: { india.id => "12.345" }) ])
 
     expect(set.errors[:exceptions]).to eq(0 => [ "Bonus % needs a raise: no bonus without one",
-                                                 "RSU % needs a raise: no RSU without one" ])
+                                                 "RSU amounts need a raise: no RSU without one" ],
+                                          1 => [ "RSU amounts name a country this rule doesn't cover" ],
+                                          2 => [ "RSU amounts can have at most 2 decimals" ])
     expect(RaiseRuleBatch.count).to eq(0)
   end
 

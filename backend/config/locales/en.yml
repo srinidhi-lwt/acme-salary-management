@@ -33,4 +33,4 @@ en:
     attributes:
       raise_rule_line:
         bonus_percent: "Bonus %"
-        rsu_percent: "RSU %"
+        rsu_amounts: "RSU amounts"

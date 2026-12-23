@@ -43,8 +43,6 @@ CREATE INDEX "index_performance_reviews_on_review_cycle_id" ON "performance_revi
 CREATE INDEX "index_performance_reviews_on_employee_id" ON "performance_reviews" ("employee_id") /*application='Backend'*/;
 CREATE INDEX "index_performance_reviews_on_rating_level_id" ON "performance_reviews" ("rating_level_id") /*application='Backend'*/;
 CREATE UNIQUE INDEX "index_performance_reviews_one_per_cycle" ON "performance_reviews" ("review_cycle_id", "employee_id") /*application='Backend'*/;
-CREATE TRIGGER performance_reviews_never_updated BEFORE UPDATE ON performance_reviews BEGIN SELECT RAISE(ABORT, 'performance reviews are only ever added: they cannot be changed'); END;
-CREATE TRIGGER performance_reviews_never_deleted BEFORE DELETE ON performance_reviews BEGIN SELECT RAISE(ABORT, 'performance reviews are only ever added: they cannot be deleted'); END;
 CREATE TABLE "raise_rule_batches" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "review_cycle_id" integer NOT NULL, "created_by_id" integer NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_7cf696c06c"
 FOREIGN KEY ("review_cycle_id")
   REFERENCES "review_cycles" ("id")
@@ -54,12 +52,16 @@ FOREIGN KEY ("created_by_id")
 );
 CREATE INDEX "index_raise_rule_batches_on_review_cycle_id" ON "raise_rule_batches" ("review_cycle_id") /*application='Backend'*/;
 CREATE INDEX "index_raise_rule_batches_on_created_by_id" ON "raise_rule_batches" ("created_by_id") /*application='Backend'*/;
-CREATE TABLE "raise_rule_lines" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "raise_rule_batch_id" integer NOT NULL, "position" integer NOT NULL, "kind" varchar NOT NULL, "rating_level_ids" text NOT NULL, "country_ids" text NOT NULL, "department_ids" text NOT NULL, "raise_percent" decimal(5,2) NOT NULL, "promotion_extra_percent" decimal(5,2), "created_at" datetime(6) NOT NULL, bonus_percent decimal(5,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_line_bonus_in_range CHECK (bonus_percent BETWEEN 0 AND 100) /*application='Backend'*/, rsu_percent decimal(5,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_line_rsu_in_range CHECK (rsu_percent BETWEEN 0 AND 100) /*application='Backend'*/, CONSTRAINT "fk_rails_05c1f6c375"
+CREATE TABLE "raise_rule_lines" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "raise_rule_batch_id" integer NOT NULL, "position" integer NOT NULL, "kind" varchar NOT NULL, "rating_level_ids" text NOT NULL, "country_ids" text NOT NULL, "department_ids" text NOT NULL, "raise_percent" decimal(5,2) NOT NULL, "promotion_extra_percent" decimal(5,2), "created_at" datetime(6) NOT NULL, bonus_percent decimal(5,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_line_bonus_in_range CHECK (bonus_percent BETWEEN 0 AND 100) /*application='Backend'*/, rsu_amounts text DEFAULT '{}' NOT NULL
+  CONSTRAINT raise_rule_line_rsu_amounts_are_json CHECK (json_valid(rsu_amounts) AND json_type(rsu_amounts) = 'object')
+ /*application='Backend'*/, CONSTRAINT "fk_rails_05c1f6c375"
 FOREIGN KEY ("raise_rule_batch_id")
   REFERENCES "raise_rule_batches" ("id")
 , CONSTRAINT raise_rule_line_kind_allowed CHECK (kind IN ('default', 'exception')), CONSTRAINT raise_rule_line_lists_are_json CHECK (json_valid(rating_level_ids) AND json_valid(country_ids) AND json_valid(department_ids)), CONSTRAINT raise_rule_line_raise_in_range CHECK (raise_percent BETWEEN 0 AND 100), CONSTRAINT raise_rule_line_promotion_in_range CHECK (promotion_extra_percent IS NULL OR promotion_extra_percent BETWEEN 0 AND 100));
 CREATE UNIQUE INDEX "index_raise_rule_lines_on_raise_rule_batch_id_and_position" ON "raise_rule_lines" ("raise_rule_batch_id", "position") /*application='Backend'*/;
-CREATE TABLE "raise_rules" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "review_cycle_id" integer NOT NULL, "country_id" integer NOT NULL, "department_id" integer NOT NULL, "rating_level_id" integer NOT NULL, "raise_percent" decimal(5,2) NOT NULL, "promotion_extra_percent" decimal(5,2), "raise_rule_batch_id" integer NOT NULL, "raise_rule_line_id" integer NOT NULL, "created_at" datetime(6) NOT NULL, bonus_percent decimal(5,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_bonus_in_range CHECK (bonus_percent BETWEEN 0 AND 100) /*application='Backend'*/, rsu_percent decimal(5,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_rsu_in_range CHECK (rsu_percent BETWEEN 0 AND 100) /*application='Backend'*/, CONSTRAINT "fk_rails_81e259d39a"
+CREATE TABLE "raise_rules" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "review_cycle_id" integer NOT NULL, "country_id" integer NOT NULL, "department_id" integer NOT NULL, "rating_level_id" integer NOT NULL, "raise_percent" decimal(5,2) NOT NULL, "promotion_extra_percent" decimal(5,2), "raise_rule_batch_id" integer NOT NULL, "raise_rule_line_id" integer NOT NULL, "created_at" datetime(6) NOT NULL, bonus_percent decimal(5,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_bonus_in_range CHECK (bonus_percent BETWEEN 0 AND 100) /*application='Backend'*/, rsu_amount decimal(14,2) DEFAULT 0 NOT NULL
+  CONSTRAINT raise_rule_rsu_amount_not_negative CHECK (rsu_amount >= 0)
+ /*application='Backend'*/, CONSTRAINT "fk_rails_81e259d39a"
 FOREIGN KEY ("review_cycle_id")
   REFERENCES "review_cycles" ("id")
 , CONSTRAINT "fk_rails_c7612dd093"
@@ -84,12 +86,6 @@ CREATE INDEX "index_raise_rules_on_rating_level_id" ON "raise_rules" ("rating_le
 CREATE INDEX "index_raise_rules_on_raise_rule_batch_id" ON "raise_rules" ("raise_rule_batch_id") /*application='Backend'*/;
 CREATE INDEX "index_raise_rules_on_raise_rule_line_id" ON "raise_rules" ("raise_rule_line_id") /*application='Backend'*/;
 CREATE INDEX "index_raise_rules_on_combination" ON "raise_rules" ("review_cycle_id", "country_id", "department_id", "rating_level_id") /*application='Backend'*/;
-CREATE TRIGGER raise_rule_batches_never_updated BEFORE UPDATE ON raise_rule_batches BEGIN SELECT RAISE(ABORT, 'raise rule batches are only ever added: they cannot be changed'); END;
-CREATE TRIGGER raise_rule_batches_never_deleted BEFORE DELETE ON raise_rule_batches BEGIN SELECT RAISE(ABORT, 'raise rule batches are only ever added: they cannot be deleted'); END;
-CREATE TRIGGER raise_rule_lines_never_updated BEFORE UPDATE ON raise_rule_lines BEGIN SELECT RAISE(ABORT, 'raise rule lines are only ever added: they cannot be changed'); END;
-CREATE TRIGGER raise_rule_lines_never_deleted BEFORE DELETE ON raise_rule_lines BEGIN SELECT RAISE(ABORT, 'raise rule lines are only ever added: they cannot be deleted'); END;
-CREATE TRIGGER raise_rules_never_updated BEFORE UPDATE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be changed'); END;
-CREATE TRIGGER raise_rules_never_deleted BEFORE DELETE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be deleted'); END;
 CREATE TABLE "salary_histories" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "employee_id" integer NOT NULL, "country_id" integer NOT NULL, "job_title_id" integer NOT NULL, "annual_salary" decimal(14,2) NOT NULL, "currency" varchar(3) NOT NULL, "added_on" date NOT NULL, "reason" varchar NOT NULL, "note" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "recorded_by_id" integer NOT NULL, "review_cycle_id" integer, "bonus_amount" decimal(14,2), "rsu_grant_value" decimal(14,2), CONSTRAINT "fk_rails_a5642d546c"
 FOREIGN KEY ("review_cycle_id")
   REFERENCES "review_cycles" ("id")
@@ -114,8 +110,6 @@ CREATE INDEX "index_salary_histories_on_recorded_by_id" ON "salary_histories" ("
 CREATE INDEX "index_salary_histories_latest_line" ON "salary_histories" ("employee_id") /*application='Backend'*/;
 CREATE INDEX "index_salary_histories_on_review_cycle_id" ON "salary_histories" ("review_cycle_id") /*application='Backend'*/;
 CREATE TRIGGER salary_histories_no_back_dating BEFORE INSERT ON salary_histories WHEN EXISTS (SELECT 1 FROM salary_histories s WHERE s.employee_id = NEW.employee_id AND s.added_on > NEW.added_on) BEGIN SELECT RAISE(ABORT, 'a salary line can''t be dated before the person''s latest line'); END;
-CREATE TRIGGER salary_histories_never_updated BEFORE UPDATE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be changed'); END;
-CREATE TRIGGER salary_histories_never_deleted BEFORE DELETE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be deleted'); END;
 CREATE VIEW current_salaries AS
 SELECT s.* FROM salary_histories s
 WHERE s.added_on <= date('now')
@@ -125,7 +119,18 @@ WHERE s.added_on <= date('now')
   )
  /*application='Backend'*/ /*application='Backend'*/
 /* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id,review_cycle_id,bonus_amount,rsu_grant_value) */;
+CREATE TRIGGER raise_rules_never_updated BEFORE UPDATE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be changed'); END;
+CREATE TRIGGER raise_rules_never_deleted BEFORE DELETE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be deleted'); END;
+CREATE TRIGGER raise_rule_lines_never_updated BEFORE UPDATE ON raise_rule_lines BEGIN SELECT RAISE(ABORT, 'raise rule lines are only ever added: they cannot be changed'); END;
+CREATE TRIGGER raise_rule_lines_never_deleted BEFORE DELETE ON raise_rule_lines BEGIN SELECT RAISE(ABORT, 'raise rule lines are only ever added: they cannot be deleted'); END;
+CREATE TRIGGER raise_rule_batches_never_updated BEFORE UPDATE ON raise_rule_batches BEGIN SELECT RAISE(ABORT, 'raise rule batches are only ever added: they cannot be changed'); END;
+CREATE TRIGGER raise_rule_batches_never_deleted BEFORE DELETE ON raise_rule_batches BEGIN SELECT RAISE(ABORT, 'raise rule batches are only ever added: they cannot be deleted'); END;
+CREATE TRIGGER performance_reviews_never_updated BEFORE UPDATE ON performance_reviews BEGIN SELECT RAISE(ABORT, 'performance reviews are only ever added: they cannot be changed'); END;
+CREATE TRIGGER performance_reviews_never_deleted BEFORE DELETE ON performance_reviews BEGIN SELECT RAISE(ABORT, 'performance reviews are only ever added: they cannot be deleted'); END;
+CREATE TRIGGER salary_histories_never_updated BEFORE UPDATE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be changed'); END;
+CREATE TRIGGER salary_histories_never_deleted BEFORE DELETE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be deleted'); END;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223150000'),
 ('20261223140000'),
 ('20261223131000'),
 ('20261223130000'),

@@ -48,7 +48,8 @@ module Api
     end
 
     def percents_json(line)
-      RaiseRuleSet::VALUES.to_h { |field| [ field, line[field]&.to_f ] }
+      RaiseRuleLine::PERCENTS.to_h { |field| [ field, line[field]&.to_f ] }
+        .merge(rsu_amounts: line.rsu_amounts.keys.to_h { |c| [ c, line.rsu_amount_for(c).to_f ] }.reject { |_, v| v.zero? })
     end
 
     def batch_json(batch)
@@ -75,10 +76,7 @@ module Api
       { by: since.created_by.name, at: since.created_at.iso8601 }
     end
 
-    def signature(line)
-      [ line.rating_level_ids, line.country_ids.sort, line.department_ids.sort ] +
-        RaiseRuleSet::VALUES.map { |field| line[field]&.to_d }
-    end
+    def signature(line) = line.signature
 
     # The rule set in force for the cycle before this one, if any.
     def previous_rule_set(cycle)

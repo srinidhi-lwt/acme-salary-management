@@ -4,12 +4,7 @@ RSpec.describe "Publish a raise round", type: :request do
   before do
     ReferenceData.load!
     SampleData::Generator.new(count: 20, as_of: Date.new(2026, 12, 23), random: Random.new(42), people: PlayPeople::LIST).write!
-    default = RatingLevel.by_score.map do |l|
-      { rating_level_id: l.id, raise_percent: SampleData::PAST_RAISE_PERCENT[l.score],
-        promotion_extra_percent: l.promotion_allowed? ? 5 : nil, bonus_percent: SampleData::PAST_BONUS_PERCENT[l.score],
-        rsu_percent: SampleData::PAST_RSU_PERCENT[l.score] }
-    end
-    RaiseRuleSet.new(review_cycle: cycle, user: User.first, default:, exceptions: []).save
+    RaiseRuleSet.new(review_cycle: cycle, user: User.first, default: SampleData.past_default, exceptions: []).save
   end
 
   let(:cycle) { ReviewCycle.find_by!(status: "draft") }

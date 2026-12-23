@@ -5,9 +5,9 @@
 #
 # For each person, from their latest line (the base) and the rule for their
 # country, department (from the base's title) and rating:
-#   - raise % (+ what a promotion adds, if promoted); bonus % and RSU % of
-#     the base salary. Joined 6 to 12 months before the raise date: half of
-#     each. Amounts are exact, to 2 decimals.
+#   - raise % (+ what a promotion adds, if promoted); bonus % of the base
+#     salary; the rule's RSU amount. Joined 6 to 12 months before the raise
+#     date: half of each. Amounts are exact, to 2 decimals.
 #   - a promotion moves to the next title up in the same department;
 #   - a 0% raise adds no line (and so no bonus or RSU).
 #
@@ -17,13 +17,10 @@ class RoundPublication
   Line = Struct.new(:employee, :review, :base, :rule, :share, :percent, :job_title, keyword_init: true) do
     def promoted? = review.promoted
     def salary = (base.annual_salary * (100 + percent) / 100).round(2)
-    def bonus = reward(rule.bonus_percent)
-    def rsu = reward(rule.rsu_percent)
+    def bonus = some((base.annual_salary * rule.bonus_percent * share / 100).round(2))
+    def rsu = some((rule.rsu_amount * share).round(2))
 
-    def reward(rule_percent)
-      amount = (base.annual_salary * rule_percent * share / 100).round(2)
-      amount.positive? ? amount : nil
-    end
+    def some(amount) = amount.positive? ? amount : nil
   end
 
   attr_reader :problems

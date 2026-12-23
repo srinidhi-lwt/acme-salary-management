@@ -51,10 +51,17 @@ module SampleData
   # for these raised cycles are not seeded: HR adds rules from the app.
   PAST_RAISE_PERCENT = { 5 => 0, 6 => 5, 7 => 7, 8 => 10, 9 => 14, 10 => 18 }.freeze
   PROMOTION_EXTRA_PERCENT = 5
-  # The year-end bonus and RSU grant past rounds gave for each rating, as a
-  # percent of the yearly salary before the raise. Only with a raise.
+  # The year-end bonus past rounds gave for each rating, as a percent of the
+  # yearly salary before the raise. Only with a raise.
   PAST_BONUS_PERCENT = { 5 => 0, 6 => 3, 7 => 5, 8 => 8, 9 => 12, 10 => 15 }.freeze
-  PAST_RSU_PERCENT = { 5 => 0, 6 => 0, 7 => 0, 8 => 0, 9 => 10, 10 => 20 }.freeze
+  # The RSU grant past rounds gave: a fixed amount in each country's
+  # currency, for ratings 9 and 10 only (half for someone who joined 6–12
+  # months before the raise, like the raise and bonus).
+  PAST_RSU_AMOUNT = {
+    "IN" => { 9 => 6_000_000, 10 => 10_000_000 }, "US" => { 9 => 75_000, 10 => 120_000 },
+    "GB" => { 9 => 55_000, 10 => 90_000 }, "DE" => { 9 => 60_000, 10 => 100_000 },
+    "CA" => { 9 => 90_000, 10 => 150_000 }, "SG" => { 9 => 90_000, 10 => 150_000 }
+  }.freeze
   # A few full-time people joined with a joining bonus or an RSU grant.
   JOINING_BONUS_CHANCE = 0.06
   JOINING_RSU_CHANCE = 0.04
@@ -67,6 +74,18 @@ module SampleData
   # people: a fixed list of people (PlayPeople::LIST) instead of count
   # random ones. rounds_from: keep only the review cycles starting in this
   # year or later (see Generator#kept_cycles).
+  # The default past rounds used, as a rule set's default rows (for
+  # RaiseRuleSet): raise, promotion, bonus % and RSU amount per country.
+  def self.past_default
+    codes = Country.pluck(:id, :code)
+    RatingLevel.by_score.map do |level|
+      rsu = codes.to_h { |id, code| [ id, PAST_RSU_AMOUNT.fetch(code, {}).fetch(level.score, 0) ] }
+      { rating_level_id: level.id, raise_percent: PAST_RAISE_PERCENT.fetch(level.score),
+        promotion_extra_percent: level.promotion_allowed? ? PROMOTION_EXTRA_PERCENT : nil,
+        bonus_percent: PAST_BONUS_PERCENT.fetch(level.score), rsu_amounts: rsu.select { |_, amount| amount.positive? } }
+    end
+  end
+
   def self.generate!(count: 10_000, as_of: Date.current, seed: 42, people: nil, rounds_from: nil)
     Generator.new(count: people&.size || count, as_of:, random: Random.new(seed), people:, rounds_from:).write!
   end
@@ -305,7 +324,8 @@ module SampleData
             share = raise_on < joined_on.next_year ? 0.5 : 1
             percent *= share
             if percent.positive?
-              rewards = [ PAST_BONUS_PERCENT, PAST_RSU_PERCENT ].map { |p| reward(salary, p.fetch(score) * share, country.code) }
+              rewards = [ reward(salary, PAST_BONUS_PERCENT.fetch(score) * share, country.code),
+                          past_rsu(country.code, score, share) ]
               new_salary = exact(salary * (100 + percent) / 100.0)
               if promoted
                 new_salary = salary + ROUND_TO[country.code] if new_salary <= salary
@@ -354,6 +374,12 @@ module SampleData
 
       [ draws[0] < JOINING_BONUS_CHANCE && reward(salary, draws[1], country_code),
         draws[2] < JOINING_RSU_CHANCE && reward(salary, draws[3], country_code) ].map { |v| v || nil }
+    end
+
+    # The past rounds' RSU grant for a country and rating; nil for none.
+    def past_rsu(country_code, score, share)
+      amount = PAST_RSU_AMOUNT.fetch(country_code, {}).fetch(score, 0) * share
+      amount.positive? ? exact(amount) : nil
     end
 
     # percent of salary, exact to 2 decimals; nil for nothing.
@@ -419,11 +445,12 @@ module SampleData
     # Each raised cycle's rule set, as HR would have applied it a couple of
     # weeks before the cycle ended: the default that gave its raises
     # (PAST_RAISE_PERCENT, plus PROMOTION_EXTRA_PERCENT for 8 and above, with
-    # PAST_BONUS_PERCENT and PAST_RSU_PERCENT),
+    # PAST_BONUS_PERCENT and PAST_RSU_AMOUNT for each country),
     # one rule row per country, department and rating.
     def build_past_rule_sets
       levels = RatingLevel.by_score.to_a
       tiles = Country.order(:id).pluck(:id).product(Department.order(:id).pluck(:id))
+      country_codes = Country.pluck(:id, :code).to_h
       batches = []
       rule_lines = []
       rules = []
@@ -435,13 +462,16 @@ module SampleData
           line_id = rule_lines.size + 1
           promo = level.promotion_allowed? ? PROMOTION_EXTRA_PERCENT : nil
           percents = { raise_percent: PAST_RAISE_PERCENT.fetch(level.score), promotion_extra_percent: promo,
-                       bonus_percent: PAST_BONUS_PERCENT.fetch(level.score), rsu_percent: PAST_RSU_PERCENT.fetch(level.score) }
+                       bonus_percent: PAST_BONUS_PERCENT.fetch(level.score) }
+          rsu = country_codes.to_h { |id, code| [ id, PAST_RSU_AMOUNT.fetch(code, {}).fetch(level.score, 0) ] }
           rule_lines << { id: line_id, raise_rule_batch_id: batch_id, position:, kind: "default",
-                          rating_level_ids: [ level.id ], country_ids: [], department_ids: [],
-                          **percents, created_at: applied_at }
+                          rating_level_ids: [ level.id ], country_ids: [], department_ids: [], **percents,
+                          rsu_amounts: rsu.select { |_, amount| amount.positive? }.to_h { |id, a| [ id.to_s, a.to_s ] },
+                          created_at: applied_at }
           tiles.each do |country_id, department_id|
             rules << { review_cycle_id: cycle[:id], country_id:, department_id:, rating_level_id: level.id, **percents,
-                       raise_rule_batch_id: batch_id, raise_rule_line_id: line_id, created_at: applied_at }
+                       rsu_amount: rsu.fetch(country_id), raise_rule_batch_id: batch_id, raise_rule_line_id: line_id,
+                       created_at: applied_at }
           end
         end
       end
