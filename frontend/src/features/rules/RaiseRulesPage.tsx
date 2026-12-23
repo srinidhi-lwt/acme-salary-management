@@ -207,8 +207,12 @@ function CycleRules({ page }: { page: Page }) {
                     aria-label={defaultOpen ? 'Close: Default rule' : 'Open: Add the default rule'}
                     aria-expanded={defaultOpen}
                     onClick={() => {
-                      // × clears what was typed; nothing was applied yet.
-                      if (defaultOpen) setDefaults(defaultDraft(null, page.rating_levels))
+                      // × clears what was typed, overrides too; nothing was applied yet.
+                      if (defaultOpen) {
+                        setDefaults(defaultDraft(null, page.rating_levels))
+                        setExceptions([])
+                        setEditing(null)
+                      }
                       setDefaultOpen(!defaultOpen)
                     }}
                   >
@@ -295,6 +299,9 @@ function CycleRules({ page }: { page: Page }) {
             )}
 
 
+            {/* Overrides come after the default: they change it for some. */}
+            {defaultOpen && (
+              <>
             <Text fw={700} mt="xl" mb="xs">
               Rule overrides
             </Text>
@@ -378,9 +385,11 @@ function CycleRules({ page }: { page: Page }) {
                 })}
               </Stack>
             )}
+              </>
+            )}
           </Paper>
 
-          {draft && (
+          {draft && defaultOpen && (
             <ExceptionComposer
               key={editing ?? 'new'}
               lists={page}

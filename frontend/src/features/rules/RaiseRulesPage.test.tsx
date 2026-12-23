@@ -98,8 +98,11 @@ describe('Appraisal rules page', () => {
     const fetchMock = fakeApi({ 15: page(draft) })
     renderWithProviders(<RaiseRulesPage />)
 
-    // A new draft: the default and the override each start closed, behind +.
-    await userEvent.click(await screen.findByRole('button', { name: 'Open: Add the default rule' }))
+    // A new draft: the default starts closed, behind +; overrides come only after it.
+    const openDefault = await screen.findByRole('button', { name: 'Open: Add the default rule' })
+    expect(screen.queryByRole('button', { name: 'Open: Add a rule override' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Rule overrides')).not.toBeInTheDocument()
+    await userEvent.click(openDefault)
     expect(screen.getByRole('button', { name: 'Open: Add a rule override' })).toBeInTheDocument()
     await userEvent.type(screen.getByRole('textbox', { name: 'Rating 5 raise' }), '0')
     expect(screen.getByText('Fill in the default for ratings 7 and 9')).toBeInTheDocument()
@@ -109,6 +112,7 @@ describe('Appraisal rules page', () => {
     // × closes the default and clears what was typed.
     await userEvent.click(screen.getByRole('button', { name: 'Close: Default rule' }))
     expect(screen.queryByRole('textbox', { name: 'Rating 5 raise' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open: Add a rule override' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Open: Add the default rule' }))
     expect(screen.getByRole('textbox', { name: 'Rating 5 raise' })).toHaveValue('')
   })
