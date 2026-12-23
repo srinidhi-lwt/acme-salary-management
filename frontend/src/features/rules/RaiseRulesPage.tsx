@@ -20,6 +20,7 @@ import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import type { Added, ExceptionLine, RaiseRulesPage as Page, RuleSet } from '../../api/raiseRules'
 import { applyRuleSet, fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
+import { NOT_RATED_TEXT } from '../../api/rounds'
 import { formatDate } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { ExceptionComposer } from './ExceptionComposer'
@@ -79,6 +80,7 @@ export function RaiseRulesPage() {
               </Text>
               <Text c="dimmed" size="sm" data-testid="left-out">
                 No raise for: on notice · joined after {formatDate(sixMonthsBefore(cycle.raise_effective_on))}
+                {cycle.status === 'draft' && ` · ${NOT_RATED_TEXT.toLowerCase()}`}
               </Text>
             </>
           )}

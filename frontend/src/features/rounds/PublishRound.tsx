@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import type { ReviewCycle } from '../../api/raiseRules'
 import type { Publication, PublicationFilters } from '../../api/rounds'
-import { fetchPublication, publishRound } from '../../api/rounds'
+import { fetchPublication, NOT_RATED_SCORE, NOT_RATED_TEXT, publishRound } from '../../api/rounds'
 import { formatDate, formatMoney } from '../../lib/format'
 import { percent } from '../rules/ruleSet'
 
@@ -135,6 +135,11 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
         )}
       </Group>
 
+      <Text size="sm" c="dimmed" data-testid="publish-not-rated">
+        {NOT_RATED_TEXT}
+        {data.not_rated > 0 && ` · ${data.not_rated} ${data.not_rated === 1 ? 'person' : 'people'} below`}
+      </Text>
+
       <SimpleGrid cols={3} spacing="md">
         <Figure value={data.people} label="get a new pay line" />
         <Figure value={data.promotions} label="of them promoted" />
@@ -201,6 +206,11 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
                     {line.promoted && (
                       <Badge size="sm" color="grape" variant="light" tt="none">
                         Promoted
+                      </Badge>
+                    )}
+                    {!line.rated && (
+                      <Badge size="sm" color="blue" variant="light" tt="none">
+                        Not rated: counted as {NOT_RATED_SCORE}
                       </Badge>
                     )}
                     {line.half && (

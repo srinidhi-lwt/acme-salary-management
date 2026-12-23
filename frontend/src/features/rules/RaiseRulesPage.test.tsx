@@ -214,7 +214,9 @@ describe('Appraisal rules page', () => {
     expect(await screen.findByTestId('cycle-caption')).toHaveTextContent(
       'Ratings 1 Apr 2026 – 31 Mar 2027 · raise from 1 Apr 2027 · Draft · Apply saves rules, pay changes only on Publish',
     )
-    expect(screen.getByTestId('left-out')).toHaveTextContent('No raise for: on notice · joined after 1 Oct 2026')
+    expect(screen.getByTestId('left-out')).toHaveTextContent(
+      'No raise for: on notice · joined after 1 Oct 2026 · not rated by the manager: counted as 6',
+    )
     expect(document.body).not.toHaveTextContent(/Left out of this cycle|Ratings for|is published/)
   })
 
@@ -241,7 +243,7 @@ describe('Appraisal rules page', () => {
 
     expect(await screen.findByTestId('cycle-caption')).toHaveTextContent(/raise from 1 Apr 2026$/)
     expect(screen.getByRole('heading', { name: 'Appraisal rules' }).parentElement).toHaveTextContent('Appraisal rulesPublished')
-    expect(document.body).not.toHaveTextContent(/🔒|final/)
+    expect(document.body).not.toHaveTextContent(/🔒|final|counted as 6/)
     expect(screen.queryByRole('textbox', { name: 'Rating 9 raise' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Apply rules' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()

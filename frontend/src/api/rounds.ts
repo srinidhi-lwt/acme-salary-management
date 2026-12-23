@@ -1,11 +1,19 @@
 import { getJson, postJson } from './client'
 import type { ReviewCycle } from './raiseRules'
 
-// Who a raise round applies to: everyone rated in the cycle, less people
-// on notice and people who joined less than 6 months before the raise.
+// In a draft cycle, full-time people with no rating from their manager
+// count as rated 6, not promoted (RaiseRound::DEFAULT_SCORE on the server).
+export const NOT_RATED_SCORE = 6
+export const NOT_RATED_TEXT = `Not rated by the manager: counted as ${NOT_RATED_SCORE}`
+
+// Who a cycle applies to: everyone rated in it (and, in a draft, everyone
+// not rated, as 6), less people on notice and people who joined less than
+// 6 months before the raise.
 export type Round = {
   rated: number
   in_round: number
+  // In the cycle with no rating: counted as rated 6.
+  not_rated: number
   // People in the round who were promoted.
   promoted: number
   left_out: { on_notice: number; too_new: number }
@@ -40,6 +48,8 @@ export type PublicationLine = {
   country: string
   department: string
   score: number
+  // False: no rating from the manager, so counted as 6.
+  rated: boolean
   promoted: boolean
   // Joined 6 to 12 months before the raise: half of everything.
   half: boolean
@@ -58,6 +68,8 @@ export type Publication = {
   all_people: number
   people: number
   promotions: number
+  // Of them, people with no rating, counted as 6.
+  not_rated: number
   // In the round with a 0% raise: no line.
   unchanged: number
   by_currency: { currency: string; people: number; salary_before: number; salary_after: number; bonus: number }[]

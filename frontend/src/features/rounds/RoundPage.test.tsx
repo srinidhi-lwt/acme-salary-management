@@ -16,7 +16,7 @@ const cycle: ReviewCycleSummary = {
 const page: Page = {
   review_cycle: cycle,
   round: {
-    rated: 7847, in_round: 7617, promoted: 931, left_out: { on_notice: 4, too_new: 226 }, contractors: 1052,
+    rated: 7847, in_round: 7617, not_rated: 12, promoted: 931, left_out: { on_notice: 4, too_new: 226 }, contractors: 1052,
     joined_before: '2026-10-01', notice_days: 60,
     by_country: [{ country_id: 2, people: 7617, by_score: { 5: 17, 9: 7600 } }],
     by_department: [{ department_id: 1, people: 7617 }],
@@ -63,7 +63,8 @@ describe('Appraisal cycles', () => {
     fakeApi()
     renderWithProviders(<RoundPage id={15} />)
 
-    expect(await screen.findByTestId('stat-In this cycle')).toHaveTextContent('In this cycle7,617of 7,847 rated')
+    expect(await screen.findByTestId('stat-In this cycle')).toHaveTextContent('In this cycle7,617of 7,847 rated · 12 not rated, counted as 6')
+    expect(screen.getByTestId('not-rated')).toHaveTextContent('Not rated by the manager: counted as 6')
     expect(screen.getByTestId('stat-Left out')).toHaveTextContent('230')
     expect(screen.getByTestId('stat-Contractors')).toHaveTextContent('1,052')
     const leftOut = screen.getByRole('table', { name: 'Left out' })
@@ -82,15 +83,15 @@ describe('Appraisal cycles', () => {
 
 describe('Publishing a cycle', () => {
   const preview = {
-    problems: [], all_people: 2, people: 2, promotions: 1, unchanged: 1,
+    problems: [], all_people: 2, people: 2, promotions: 1, not_rated: 1, unchanged: 1,
     countries: [{ id: 2, name: 'India', people: 2 }],
     departments: [{ id: 1, name: 'Engineering', people: 2 }],
     by_currency: [{ currency: 'INR', people: 2, salary_before: 2_000_000, salary_after: 2_215_000.5, bonus: 144_000 }],
     lines: [
-      { employee_id: 1, full_name: 'Aarav Sharma', country: 'India', department: 'Engineering', score: 9, promoted: true, half: false, percent: 19,
+      { employee_id: 1, full_name: 'Aarav Sharma', country: 'India', department: 'Engineering', score: 9, rated: true, promoted: true, half: false, percent: 19,
         job_title: 'Senior Software Engineer', currency: 'INR', salary_before: 1_200_000, salary_after: 1_428_000,
         bonus: 144_000 },
-      { employee_id: 5, full_name: 'Arjun Das', country: 'India', department: 'Engineering', score: 6, promoted: false, half: true, percent: 2.5,
+      { employee_id: 5, full_name: 'Arjun Das', country: 'India', department: 'Engineering', score: 6, rated: false, promoted: false, half: true, percent: 2.5,
         job_title: 'Software Engineer', currency: 'INR', salary_before: 800_000, salary_after: 787_000.5, bonus: null },
     ],
   }
@@ -114,6 +115,10 @@ describe('Publishing a cycle', () => {
     expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('Aarav Sharma')
     expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('Promoted')
     expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('Half: joined 6–12 months before')
+    // No rating from the manager: counted as 6, said once on top and on the person.
+    expect(screen.getByTestId('publish-not-rated')).toHaveTextContent('Not rated by the manager: counted as 6 · 1 person below')
+    expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('Not rated: counted as 6')
+    expect(within(lines).getAllByRole('row')[1]).not.toHaveTextContent('Not rated')
     expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('₹7,87,000.50')
     // Now, the raise, then the new pay, side by side.
     expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('₹12,00,000+19%₹14,28,000')

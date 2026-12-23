@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { ApiError } from '../../api/client'
 import type { RoundPage as Page } from '../../api/rounds'
-import { fetchRound } from '../../api/rounds'
+import { fetchRound, NOT_RATED_SCORE, NOT_RATED_TEXT } from '../../api/rounds'
 import { formatDate } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { navigate } from '../../lib/router'
@@ -57,6 +57,11 @@ function RoundDetails({ page }: { page: Page }) {
             Ratings for {formatDate(cycle.starts_on)} – {formatDate(cycle.ends_on)} · raise from{' '}
             {formatDate(cycle.raise_effective_on)}
           </Text>
+          {draft && (
+            <Text c="dimmed" size="sm" data-testid="not-rated">
+              {NOT_RATED_TEXT}
+            </Text>
+          )}
         </div>
         <Button variant={page.rules ? 'default' : 'filled'} onClick={() => navigate(`/appraisal-rules?cycle=${cycle.id}`)}>
           {page.rules ? 'See its appraisal rules' : 'Set appraisal rules'}
@@ -64,7 +69,7 @@ function RoundDetails({ page }: { page: Page }) {
       </Group>
 
       <SimpleGrid cols={{ base: 2, md: 4 }} spacing="md">
-        <Stat label="In this cycle" value={count(round.in_round)} note={`of ${count(round.rated)} rated`} strong />
+        <Stat label="In this cycle" value={count(round.in_round)} note={`of ${count(round.rated)} rated${round.not_rated > 0 ? ` · ${count(round.not_rated)} not rated, counted as ${NOT_RATED_SCORE}` : ''}`} strong />
         <Stat label="Promoted" value={count(round.promoted)} note="in the cycle, rated 8 or more" />
         <Stat label="Left out" value={count(leftOut)} note="on notice or joined recently" />
         <Stat label="Contractors" value={count(round.contractors)} note="not rated, so not in a cycle" />
