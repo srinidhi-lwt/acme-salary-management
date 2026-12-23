@@ -65,17 +65,19 @@ module SampleData
   BATCH_SIZE = 5_000
 
   # people: a fixed list of people (PlayPeople::LIST) instead of count
-  # random ones.
-  def self.generate!(count: 10_000, as_of: Date.current, seed: 42, people: nil)
-    Generator.new(count: people&.size || count, as_of:, random: Random.new(seed), people:).write!
+  # random ones. rounds_from: keep only the review cycles starting in this
+  # year or later (see Generator#kept_cycles).
+  def self.generate!(count: 10_000, as_of: Date.current, seed: 42, people: nil, rounds_from: nil)
+    Generator.new(count: people&.size || count, as_of:, random: Random.new(seed), people:, rounds_from:).write!
   end
 
   class Generator
     attr_reader :count, :as_of
 
-    def initialize(count:, as_of:, random:, people: nil)
+    def initialize(count:, as_of:, random:, people: nil, rounds_from: nil)
       @count = count
       @people = people
+      @rounds_from = rounds_from
       @as_of = as_of
       @random = random
       @first_names = read_names("first_names.txt")
@@ -95,6 +97,13 @@ module SampleData
 
     attr_reader :cycles
 
+    # The cycles written: all, or those starting in rounds_from or later.
+    # Pay still grows every year; a yearly raise before the kept cycles is a
+    # plain annual raise, with no round, rating, bonus or RSU.
+    def kept_cycles
+      @rounds_from ? cycles.select { |c| c[:starts_on].year >= @rounds_from } : cycles
+    end
+
     # Prepares every row in memory:
     # [employee rows, salary history rows, performance review rows].
     def build
@@ -111,6 +120,13 @@ module SampleData
         reviews.concat(person_reviews)
       end
 
+      kept = kept_cycles.map { |c| c[:id] }
+      reviews.select! { |r| kept.include?(r[:review_cycle_id]) }
+      lines.map! do |line|
+        next line if line[:review_cycle_id].nil? || kept.include?(line[:review_cycle_id])
+
+        line.merge(review_cycle_id: nil, bonus_amount: nil, rsu_grant_value: nil)
+      end
       [ employees, lines, reviews ]
     end
 
@@ -129,7 +145,7 @@ module SampleData
         Employee.delete_all
         ReviewCycle.delete_all
         reset_id_sequence
-        ReviewCycle.insert_all!(cycles)
+        ReviewCycle.insert_all!(kept_cycles)
         employees.each_slice(BATCH_SIZE) { |batch| Employee.insert_all!(batch) }
         reviews.each_slice(BATCH_SIZE) { |batch| PerformanceReview.insert_all!(batch) }
         lines.each_slice(BATCH_SIZE) { |batch| SalaryHistory.insert_all!(batch) }
@@ -139,8 +155,8 @@ module SampleData
         rules.each_slice(BATCH_SIZE) { |batch| RaiseRule.insert_all!(batch) }
       end
 
-      { employees: employees.size, salary_lines: lines.size, review_cycles: cycles.size,
-        performance_reviews: reviews.size, raise_rule_batches: cycles.count { |c| c[:status] == "raised" } }
+      { employees: employees.size, salary_lines: lines.size, review_cycles: kept_cycles.size,
+        performance_reviews: reviews.size, raise_rule_batches: kept_cycles.count { |c| c[:status] == "raised" } }
     end
 
     private
@@ -411,7 +427,7 @@ module SampleData
       batches = []
       rule_lines = []
       rules = []
-      cycles.select { |c| c[:status] == "raised" }.each do |cycle|
+      kept_cycles.select { |c| c[:status] == "raised" }.each do |cycle|
         applied_at = (cycle[:ends_on] - 14).in_time_zone.change(hour: 10)
         batch_id = batches.size + 1
         batches << { id: batch_id, review_cycle_id: cycle[:id], created_by_id: cycle[:created_by_id], created_at: applied_at }

@@ -10,6 +10,10 @@
 # drawn at random, with no earlier promotions, so a promotion now always
 # has a title to move up to.
 module PlayPeople
+  # Only two rounds: FY 2025–26 (published, with its rules) and FY 2026–27
+  # (the draft to set rules for and publish). Earlier raises have no round.
+  ROUNDS_FROM = 2025
+
   # name, country, department, starting level, salary on joining, joined on,
   # then: rating and promoted in FY 2026–27, contractor, last working day,
   # joining bonus and RSU grant.

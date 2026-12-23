@@ -167,6 +167,19 @@ RSpec.describe SampleData do
       expect(built[2].count { |r| r[:promoted] }).to eq(3)
     end
 
+    it "keeps only the rounds from rounds_from, with their ratings and rules; earlier raises have no round" do
+      generator = SampleData::Generator.new(count: 20, as_of:, random: Random.new(42), people: PlayPeople::LIST,
+                                            rounds_from: PlayPeople::ROUNDS_FROM)
+      generator.write!
+
+      expect(ReviewCycle.order(:starts_on).pluck(:name, :status)).to eq([ [ "FY 2025–26", "raised" ], [ "FY 2026–27", "draft" ] ])
+      expect(PerformanceReview.distinct.pluck(:review_cycle_id)).to match_array(ReviewCycle.pluck(:id))
+      expect(RaiseRuleBatch.joins(:review_cycle).pluck("review_cycles.name")).to eq([ "FY 2025–26" ])
+      expect(SalaryHistory.where.not(review_cycle_id: nil).distinct.pluck(:review_cycle_id)).to eq([ ReviewCycle.find_by!(name: "FY 2025–26").id ])
+      expect(SalaryHistory.where(review_cycle_id: nil, reason: "annual_raise").where.not(bonus_amount: nil)).to be_empty
+      expect(SalaryHistory.where(review_cycle_id: nil, reason: "annual_raise").count).to be_positive
+    end
+
     it "keeps raises exact, to 2 decimals, never rounded to a whole unit" do
       raises = built[1].select { |l| l[:review_cycle_id] }
       expect(raises.all? { |l| (l[:annual_salary] * 100) % 1 == 0 }).to be(true)
