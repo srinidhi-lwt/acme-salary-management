@@ -28,8 +28,7 @@ RSpec.describe "Employee details API", type: :request do
     )
     expect(body["salary_history"].first).to include("added_on" => "2022-04-01", "currency" => "INR")
     expect(body["salary_history"].first.keys).not_to include("edited_on", "edited_by")
-    expect(body["exit"]).to be_nil
-    expect(body["exit_history"]).to eq([])
+    expect(body.keys).not_to include("exit", "exit_history")
   end
 
   it "names who recorded each line" do

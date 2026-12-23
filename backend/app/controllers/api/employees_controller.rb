@@ -11,7 +11,7 @@ module Api
 
     # One person with their whole pay history, oldest first, as recorded.
     def show
-      employee = Employee.includes(:country, current_exit: :recorded_by, current_salary: { job_title: :department }).find_by(id: params[:id])
+      employee = Employee.includes(:country, :current_exit, current_salary: { job_title: :department }).find_by(id: params[:id])
       return render json: { error: "No employee with id #{params[:id]}" }, status: :not_found unless employee
 
       history = employee.salary_histories.chronological.includes(:recorded_by, job_title: :department).to_a
@@ -20,8 +20,6 @@ module Api
 
       render json: {
         employee: EmployeeSerializer.new(employee).as_json,
-        exit: exit_details(employee),
-        exit_history: employee.exit_events.includes(:recorded_by).map { |event| exit_event_details(event) },
         salary_history: history.map { |line| SalaryHistorySerializer.new(line, current: line.equal?(current_line), today:).as_json },
         pay_change: pay_change_options(employee)
       }
@@ -60,32 +58,6 @@ module Api
         current_job_title_id: current.job_title_id,
         promotion_titles: titles.select { |t| t.senior_to?(current.job_title) }.map { |t| { id: t.id, title: t.title } },
         correction_titles: titles.map { |t| { id: t.id, title: t.title } }
-      }
-    end
-
-    # Every exit recorded or cancelled, oldest first, exactly as added.
-    def exit_event_details(event)
-      {
-        id: event.id,
-        kind: event.kind,
-        last_working_day: event.last_working_day,
-        let_go: event.let_go,
-        cancels_id: event.cancels_id,
-        note: event.note,
-        recorded_by: event.recorded_by.name,
-        recorded_on: event.recorded_on
-      }
-    end
-
-    def exit_details(employee)
-      exit = employee.current_exit or return
-
-      {
-        last_working_day: exit.last_working_day,
-        let_go: exit.let_go,
-        recorded_by: exit.recorded_by.name,
-        recorded_on: exit.recorded_on,
-        note: exit.note
       }
     end
   end
