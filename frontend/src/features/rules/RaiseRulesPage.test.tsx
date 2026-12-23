@@ -215,8 +215,8 @@ describe('Appraisal rules page', () => {
     expect(within(notes).getAllByRole('listitem').map((r) => r.textContent)).toEqual([
       'Ratings are for 1 Apr 2026 – 31 Mar 2027, and the raise applies from 1 Apr 2027.',
       'People not rated by their manager are counted as rated 6.',
-      'People leaving within 60 days after the raise date get no raise.',
-      'People who joined after 1 Oct 2026, less than 6 months before the raise, get no raise.',
+      'People leaving within 60 days after the raise date are not applicable for this appraisal cycle.',
+      'People who joined after 1 Oct 2026, less than 6 months before the raise, are not applicable for this appraisal cycle.',
       'The default applies to every country and department; a rule override changes it for some, and a later override wins where they overlap.',
       'A bonus is a % of the yearly salary before the raise, paid once and never added to the salary.',
       'Apply saves the rules; pay changes only when you publish the cycle.',

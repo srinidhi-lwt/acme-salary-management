@@ -21,8 +21,8 @@ export function CycleNotes({ cycle }: { cycle: Pick<ReviewCycle, 'starts_on' | '
   const points: { text: string; draftOnly?: boolean }[] = [
     { text: `Ratings are for ${formatDate(cycle.starts_on)} – ${formatDate(cycle.ends_on)}, and the raise applies from ${raiseOn}.` },
     { text: `People not rated by their manager are counted as rated ${NOT_RATED_SCORE}.`, draftOnly: true },
-    { text: `People leaving within ${NOTICE_DAYS} days after the raise date get no raise.` },
-    { text: `People who joined after ${formatDate(sixMonthsBefore(cycle.raise_effective_on))}, less than 6 months before the raise, get no raise.` },
+    { text: `People leaving within ${NOTICE_DAYS} days after the raise date are not applicable for this appraisal cycle.` },
+    { text: `People who joined after ${formatDate(sixMonthsBefore(cycle.raise_effective_on))}, less than 6 months before the raise, are not applicable for this appraisal cycle.` },
     { text: 'The default applies to every country and department; a rule override changes it for some, and a later override wins where they overlap.' },
     { text: 'A bonus is a % of the yearly salary before the raise, paid once and never added to the salary.' },
     { text: 'Apply saves the rules; pay changes only when you publish the cycle.', draftOnly: true },
