@@ -49,7 +49,7 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
               <Table.Tr key={line.id} bg={line.upcoming ? 'orange.0' : undefined}>
                 <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(line.added_on)}</Table.Td>
                 <Table.Td>
-                  <Group gap={8} wrap="nowrap">
+                  <Group gap={8} wrap="wrap">
                     <ReasonMark reason={line.reason} />
                     <Text size="sm" fw={500} style={{ whiteSpace: 'nowrap' }}>
                       {REASONS[line.reason].label}

@@ -45,6 +45,22 @@ describe('EmployeePage', () => {
     expect(history[14]).toHaveTextContent('₹1,00,000₹3,00,000')
   })
 
+  it('shows a grant and bonus from a published round as upcoming, apart from the total so far', async () => {
+    const published = {
+      ...ben.salary_history[13], id: 15, added_on: '2027-04-01', is_current: false, upcoming: true,
+      annual_salary: 2_805_000.5, review_cycle: 'FY 2026–27', bonus_amount: 204_000.25, rsu_grant_value: 255_000,
+    }
+    fakeApi(200, { ...ben, salary_history: [...ben.salary_history, published] })
+    renderWithProviders(<EmployeePage id={5936} />)
+
+    const panel = await screen.findByTestId('bonus-and-rsus')
+    expect(within(panel).getByText('Total RSUs granted').nextElementSibling).toHaveTextContent('₹4,40,000')
+    expect(within(panel).getByText(/2 grants · latest 1 Apr 2022 · next ₹2,55,000 on 1 Apr 2027/)).toBeInTheDocument()
+    expect(within(panel).getByText(/next ₹2,04,000.25 on 1 Apr 2027/)).toBeInTheDocument()
+    const first = within(screen.getByRole('table', { name: 'RSU grants' })).getAllByRole('row')[1]
+    expect(first).toHaveTextContent('1 Apr 2027FY 2026–27 roundUpcoming₹2,55,000₹6,95,000')
+  })
+
   it('shows the pay summary and every history line, newest first', async () => {
     fakeApi(200, ben)
     renderWithProviders(<EmployeePage id={5936} />)

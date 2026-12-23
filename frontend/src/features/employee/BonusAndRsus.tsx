@@ -1,4 +1,4 @@
-import { Group, Paper, SimpleGrid, Table, Text, Title } from '@mantine/core'
+import { Badge, Group, Paper, SimpleGrid, Table, Text, Title } from '@mantine/core'
 
 import type { SalaryLine } from '../../api/employeeDetails'
 import { formatDate, formatMoney } from '../../lib/format'
@@ -26,17 +26,23 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
 
 // A person's bonuses and RSU grants, from their joining and year-end lines.
 // Neither is part of the yearly salary. Each RSU grant stands alone: the
-// total is the sum of every grant. Vesting is Payroll's, not shown here.
+// total is the sum of every grant made so far; one from a published round
+// shows as upcoming until its date. Vesting is Payroll's, not shown here.
 export function BonusAndRsus({ lines }: { lines: SalaryLine[] }) {
-  const grants = lines.filter((line) => line.rsu_grant_value)
-  const bonuses = lines.filter((line) => line.bonus_amount)
+  const allGrants = lines.filter((line) => line.rsu_grant_value)
+  const grants = allGrants.filter((line) => !line.upcoming)
+  const nextGrant = allGrants.find((line) => line.upcoming)
+  const bonuses = lines.filter((line) => line.bonus_amount && !line.upcoming)
+  const nextBonus = lines.find((line) => line.bonus_amount && line.upcoming)
   const lastBonus = bonuses.at(-1)
   const currency = lines[0]?.currency ?? 'USD'
-  const grantRows = grants.map((line, i) => ({
+  const grantRows = allGrants.map((line, i) => ({
     line,
-    total: grants.slice(0, i + 1).reduce((sum, grant) => sum + (grant.rsu_grant_value ?? 0), 0),
+    total: allGrants.slice(0, i + 1).reduce((sum, grant) => sum + (grant.rsu_grant_value ?? 0), 0),
   }))
-  const runningTotal = grantRows.at(-1)?.total ?? 0
+  const runningTotal = grants.reduce((sum, grant) => sum + (grant.rsu_grant_value ?? 0), 0)
+  const upcoming = (line: SalaryLine | undefined, amount: number | null | undefined) =>
+    line && amount ? ` · next ${formatMoney(amount, line.currency)} on ${formatDate(line.added_on)}` : ''
 
   return (
     <Paper withBorder radius="md" data-testid="bonus-and-rsus">
@@ -52,16 +58,16 @@ export function BonusAndRsus({ lines }: { lines: SalaryLine[] }) {
         <Figure
           label="Total RSUs granted"
           value={formatMoney(runningTotal, currency)}
-          detail={
+          detail={`${
             grants.length === 0
-              ? 'No RSU grants'
+              ? 'No RSU grants yet'
               : `${grants.length} ${grants.length === 1 ? 'grant' : 'grants'} · latest ${formatDate(grants.at(-1)!.added_on)}`
-          }
+          }${upcoming(nextGrant, nextGrant?.rsu_grant_value)}`}
         />
         <Figure
           label="Last bonus"
           value={lastBonus ? formatMoney(lastBonus.bonus_amount!, lastBonus.currency) : '—'}
-          detail={lastBonus ? `${cameWith(lastBonus)} · paid once` : 'No bonus yet'}
+          detail={`${lastBonus ? `${cameWith(lastBonus)} · paid once` : 'No bonus yet'}${upcoming(nextBonus, nextBonus?.bonus_amount)}`}
         />
       </SimpleGrid>
       {grantRows.length > 0 && (
@@ -78,7 +84,14 @@ export function BonusAndRsus({ lines }: { lines: SalaryLine[] }) {
             {[...grantRows].reverse().map(({ line, total }) => (
               <Table.Tr key={line.id}>
                 <Table.Td style={{ whiteSpace: 'nowrap' }}>{formatDate(line.added_on)}</Table.Td>
-                <Table.Td>{cameWith(line)}</Table.Td>
+                <Table.Td>
+                  {cameWith(line)}
+                  {line.upcoming && (
+                    <Badge size="sm" variant="light" color="orange" tt="none" ml={8}>
+                      Upcoming
+                    </Badge>
+                  )}
+                </Table.Td>
                 <Table.Td ta="right" style={NUM}>
                   {formatMoney(line.rsu_grant_value!, line.currency)}
                 </Table.Td>

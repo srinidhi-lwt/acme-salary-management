@@ -203,7 +203,7 @@ function PayDetails({ details }: { details: EmployeeDetails }) {
     <>
       <PaySummaryCards summary={summary} />
       <SalaryChart lines={withChanges(upToToday)} until={details.employee.exited_on} />
-      <BonusAndRsus lines={upToToday} />
+      <BonusAndRsus lines={details.salary_history} />
       <PayHistoryTable lines={withChanges(details.salary_history)} />
     </>
   )
