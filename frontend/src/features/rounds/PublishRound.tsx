@@ -129,7 +129,7 @@ function PreviewBody({ data, cycle }: { data: Publication; cycle: ReviewCycle })
         </Table.Tbody>
       </Table>
 
-      <Table.ScrollContainer minWidth={1000} mah={360}>
+      <Table.ScrollContainer minWidth={1000} maxHeight={420}>
         <Table verticalSpacing="xs" horizontalSpacing="md" stickyHeader aria-label="New pay lines">
           <Table.Thead>
             <Table.Tr>
