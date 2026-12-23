@@ -1,9 +1,10 @@
-import { ActionIcon, Alert, Button, Group, MultiSelect, NumberInput, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Group, MultiSelect, NumberInput, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useState } from 'react'
 
 import type { ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
 import type { ExceptionDraft } from './ruleSet'
 import { diff, emptyException, evaluate, fromDraft, needsPromotion, parseException, peopleLabel, toDraft } from './ruleSet'
+import { OpenCloseButton } from './OpenCloseButton'
 
 type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 
@@ -64,19 +65,11 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
         <Title order={3} fz={18}>
           {title}
         </Title>
-        <ActionIcon
-          variant={opened ? 'subtle' : 'filled'}
-          color={opened ? 'gray' : 'grape'}
-          size="lg"
-          radius="xl"
+        <OpenCloseButton
+          open={opened}
+          label={opened ? `Close: ${title}` : `Open: ${title}`}
           onClick={opened ? close : () => setOpened(true)}
-          aria-label={opened ? `Close: ${title}` : `Open: ${title}`}
-          aria-expanded={opened}
-        >
-          <Text fz={22} lh={1} c="inherit">
-            {opened ? '×' : '+'}
-          </Text>
-        </ActionIcon>
+        />
       </Group>
       {opened && (
       <Stack gap="md" mt="md">

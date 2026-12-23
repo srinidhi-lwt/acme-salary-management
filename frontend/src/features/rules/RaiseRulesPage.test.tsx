@@ -241,7 +241,8 @@ describe('Appraisal rules page', () => {
     await openOverride()
     await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 9 in India gets 12% +5')
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
-    expect(screen.getAllByTestId('exception')[1]).toHaveTextContent('Not applied yet')
+    // A new override says nothing about who added it until it is applied.
+    expect(screen.getAllByTestId('exception')[1]).not.toHaveTextContent(/Added by|Not applied yet/)
     expect(document.body).not.toHaveTextContent(/\btiles?\b|288|Rules changed/)
   })
 

@@ -27,6 +27,7 @@ import { RuleHistory } from './RuleHistory'
 import { CycleNotes } from './CycleNotes'
 import { BonusWord, ExceptionSentence, PercentWord } from './RuleWords'
 import type { DefaultDraft } from './ruleSet'
+import { OpenCloseButton } from './OpenCloseButton'
 import {
   andList,
   defaultCycle,
@@ -196,16 +197,12 @@ function CycleRules({ page }: { page: Page }) {
               </Text>
               <Group gap="sm" wrap="nowrap">
                 {defaultOpen && (
-                  <AddedBy added={sameDefault(page.rule_set?.default, lines) ? page.rule_set?.default_added : undefined} draft={draft} />
+                  <AddedBy added={sameDefault(page.rule_set?.default, lines) ? page.rule_set?.default_added : undefined} />
                 )}
                 {draft && !page.rule_set && (
-                  <ActionIcon
-                    variant={defaultOpen ? 'subtle' : 'filled'}
-                    color={defaultOpen ? 'gray' : 'grape'}
-                    size="lg"
-                    radius="xl"
-                    aria-label={defaultOpen ? 'Close: Default rule' : 'Open: Add the default rule'}
-                    aria-expanded={defaultOpen}
+                  <OpenCloseButton
+                    open={defaultOpen}
+                    label={defaultOpen ? 'Close: Default rule' : 'Open: Add the default rule'}
                     onClick={() => {
                       // × clears what was typed, overrides too; nothing was applied yet.
                       if (defaultOpen) {
@@ -215,11 +212,7 @@ function CycleRules({ page }: { page: Page }) {
                       }
                       setDefaultOpen(!defaultOpen)
                     }}
-                  >
-                    <Text fz={22} lh={1} c="inherit">
-                      {defaultOpen ? '×' : '+'}
-                    </Text>
-                  </ActionIcon>
+                  />
                 )}
               </Group>
             </Group>
@@ -332,7 +325,7 @@ function CycleRules({ page }: { page: Page }) {
                           <ExceptionSentence line={line} lists={page} />
                         </Text>
                         <Group gap="xs">
-                          <AddedBy added={line.added} draft={draft} />
+                          <AddedBy added={line.added} />
                           <Text size="xs" c="dimmed">
                             · {peopleLabel(peopleCovered(line, page, people))} rated
                           </Text>
@@ -462,9 +455,9 @@ function CycleRules({ page }: { page: Page }) {
   )
 }
 
-// "Added by Meera Iyer · 23 Dec 2026", or "Not applied yet" while it's new.
-function AddedBy({ added, draft }: { added?: Added; draft: boolean }) {
-  if (!added) return draft ? <Text size="xs" c="grape.7" fw={600}>Not applied yet</Text> : null
+// "Added by Meera Iyer · 23 Dec 2026"; nothing while it's new.
+function AddedBy({ added }: { added?: Added }) {
+  if (!added) return null
   return (
     <Text size="xs" c="dimmed">
       Added by <b>{added.by}</b> · {formatDate(added.at.slice(0, 10))}
