@@ -8,7 +8,7 @@ import { RaiseRulesPage } from './RaiseRulesPage'
 
 const draft: ReviewCycleSummary = {
   id: 15, name: 'FY 2026–27', starts_on: '2026-04-01', ends_on: '2027-03-31', raise_effective_on: '2027-04-01',
-  status: 'draft', reviews: 7847, batches: 0,
+  status: 'draft', reviews: 7847, in_round: 7617, batches: 0,
 }
 const raised: ReviewCycleSummary = {
   ...draft, id: 14, name: 'FY 2025–26', starts_on: '2025-04-01', ends_on: '2026-03-31', raise_effective_on: '2026-04-01',

@@ -7,6 +7,8 @@ export type Route =
   | { name: 'list' }
   | { name: 'employee'; id: number }
   | { name: 'raise_rules' }
+  | { name: 'rounds' }
+  | { name: 'round'; id: number }
   | { name: 'not_found' }
 
 export function matchRoute(pathname: string): Route {
@@ -14,6 +16,9 @@ export function matchRoute(pathname: string): Route {
   const employee = /^\/employees\/(\d+)\/?$/.exec(pathname)
   if (employee) return { name: 'employee', id: Number(employee[1]) }
   if (/^\/raise-rules\/?$/.test(pathname)) return { name: 'raise_rules' }
+  if (/^\/rounds\/?$/.test(pathname)) return { name: 'rounds' }
+  const round = /^\/rounds\/(\d+)\/?$/.exec(pathname)
+  if (round) return { name: 'round', id: Number(round[1]) }
   return { name: 'not_found' }
 }
 

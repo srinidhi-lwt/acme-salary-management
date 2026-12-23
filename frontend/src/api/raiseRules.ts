@@ -14,8 +14,9 @@ export type ReviewCycle = {
 }
 
 export type ReviewCycleSummary = ReviewCycle & {
-  // People rated in the cycle, and rule sets applied.
+  // People rated in the cycle, in its raise round, and rule sets applied.
   reviews: number
+  in_round: number
   batches: number
 }
 

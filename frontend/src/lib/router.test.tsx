@@ -11,6 +11,8 @@ afterEach(() => window.history.replaceState(null, '', '/'))
 describe('matchRoute', () => {
   it('knows the list and an employee page', () => {
     expect(matchRoute('/')).toEqual({ name: 'list' })
+    expect(matchRoute('/rounds')).toEqual({ name: 'rounds' })
+    expect(matchRoute('/rounds/15')).toEqual({ name: 'round', id: 15 })
     expect(matchRoute('/employees/5936')).toEqual({ name: 'employee', id: 5936 })
     expect(matchRoute('/employees/5936/')).toEqual({ name: 'employee', id: 5936 })
     expect(matchRoute('/raise-rules')).toEqual({ name: 'raise_rules' })

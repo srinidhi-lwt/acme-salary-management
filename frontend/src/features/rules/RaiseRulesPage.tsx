@@ -46,7 +46,8 @@ import {
 // pay changes. Earlier cycles show how their rounds were set.
 export function RaiseRulesPage() {
   const cycles = useQuery({ queryKey: ['review-cycles'], queryFn: fetchReviewCycles })
-  const [pickedCycle, setPickedCycle] = useState<number | null>(null)
+  // ?cycle=15 opens that cycle (from a round's page).
+  const [pickedCycle, setPickedCycle] = useState<number | null>(() => Number(new URLSearchParams(window.location.search).get('cycle')) || null)
   const cycleId = pickedCycle ?? defaultCycle(cycles.data?.review_cycles)?.id
   const page = useQuery({
     queryKey: ['raise-rules', cycleId],
