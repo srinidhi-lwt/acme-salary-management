@@ -5,18 +5,36 @@ module Api
   # left out and why, by country, rating and department.
   # GET /api/review_cycles/:id/publication: what publishing the round would
   # add, or why it can't yet. POST /api/review_cycles/:id/publish adds it.
+  # POST /api/review_cycles { start_year }: a new draft cycle, with its
+  # ratings from Performance management's file.
   class ReviewCyclesController < ApplicationController
     def index
       reviews = PerformanceReview.group(:review_cycle_id).count
       batches = RaiseRuleBatch.group(:review_cycle_id).count
 
       render json: {
+        years_to_create: ReviewCycle.years_to_create,
         review_cycles: ReviewCycle.newest_first.map do |cycle|
           ReviewCycleSerializer.new(cycle).as_json.merge(
             reviews: reviews.fetch(cycle.id, 0), in_round: RaiseRound.in_round(cycle).count, batches: batches.fetch(cycle.id, 0)
           )
         end
       }
+    end
+
+    def create
+      start_year = Integer(params.require(:start_year), exception: false)
+      unless ReviewCycle.years_to_create.include?(start_year)
+        return render json: { errors: [ "Pick this year or next, one without a cycle" ] }, status: :unprocessable_content
+      end
+
+      cycle = ReviewCycle.for_year(start_year, created_by: current_user)
+      ratings = nil
+      ReviewCycle.transaction do
+        cycle.save!
+        ratings = PerformanceRatingsFile.new.load_into!(cycle)
+      end
+      render json: { review_cycle: ReviewCycleSerializer.new(cycle).as_json, ratings: }, status: :created
     end
 
     def show
