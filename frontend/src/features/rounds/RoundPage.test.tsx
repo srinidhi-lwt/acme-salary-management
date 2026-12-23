@@ -48,6 +48,17 @@ describe('Raise rounds', () => {
     expect(within(first).getByRole('link', { name: 'FY 2026–27' })).toHaveAttribute('href', '/rounds/15')
   })
 
+  it('opens a round from anywhere on its row', async () => {
+    fakeApi()
+    window.history.pushState(null, '', '/rounds')
+    renderWithProviders(<RoundsPage />)
+
+    const table = await screen.findByRole('table', { name: 'Raise rounds' })
+    const second = within(table).getAllByRole('row')[2]
+    await userEvent.click(within(second).getByText('Published'))
+    expect(window.location.pathname).toBe('/rounds/14')
+  })
+
   it('shows who the round applies to, who is left out and why, and where they are', async () => {
     fakeApi()
     renderWithProviders(<RoundPage id={15} />)

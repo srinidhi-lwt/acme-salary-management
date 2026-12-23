@@ -4,8 +4,17 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchReviewCycles } from '../../api/raiseRules'
 import { formatDate } from '../../lib/format'
 import { Link } from '../../lib/Link'
+import { navigate } from '../../lib/router'
 
 const count = (n: number) => n.toLocaleString('en-IN')
+
+// The whole row opens the round; its name is the real link for keyboards
+// and new tabs.
+const openRow = (to: string) => (event: React.MouseEvent) => {
+  if ((event.target as HTMLElement).closest('a')) return
+  if (event.metaKey || event.ctrlKey) window.open(to, '_blank')
+  else navigate(to)
+}
 
 // Every raise round, newest first, with how many people it applies to.
 export function RoundsPage() {
@@ -41,7 +50,7 @@ export function RoundsPage() {
             </Table.Thead>
             <Table.Tbody>
               {cycles.data.review_cycles.map((cycle) => (
-                <Table.Tr key={cycle.id}>
+                <Table.Tr key={cycle.id} onClick={openRow(`/rounds/${cycle.id}`)} style={{ cursor: 'pointer' }}>
                   <Table.Td>
                     <Link to={`/rounds/${cycle.id}`} fw={600}>
                       {cycle.name}
