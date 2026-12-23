@@ -20,37 +20,6 @@ FOREIGN KEY ("country_id")
 );
 CREATE UNIQUE INDEX "index_employees_on_email" ON "employees" ("email") /*application='Backend'*/;
 CREATE INDEX "index_employees_on_country_id" ON "employees" ("country_id") /*application='Backend'*/;
-CREATE TABLE "salary_histories" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "employee_id" integer NOT NULL, "country_id" integer NOT NULL, "job_title_id" integer NOT NULL, "annual_salary" integer NOT NULL, "currency" varchar(3) NOT NULL, "added_on" date NOT NULL, "reason" varchar NOT NULL, "note" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "recorded_by_id" integer NOT NULL, review_cycle_id integer REFERENCES review_cycles (id) /*application='Backend'*/, bonus_amount integer CONSTRAINT bonus_on_joining_or_year_end CHECK (bonus_amount IS NULL OR (bonus_amount > 0 AND (reason = 'joining' OR review_cycle_id IS NOT NULL))) /*application='Backend'*/, rsu_grant_value integer CONSTRAINT rsu_on_joining_or_year_end CHECK (rsu_grant_value IS NULL OR (rsu_grant_value > 0 AND (reason = 'joining' OR review_cycle_id IS NOT NULL))) /*application='Backend'*/, CONSTRAINT "fk_rails_47d0b03983"
-FOREIGN KEY ("recorded_by_id")
-  REFERENCES "users" ("id")
-, CONSTRAINT "fk_rails_a3b36de813"
-FOREIGN KEY ("employee_id")
-  REFERENCES "employees" ("id")
-, CONSTRAINT "fk_rails_40f071312f"
-FOREIGN KEY ("country_id")
-  REFERENCES "countries" ("id")
-, CONSTRAINT "fk_rails_898a7f469a"
-FOREIGN KEY ("job_title_id")
-  REFERENCES "job_titles" ("id")
-, CONSTRAINT annual_salary_positive CHECK (annual_salary > 0), CONSTRAINT reason_allowed CHECK (reason IN ('joining', 'annual_raise', 'promotion', 'adjustment', 'correction')));
-CREATE INDEX "index_salary_histories_on_country_id" ON "salary_histories" ("country_id") /*application='Backend'*/;
-CREATE INDEX "index_salary_histories_on_job_title_id" ON "salary_histories" ("job_title_id") /*application='Backend'*/;
-CREATE INDEX "index_salary_histories_on_employee_id_and_added_on" ON "salary_histories" ("employee_id", "added_on") /*application='Backend'*/;
-CREATE INDEX "index_salary_histories_on_reason_and_added_on" ON "salary_histories" ("reason", "added_on") /*application='Backend'*/;
-CREATE INDEX "index_salary_histories_on_recorded_by_id" ON "salary_histories" ("recorded_by_id") /*application='Backend'*/;
-CREATE INDEX "index_salary_histories_latest_line" ON "salary_histories" ("employee_id") /*application='Backend'*/;
-CREATE TRIGGER salary_histories_no_back_dating BEFORE INSERT ON salary_histories WHEN EXISTS (SELECT 1 FROM salary_histories s WHERE s.employee_id = NEW.employee_id AND s.added_on > NEW.added_on) BEGIN SELECT RAISE(ABORT, 'a salary line can''t be dated before the person''s latest line'); END;
-CREATE TRIGGER salary_histories_never_updated BEFORE UPDATE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be changed'); END;
-CREATE TRIGGER salary_histories_never_deleted BEFORE DELETE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be deleted'); END;
-CREATE VIEW current_salaries AS
-SELECT s.* FROM salary_histories s
-WHERE s.added_on <= date('now')
-  AND NOT EXISTS (
-    SELECT 1 FROM salary_histories later
-    WHERE later.employee_id = s.employee_id AND later.added_on <= date('now') AND later.id > s.id
-  )
- /*application='Backend'*/
-/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id,review_cycle_id,bonus_amount,rsu_grant_value) */;
 CREATE INDEX "index_employees_on_last_working_day" ON "employees" ("last_working_day") /*application='Backend'*/;
 CREATE TABLE "rating_levels" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "score" integer NOT NULL, "out_of" integer DEFAULT 10 NOT NULL, "label" varchar NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT rating_score_within_scale CHECK (score BETWEEN 1 AND out_of));
 CREATE UNIQUE INDEX "index_rating_levels_on_score" ON "rating_levels" ("score") /*application='Backend'*/;
@@ -76,7 +45,6 @@ CREATE INDEX "index_performance_reviews_on_rating_level_id" ON "performance_revi
 CREATE UNIQUE INDEX "index_performance_reviews_one_per_cycle" ON "performance_reviews" ("review_cycle_id", "employee_id") /*application='Backend'*/;
 CREATE TRIGGER performance_reviews_never_updated BEFORE UPDATE ON performance_reviews BEGIN SELECT RAISE(ABORT, 'performance reviews are only ever added: they cannot be changed'); END;
 CREATE TRIGGER performance_reviews_never_deleted BEFORE DELETE ON performance_reviews BEGIN SELECT RAISE(ABORT, 'performance reviews are only ever added: they cannot be deleted'); END;
-CREATE INDEX "index_salary_histories_on_review_cycle_id" ON "salary_histories" ("review_cycle_id") /*application='Backend'*/;
 CREATE TABLE "raise_rule_batches" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "review_cycle_id" integer NOT NULL, "created_by_id" integer NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_7cf696c06c"
 FOREIGN KEY ("review_cycle_id")
   REFERENCES "review_cycles" ("id")
@@ -122,7 +90,43 @@ CREATE TRIGGER raise_rule_lines_never_updated BEFORE UPDATE ON raise_rule_lines 
 CREATE TRIGGER raise_rule_lines_never_deleted BEFORE DELETE ON raise_rule_lines BEGIN SELECT RAISE(ABORT, 'raise rule lines are only ever added: they cannot be deleted'); END;
 CREATE TRIGGER raise_rules_never_updated BEFORE UPDATE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be changed'); END;
 CREATE TRIGGER raise_rules_never_deleted BEFORE DELETE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be deleted'); END;
+CREATE TABLE "salary_histories" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "employee_id" integer NOT NULL, "country_id" integer NOT NULL, "job_title_id" integer NOT NULL, "annual_salary" decimal(14,2) NOT NULL, "currency" varchar(3) NOT NULL, "added_on" date NOT NULL, "reason" varchar NOT NULL, "note" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "recorded_by_id" integer NOT NULL, "review_cycle_id" integer, "bonus_amount" decimal(14,2), "rsu_grant_value" decimal(14,2), CONSTRAINT "fk_rails_a5642d546c"
+FOREIGN KEY ("review_cycle_id")
+  REFERENCES "review_cycles" ("id")
+, CONSTRAINT "fk_rails_47d0b03983"
+FOREIGN KEY ("recorded_by_id")
+  REFERENCES "users" ("id")
+, CONSTRAINT "fk_rails_a3b36de813"
+FOREIGN KEY ("employee_id")
+  REFERENCES "employees" ("id")
+, CONSTRAINT "fk_rails_40f071312f"
+FOREIGN KEY ("country_id")
+  REFERENCES "countries" ("id")
+, CONSTRAINT "fk_rails_898a7f469a"
+FOREIGN KEY ("job_title_id")
+  REFERENCES "job_titles" ("id")
+, CONSTRAINT bonus_on_joining_or_year_end CHECK (bonus_amount IS NULL OR (bonus_amount > 0 AND (reason = 'joining' OR review_cycle_id IS NOT NULL))), CONSTRAINT rsu_on_joining_or_year_end CHECK (rsu_grant_value IS NULL OR (rsu_grant_value > 0 AND (reason = 'joining' OR review_cycle_id IS NOT NULL))), CONSTRAINT annual_salary_positive CHECK (annual_salary > 0), CONSTRAINT reason_allowed CHECK (reason IN ('joining', 'annual_raise', 'promotion', 'adjustment', 'correction')));
+CREATE INDEX "index_salary_histories_on_country_id" ON "salary_histories" ("country_id") /*application='Backend'*/;
+CREATE INDEX "index_salary_histories_on_job_title_id" ON "salary_histories" ("job_title_id") /*application='Backend'*/;
+CREATE INDEX "index_salary_histories_on_employee_id_and_added_on" ON "salary_histories" ("employee_id", "added_on") /*application='Backend'*/;
+CREATE INDEX "index_salary_histories_on_reason_and_added_on" ON "salary_histories" ("reason", "added_on") /*application='Backend'*/;
+CREATE INDEX "index_salary_histories_on_recorded_by_id" ON "salary_histories" ("recorded_by_id") /*application='Backend'*/;
+CREATE INDEX "index_salary_histories_latest_line" ON "salary_histories" ("employee_id") /*application='Backend'*/;
+CREATE INDEX "index_salary_histories_on_review_cycle_id" ON "salary_histories" ("review_cycle_id") /*application='Backend'*/;
+CREATE TRIGGER salary_histories_no_back_dating BEFORE INSERT ON salary_histories WHEN EXISTS (SELECT 1 FROM salary_histories s WHERE s.employee_id = NEW.employee_id AND s.added_on > NEW.added_on) BEGIN SELECT RAISE(ABORT, 'a salary line can''t be dated before the person''s latest line'); END;
+CREATE TRIGGER salary_histories_never_updated BEFORE UPDATE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be changed'); END;
+CREATE TRIGGER salary_histories_never_deleted BEFORE DELETE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be deleted'); END;
+CREATE VIEW current_salaries AS
+SELECT s.* FROM salary_histories s
+WHERE s.added_on <= date('now')
+  AND NOT EXISTS (
+    SELECT 1 FROM salary_histories later
+    WHERE later.employee_id = s.employee_id AND later.added_on <= date('now') AND later.id > s.id
+  )
+ /*application='Backend'*/ /*application='Backend'*/
+/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id,review_cycle_id,bonus_amount,rsu_grant_value) */;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223140000'),
 ('20261223131000'),
 ('20261223130000'),
 ('20261223120000'),

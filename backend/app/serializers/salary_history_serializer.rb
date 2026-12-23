@@ -18,7 +18,7 @@ class SalaryHistorySerializer
       recorded_on: @line.created_at.to_date,
       reason: @line.reason,
       note: @line.note,
-      annual_salary: @line.annual_salary,
+      annual_salary: SalaryHistory.money(@line.annual_salary),
       currency: @line.currency,
       job_title: @line.job_title.title,
       department: @line.job_title.department.name,
@@ -27,8 +27,8 @@ class SalaryHistorySerializer
       review_cycle: @line.review_cycle&.name,
       # One-time cash bonus, and RSU grant value granted on added_on, in
       # the line's currency; nil when none. Never part of annual_salary.
-      bonus_amount: @line.bonus_amount,
-      rsu_grant_value: @line.rsu_grant_value
+      bonus_amount: SalaryHistory.money(@line.bonus_amount),
+      rsu_grant_value: SalaryHistory.money(@line.rsu_grant_value)
     }
   end
 end

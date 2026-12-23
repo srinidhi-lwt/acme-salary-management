@@ -5,9 +5,10 @@ RSpec.describe SalaryHistory do
     expect(build(:salary_history)).to be_valid
   end
 
-  it "needs a whole, positive yearly salary" do
+  it "needs a positive yearly salary, exact to 2 decimals at most" do
     expect(build(:salary_history, annual_salary: 0)).not_to be_valid
-    expect(build(:salary_history, annual_salary: 1500.5)).not_to be_valid
+    expect(build(:salary_history, annual_salary: 1500.555)).not_to be_valid
+    expect(build(:salary_history, annual_salary: 1500.55)).to be_valid
   end
 
   it "only accepts the five reasons" do
@@ -41,9 +42,10 @@ RSpec.describe SalaryHistory do
       expect { line.save!(validate: false) }.to raise_error(ActiveRecord::StatementInvalid, /bonus_on_joining_or_year_end/)
     end
 
-    it "is a whole, positive amount; empty means none" do
+    it "is a positive amount, to 2 decimals at most; empty means none" do
       expect(build(:salary_history, bonus_amount: 0)).not_to be_valid
-      expect(build(:salary_history, rsu_grant_value: 10.5)).not_to be_valid
+      expect(build(:salary_history, rsu_grant_value: 10.555)).not_to be_valid
+      expect(build(:salary_history, rsu_grant_value: 10.55)).to be_valid
       expect(build(:salary_history, bonus_amount: nil, rsu_grant_value: nil)).to be_valid
     end
   end

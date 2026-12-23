@@ -57,8 +57,10 @@ class SalaryChange
 
   # The pay a change can be: [lowest, highest], from the current pay.
   def self.pay_range(current_pay, reason)
-    highest = current_pay * (100 + MAX_CHANGE_PERCENT) / 100
-    lowest = reason == "correction" ? (current_pay * (100 - MAX_CHANGE_PERCENT) + 99) / 100 : current_pay + 1
+    # HR types whole amounts; today's pay may have decimals after a round.
+    pay = current_pay.to_d
+    highest = (pay * (100 + MAX_CHANGE_PERCENT) / 100).floor
+    lowest = reason == "correction" ? (pay * (100 - MAX_CHANGE_PERCENT) / 100).ceil : pay.floor + 1
     [ lowest, highest ]
   end
 

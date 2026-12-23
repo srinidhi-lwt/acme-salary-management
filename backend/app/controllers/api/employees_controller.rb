@@ -60,7 +60,7 @@ module Api
         reasons: SalaryChange.reasons_for(employee),
         months: SalaryChange.months_for(employee),
         max_change_percent: SalaryChange::MAX_CHANGE_PERCENT,
-        base: { annual_salary: current.annual_salary, added_on: current.added_on, job_title: current.job_title.title,
+        base: { annual_salary: SalaryHistory.money(current.annual_salary), added_on: current.added_on, job_title: current.job_title.title,
                 upcoming: current.added_on > Date.current },
         current_job_title_id: current.job_title_id,
         promotion_titles: titles.select { |t| t.senior_to?(current.job_title) }.map { |t| { id: t.id, title: t.title } },

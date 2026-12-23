@@ -10,7 +10,12 @@ describe('formatMoney', () => {
     expect(formatMoney(2_160_000, 'INR')).toBe('₹21,60,000')
   })
 
-  it('formats each currency in its own country style, with no decimals', () => {
+  it('shows exact amounts: 2 decimals when there are any, none for whole amounts', () => {
+    expect(formatMoney(1_092_512.5, 'INR')).toBe('₹10,92,512.50')
+    expect(formatMoney(132_000.25, 'USD')).toBe('$132,000.25')
+  })
+
+  it('formats each currency in its own country style, with no decimals for whole amounts', () => {
     expect(formatMoney(98_000, 'USD')).toBe('$98,000')
     expect(formatMoney(72_000, 'GBP')).toBe('£72,000')
     expect(plain(formatMoney(84_000, 'EUR'))).toBe('84.000 €')

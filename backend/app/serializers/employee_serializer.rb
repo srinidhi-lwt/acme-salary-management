@@ -20,10 +20,10 @@ class EmployeeSerializer
       status: @employee.status,
       job_title: current&.job_title&.title,
       department: current&.job_title&.department&.name,
-      annual_salary: current&.annual_salary,
+      annual_salary: SalaryHistory.money(current&.annual_salary),
       currency: current&.currency,
       # Pay recorded ahead of its date, shown under today's pay.
-      upcoming_salary: upcoming && { annual_salary: upcoming.annual_salary, added_on: upcoming.added_on, reason: upcoming.reason }
+      upcoming_salary: upcoming && { annual_salary: SalaryHistory.money(upcoming.annual_salary), added_on: upcoming.added_on, reason: upcoming.reason }
     }
   end
 end

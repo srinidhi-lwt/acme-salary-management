@@ -16,11 +16,15 @@ const LOCALE_FOR_CURRENCY: Record<string, string> = {
   SGD: 'en-SG',
 }
 
+// Pay is exact: whole amounts show no decimals, others show 2 (₹8,20,000;
+// ₹10,92,512.50). Never rounded to a whole unit.
 export function formatMoney(amount: number, currency: string): string {
+  const digits = Number.isInteger(amount) ? 0 : 2
   return new Intl.NumberFormat(LOCALE_FOR_CURRENCY[currency] ?? 'en-US', {
     style: 'currency',
     currency,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
   }).format(amount)
 }
 
