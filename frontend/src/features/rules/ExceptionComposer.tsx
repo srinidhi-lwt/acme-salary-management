@@ -1,9 +1,9 @@
-import { Alert, Button, Divider, Group, MultiSelect, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Group, MultiSelect, Paper, Stack, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 
 import type { ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
 import type { ExceptionDraft } from './ruleSet'
-import { diff, emptyException, evaluate, fromDraft, needsPromotion, parseException, peopleLabel, toDraft } from './ruleSet'
+import { diff, emptyException, evaluate, fromDraft, needsPromotion, peopleLabel, toDraft } from './ruleSet'
 import { Dot, PercentInput } from './DefaultRow'
 import classes from './DefaultRow.module.css'
 import { OpenCloseButton } from './OpenCloseButton'
@@ -21,15 +21,14 @@ type Props = {
   onCancel: () => void
 }
 
-// Write an exception by typing it ("rating 9 in Germany gets 12% +5") or
-// by picking each part; see what it would change before adding it. Closed
+// Write an exception by picking each part, as one sentence like the
+// default; see what it would change before adding it. Closed
 // until + opens it; × closes it and clears it (and stops an edit).
 // Changing an override opens it straight away.
 export function ExceptionComposer({ lists, people, set, editing, onSave, onCancel }: Props) {
   const [draft, setDraft] = useState<ExceptionDraft>(() =>
     editing === null ? emptyException : toDraft(set.exceptions[editing]),
   )
-  const [text, setText] = useState('')
   const [opened, setOpened] = useState(editing !== null)
   const update = (patch: Partial<ExceptionDraft>) => setDraft((d) => ({ ...d, ...patch }))
 
@@ -50,12 +49,10 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
     if (!line || !change?.any) return
     onSave(line)
     setDraft(emptyException)
-    setText('')
     setOpened(false)
   }
   const close = () => {
     setDraft(emptyException)
-    setText('')
     setOpened(false)
     onCancel()
   }
@@ -76,19 +73,6 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
       {opened && (
       <Stack gap="md" mt="md">
 
-        <TextInput
-          label="Type it"
-          placeholder="e.g. rating 9 and 10 in Germany and Sales gets 12% +5 bonus 10"
-          description="Ratings (also “8 to 10”), countries, departments, the raise %, + what a promotion adds, then bonus"
-          value={text}
-          onChange={(event) => {
-            setText(event.currentTarget.value)
-            setDraft(parseException(event.currentTarget.value, lists))
-          }}
-          onKeyDown={(event) => event.key === 'Enter' && save()}
-        />
-
-        <Divider label="or pick each part" labelPosition="left" />
 
         {/* The same sentence as the default: who, then what they get. */}
         <Stack gap="sm">

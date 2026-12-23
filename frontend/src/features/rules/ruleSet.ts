@@ -263,56 +263,6 @@ export function sameRuleSet(a: RuleSet | null, b: RuleSet): boolean {
   )
 }
 
-// ---- Typing an exception ----
-
-const ALIASES: Record<string, string> = { uk: 'GB', usa: 'US', us: 'US', america: 'US', britain: 'GB' }
-
-// Reads "rating 10 in India gets 18% +5 bonus 15" into an exception: the
-// ratings (also "8 to 10", "8 and above"), countries (by name or code),
-// departments, the raise (the number with %), what a promotion adds (the
-// number after +) and the bonus % (the number after, or before, "bonus").
-const NUMBER = String.raw`(\d+(?:\.\d+)?)\s*%?`
-function takeNamed(text: string, name: string): [number | '', string] {
-  const after = new RegExp(String.raw`\b${name}s?\s*(?:of\s*)?${NUMBER}`)
-  const before = new RegExp(String.raw`${NUMBER}\s*(?:in\s*)?\b${name}s?\b`)
-  const match = after.exec(text) ?? before.exec(text)
-  return match ? [Number(match[1]), text.replace(match[0], ' ')] : ['', text]
-}
-
-export function parseException(text: string, lists: Lists): ExceptionDraft {
-  const [bonus, lower] = takeNamed(` ${text.toLowerCase()} `, 'bonus')
-  const promoMatch = /\+\s*(\d+(?:\.\d+)?)\s*%?/.exec(lower)
-  const withoutPromo = lower.replace(/\+\s*\d+(?:\.\d+)?\s*%?/g, ' ')
-  const raiseMatch = /(\d+(?:\.\d+)?)\s*%/.exec(withoutPromo)
-  const rest = withoutPromo.replace(/\d+(?:\.\d+)?\s*%/g, ' ')
-  const word = (w: string) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^a-z0-9])`).test(rest)
-
-  const scores = lists.rating_levels.map((l) => l.score)
-  let picked: number[] = []
-  const range = /\b(\d{1,2})\s*(?:to|-|–)\s*(\d{1,2})\b/.exec(rest)
-  const above = /\b(\d{1,2})\s*(?:and above|or more|and up)\b/.exec(rest)
-  if (range) picked = scores.filter((s) => s >= Number(range[1]) && s <= Number(range[2]))
-  else if (above) picked = scores.filter((s) => s >= Number(above[1]))
-  else picked = scores.filter((s) => new RegExp(`(^|[^0-9.])${s}($|[^0-9.%])`).test(rest))
-
-  const codes = new Set(
-    Object.entries(ALIASES)
-      .filter(([alias]) => word(alias))
-      .map(([, code]) => code),
-  )
-  const countries = lists.countries.filter((c) => word(c.name.toLowerCase()) || codes.has(c.code))
-  const departments = lists.departments.filter((d) => word(d.name.toLowerCase()))
-
-  return {
-    rating_level_ids: lists.rating_levels.filter((l) => picked.includes(l.score)).map((l) => l.id),
-    country_ids: countries.map((c) => c.id),
-    department_ids: departments.map((d) => d.id),
-    raise: raiseMatch ? Number(raiseMatch[1]) : '',
-    promo: promoMatch ? Number(promoMatch[1]) : '',
-    bonus,
-  }
-}
-
 // "9 and 10", "8, 9 and 10"
 export function andList(items: string[]): string {
   if (items.length <= 1) return items.join('')

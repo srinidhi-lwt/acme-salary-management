@@ -6,7 +6,6 @@ import {
   defaultLines,
   diff,
   evaluate,
-  parseException,
   peopleByTile,
   percent,
   replacedBy,
@@ -83,34 +82,6 @@ describe('replacedBy', () => {
       { total: 1, replaced: 1, by: [2] },
       { total: 4, replaced: 0, by: [] },
     ])
-  })
-})
-
-describe('parseException', () => {
-  it('reads ratings, countries, departments, the raise and the promotion', () => {
-    expect(parseException('rating 9 in Germany and Sales gets 12% +5', lists)).toMatchObject({
-      rating_level_ids: [3], country_ids: [2], department_ids: [2], raise: 12, promo: 5,
-    })
-  })
-
-  it('reads a range of ratings, several countries and an alias', () => {
-    expect(parseException('8 to 10 in India and UK, engineering: 16.5% + 6%', lists)).toMatchObject({
-      rating_level_ids: [2, 3, 4], country_ids: [1, 3], department_ids: [1], raise: 16.5, promo: 6,
-    })
-    expect(parseException('9 and above get 13%', lists).rating_level_ids).toEqual([3, 4])
-  })
-
-  it('leaves out what it cannot find', () => {
-    expect(parseException('rating 7', lists)).toEqual({
-      rating_level_ids: [1], country_ids: [], department_ids: [], raise: '', promo: '', bonus: '',
-    })
-  })
-
-  it('reads the bonus, after or before the word', () => {
-    expect(parseException('rating 10 in India gets 18% +5 bonus 15', lists)).toMatchObject({
-      rating_level_ids: [4], country_ids: [1], raise: 18, promo: 5, bonus: 15,
-    })
-    expect(parseException('rating 9 gets 14% +5, 12% bonus', lists)).toMatchObject({ rating_level_ids: [3], raise: 14, bonus: 12 })
   })
 })
 
