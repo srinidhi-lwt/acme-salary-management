@@ -1,10 +1,10 @@
-import { Alert, Badge, Button, Group, Paper, SegmentedControl, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, List, Paper, SegmentedControl, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { ApiError } from '../../api/client'
 import type { RoundPage as Page } from '../../api/rounds'
-import { fetchRound, NOT_RATED_SCORE, NOT_RATED_TEXT } from '../../api/rounds'
+import { fetchRound, NOT_RATED_SCORE } from '../../api/rounds'
 import { formatDate } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { navigate } from '../../lib/router'
@@ -51,32 +51,16 @@ function RoundDetails({ page }: { page: Page }) {
               {draft ? 'Draft' : 'Published'}
             </Badge>
           </Group>
-          <Text c="dimmed" size="sm">
-            Ratings for {formatDate(cycle.starts_on)} – {formatDate(cycle.ends_on)} · raise from{' '}
-            {formatDate(cycle.raise_effective_on)}
-          </Text>
-          {draft && (
-            <Text c="dimmed" size="sm" data-testid="not-rated">
-              {NOT_RATED_TEXT}
-            </Text>
-          )}
         </div>
-        <Stack gap={4} align="flex-end">
-          <Group gap="sm">
-            <Button variant={page.rules ? 'default' : 'filled'} onClick={() => navigate(`/appraisal-rules?cycle=${cycle.id}`)}>
-              {page.rules ? 'See its appraisal rules' : 'Set appraisal rules'}
-            </Button>
-            {draft && <PublishRound cycle={cycle} hasRules={page.rules !== null} />}
-          </Group>
-          {draft && (
-            <Text size="xs" c="dimmed" data-testid="publish-hint">
-              {page.rules
-                ? `Publish adds the new pay from ${formatDate(cycle.raise_effective_on)} · can't be undone`
-                : 'Set and apply the appraisal rules, then publish'}
-            </Text>
-          )}
-        </Stack>
+        <Group gap="sm">
+          <Button variant={page.rules ? 'default' : 'filled'} onClick={() => navigate(`/appraisal-rules?cycle=${cycle.id}`)}>
+            {page.rules ? 'See its appraisal rules' : 'Set appraisal rules'}
+          </Button>
+          {draft && <PublishRound cycle={cycle} hasRules={page.rules !== null} />}
+        </Group>
       </Group>
+
+      <Notes page={page} />
 
       <SimpleGrid cols={{ base: 2, md: 4 }} spacing="md">
         <Stat label="In this cycle" value={count(round.in_round)} note={`of ${count(round.rated)} rated${round.not_rated > 0 ? ` · ${count(round.not_rated)} not rated, counted as ${NOT_RATED_SCORE}` : ''}`} strong />
@@ -98,34 +82,62 @@ function RoundDetails({ page }: { page: Page }) {
         )}
       </Paper>
 
-      <Paper withBorder radius="md">
-        <Title order={3} fz={18} px="lg" pt="md" pb="xs">
-          Left out, and why
-        </Title>
-        <Table verticalSpacing="sm" horizontalSpacing="lg" aria-label="Left out">
-          <Table.Tbody>
-            <Table.Tr>
-              <Table.Td>
-                <b>On notice</b>: leaving before {round.notice_days} days after the raise date
-              </Table.Td>
-              <Table.Td ta="right" fw={700}>
-                {count(round.left_out.on_notice)}
-              </Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td>
-                <b>Joined less than 6 months</b> before the raise: after {formatDate(round.joined_before)}
-              </Table.Td>
-              <Table.Td ta="right" fw={700}>
-                {count(round.left_out.too_new)}
-              </Table.Td>
-            </Table.Tr>
-          </Table.Tbody>
-        </Table>
-      </Paper>
 
       <InTheCycle page={page} />
     </>
+  )
+}
+
+// Everything to know before setting rules, in one panel: the dates, who
+// counts as 6, who is left out and why, and the next step.
+function Notes({ page }: { page: Page }) {
+  const { review_cycle: cycle, round } = page
+  const draft = cycle.status === 'draft'
+  const people = (n: number) => `${count(n)} ${n === 1 ? 'person' : 'people'}`
+  const rows: { lead: string; text: string; people?: number; testId?: string }[] = [
+    {
+      lead: 'Dates',
+      text: `ratings for ${formatDate(cycle.starts_on)} – ${formatDate(cycle.ends_on)} · raise from ${formatDate(cycle.raise_effective_on)}`,
+    },
+    ...(draft ? [{ lead: 'Not rated by the manager', text: `counted as ${NOT_RATED_SCORE}`, people: round.not_rated, testId: 'not-rated' }] : []),
+    {
+      lead: 'On notice',
+      text: `leaving before ${round.notice_days} days after the raise: no raise`,
+      people: round.left_out.on_notice,
+    },
+    {
+      lead: `Joined after ${formatDate(round.joined_before)}`,
+      text: 'less than 6 months before the raise: no raise',
+      people: round.left_out.too_new,
+    },
+    ...(draft
+      ? [
+          {
+            lead: 'Next',
+            text: page.rules
+              ? `Publish adds the new pay from ${formatDate(cycle.raise_effective_on)} · can't be undone`
+              : 'set and apply the appraisal rules, then publish',
+            testId: 'publish-hint',
+          },
+        ]
+      : []),
+  ]
+  const title = draft ? 'Read before you set rules' : 'Notes'
+
+  return (
+    <Paper withBorder radius="md" bg="grape.0">
+      <Title order={3} fz={18} px="lg" pt="md" pb="xs">
+        {title}
+      </Title>
+      <List px="lg" pb="md" spacing={6} aria-label={title}>
+        {rows.map((row) => (
+          <List.Item key={row.lead} data-testid={row.testId}>
+            <b>{row.lead}</b>: {row.text}
+            {row.people !== undefined && <b> · {people(row.people)}</b>}
+          </List.Item>
+        ))}
+      </List>
+    </Paper>
   )
 }
 

@@ -96,9 +96,16 @@ describe('Appraisal cycles', () => {
     expect(screen.getByTestId('not-rated')).toHaveTextContent('Not rated by the manager: counted as 6')
     expect(screen.getByTestId('stat-Left out')).toHaveTextContent('230')
     expect(screen.getByTestId('stat-Contractors')).toHaveTextContent('1,052')
-    const leftOut = screen.getByRole('table', { name: 'Left out' })
-    expect(leftOut).toHaveTextContent('On notice: leaving before 60 days after the raise date4')
-    expect(leftOut).toHaveTextContent('Joined less than 6 months before the raise: after 1 Oct 2026226')
+    // One panel at the top says it all, in order.
+    const notes = screen.getByRole('list', { name: 'Read before you set rules' })
+    expect(within(notes).getAllByRole('listitem').map((r) => r.textContent)).toEqual([
+      'Dates: ratings for 1 Apr 2026 – 31 Mar 2027 · raise from 1 Apr 2027',
+      'Not rated by the manager: counted as 6 · 12 people',
+      'On notice: leaving before 60 days after the raise: no raise · 4 people',
+      'Joined after 1 Oct 2026: less than 6 months before the raise: no raise · 226 people',
+      'Next: set and apply the appraisal rules, then publish',
+    ])
+    expect(screen.queryByText('Left out, and why')).not.toBeInTheDocument()
 
     // One table: by country first, then a switch to departments, with their ratings.
     const inCycle = screen.getByRole('table', { name: 'In the cycle by rating' })
@@ -117,7 +124,7 @@ describe('Appraisal cycles', () => {
     const publish = screen.getByRole('button', { name: 'Publish cycle' })
     expect(publish).toBeDisabled()
     expect(publish.parentElement).toContainElement(screen.getByRole('button', { name: 'Set appraisal rules' }))
-    expect(screen.getByTestId('publish-hint')).toHaveTextContent('Set and apply the appraisal rules, then publish')
+    expect(screen.getByTestId('publish-hint')).toHaveTextContent('Next: set and apply the appraisal rules, then publish')
     expect(screen.queryByText('Publish FY 2026–27')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Set appraisal rules' }))
     expect(window.location.pathname + window.location.search).toBe('/appraisal-rules?cycle=15')
