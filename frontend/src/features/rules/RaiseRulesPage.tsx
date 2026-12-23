@@ -21,7 +21,7 @@ import { fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
 import { formatDate } from '../../lib/format'
 import { AddRuleModal } from './AddRuleModal'
 import type { Cell } from './ruleGrid'
-import { cellKey, defaultCountry, defaultCycle, percent, ratedByCell, rulesByCell } from './ruleGrid'
+import { cellKey, defaultCountry, defaultCycle, percent, rulesByCell } from './ruleGrid'
 
 // The raise for each rating, by country and department, in one review
 // cycle. HR adds rules here; applying a rule only saves it.
@@ -84,7 +84,6 @@ function CycleRules({ page }: { page: Page }) {
   const [form, setForm] = useState<Partial<Cell> | null>(null)
 
   const rules = rulesByCell(page.rules)
-  const rated = ratedByCell(page.rated)
   const country = page.countries.find((c) => c.id === countryId)
   const inCountry = page.rules.filter((rule) => rule.country_id === countryId).length
   const total = page.departments.length * page.rating_levels.length
@@ -155,7 +154,6 @@ function CycleRules({ page }: { page: Page }) {
                   {page.rating_levels.map((level) => {
                     const cell = { country_id: countryId ?? 0, department_id: department.id, rating_level_id: level.id }
                     const rule = rules.get(cellKey(cell))
-                    const people = rated.get(cellKey(cell)) ?? 0
                     const label = `${department.name}, rating ${level.score}: ${rule ? percent(rule.raise_percent) : 'no rule'}`
                     const content = (
                       <Stack gap={0} align="center" py={4}>
@@ -171,9 +169,6 @@ function CycleRules({ page }: { page: Page }) {
                         ) : (
                           <Text c="dimmed">{draft ? '+ Add' : '—'}</Text>
                         )}
-                        <Text size="xs" c="dimmed">
-                          {people.toLocaleString()} rated
-                        </Text>
                       </Stack>
                     )
                     return (

@@ -10,10 +10,6 @@ export function rulesByCell(rules: RaiseRule[]): Map<string, RaiseRule> {
   return new Map(rules.map((rule) => [cellKey(rule), rule]))
 }
 
-export function ratedByCell(rated: RaiseRulesPage['rated']): Map<string, number> {
-  return new Map(rated.map((group) => [cellKey(group), group.people]))
-}
-
 // The cycle to open on: the draft one (the round being prepared), else the newest.
 export function defaultCycle(cycles: ReviewCycleSummary[] | undefined): ReviewCycleSummary | undefined {
   return cycles?.find((cycle) => cycle.status === 'draft') ?? cycles?.[0]

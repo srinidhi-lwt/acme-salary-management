@@ -61,7 +61,8 @@ describe('Raise rules page', () => {
     renderWithProviders(<RaiseRulesPage />)
 
     const cell = await screen.findByRole('button', { name: 'Engineering, rating 9: 14%' })
-    expect(cell).toHaveTextContent('14%+5% if promoted412 rated')
+    expect(cell).toHaveTextContent('14%+5% if promoted')
+    expect(cell).not.toHaveTextContent('rated')
     expect(screen.getByRole('radio', { name: 'India' })).toBeChecked()
     expect(screen.getByTestId('coverage')).toHaveTextContent('1 of 6 rules set for India')
     expect(within(screen.getByRole('table', { name: 'Rules applied' })).getByText('In force')).toBeInTheDocument()
@@ -73,7 +74,7 @@ describe('Raise rules page', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Engineering, rating 9: no rule' }))
     const form = screen.getByRole('dialog', { name: /Add a raise rule/ })
-    expect(within(form).getByTestId('rated-count')).toHaveTextContent('412 people rated 9 in India · Engineering, FY 2026–27')
+    expect(within(form).getByRole('combobox', { name: 'Rating' })).toHaveValue('9 · Beyond expectations')
 
     await userEvent.type(within(form).getByRole('textbox', { name: 'Raise' }), '15')
     await userEvent.type(within(form).getByRole('textbox', { name: 'Promotion adds' }), '5')

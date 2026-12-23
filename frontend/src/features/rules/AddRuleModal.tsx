@@ -8,7 +8,7 @@ import type { RaiseRulesPage } from '../../api/raiseRules'
 import { applyRaiseRule } from '../../api/raiseRules'
 import { formatDate } from '../../lib/format'
 import type { Cell } from './ruleGrid'
-import { cellKey, percent, ratedByCell, rulesByCell } from './ruleGrid'
+import { cellKey, percent, rulesByCell } from './ruleGrid'
 
 type Props = {
   page: RaiseRulesPage
@@ -64,7 +64,6 @@ function RuleForm({ page, start, onDone }: { page: RaiseRulesPage; start: Partia
   const department = page.departments.find((d) => String(d.id) === departmentId)
   const cell = country && department && level ? { country_id: country.id, department_id: department.id, rating_level_id: level.id } : null
   const inForce = cell ? rulesByCell(page.rules).get(cellKey(cell)) : undefined
-  const rated = cell ? (ratedByCell(page.rated).get(cellKey(cell)) ?? 0) : null
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -195,12 +194,6 @@ function RuleForm({ page, start, onDone }: { page: RaiseRulesPage; start: Partia
         )}
       </SimpleGrid>
 
-      {cell && (
-        <Text size="sm" c="dimmed" data-testid="rated-count">
-          {rated === 1 ? '1 person' : `${(rated ?? 0).toLocaleString()} people`} rated {level!.score} in {country!.name} ·{' '}
-          {department!.name}, {page.review_cycle.name}
-        </Text>
-      )}
       {inForce && (
         <Alert color="orange" variant="light" title="Replaces the rule in force" data-testid="replaces">
           {percent(inForce.raise_percent)}
