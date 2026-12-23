@@ -14,18 +14,35 @@ module Api
       employee = Employee.includes(:country, current_salary: { job_title: :department }).find_by(id: params[:id])
       return render json: { error: "No employee with id #{params[:id]}" }, status: :not_found unless employee
 
-      history = employee.salary_histories.chronological.includes(:recorded_by, job_title: :department).to_a
+      history = employee.salary_histories.chronological.includes(:recorded_by, :review_cycle, job_title: :department).to_a
       today = Date.current
       current_line = history.reverse.find { |line| line.added_on <= today }
 
       render json: {
         employee: EmployeeSerializer.new(employee).as_json,
         salary_history: history.map { |line| SalaryHistorySerializer.new(line, current: line.equal?(current_line), today:).as_json },
-        pay_change: pay_change_options(employee)
+        pay_change: pay_change_options(employee),
+        performance_reviews: performance_reviews(employee)
       }
     end
 
     private
+
+    # The person's rating in each review cycle, newest first, as sent by
+    # Performance management.
+    def performance_reviews(employee)
+      employee.performance_reviews.joins(:review_cycle).includes(:review_cycle, :rating_level)
+              .order("review_cycles.starts_on DESC").map do |review|
+        {
+          review_cycle: review.review_cycle.name,
+          score: review.rating_level.score,
+          out_of: review.rating_level.out_of,
+          label: review.rating_level.label,
+          promoted: review.promoted,
+          rated_on: review.rated_on
+        }
+      end
+    end
 
     # What the Record pay change form can offer this person. A change follows
     # the latest line (base), which may be upcoming. Once an exit is recorded,

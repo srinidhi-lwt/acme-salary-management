@@ -38,6 +38,21 @@ RSpec.describe "Employee details API", type: :request do
     expect(employee.reload.full_name).not_to eq("Someone Else")
   end
 
+  it "lists the person's rating in each review cycle, newest first" do
+    old = create(:review_cycle, :raised)
+    current = create(:review_cycle)
+    create(:performance_review, employee:, review_cycle: old, rating_level: create(:rating_level, score: 8, label: "Met all expectations"),
+                                promoted: true, rated_on: Date.new(2026, 3, 15))
+    create(:performance_review, employee:, review_cycle: current)
+
+    get "/api/employees/#{employee.id}"
+
+    expect(response.parsed_body["performance_reviews"]).to eq([
+      { "review_cycle" => "FY 2026–27", "score" => 9, "out_of" => 10, "label" => "Beyond expectations", "promoted" => false, "rated_on" => "2027-03-15" },
+      { "review_cycle" => "FY 2025–26", "score" => 8, "out_of" => 10, "label" => "Met all expectations", "promoted" => true, "rated_on" => "2026-03-15" }
+    ])
+  end
+
   it "names who recorded each line" do
     get "/api/employees/#{employee.id}"
 

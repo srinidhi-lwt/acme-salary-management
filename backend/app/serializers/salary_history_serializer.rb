@@ -22,7 +22,9 @@ class SalaryHistorySerializer
       currency: @line.currency,
       job_title: @line.job_title.title,
       department: @line.job_title.department.name,
-      recorded_by: @line.recorded_by.name
+      recorded_by: @line.recorded_by.name,
+      # The review cycle whose raise round added this line, e.g. "FY 2025–26".
+      review_cycle: @line.review_cycle&.name
     }
   end
 end

@@ -6,6 +6,9 @@ Rails.application.routes.draw do
       resources :salary_changes, only: %i[create]
     end
     resource :filter_options, only: %i[show]
+    resources :review_cycles, only: %i[index] do
+      resources :raise_rules, only: %i[index create]
+    end
   end
 
   # Every other page address opens the React app, which does its own routing.
