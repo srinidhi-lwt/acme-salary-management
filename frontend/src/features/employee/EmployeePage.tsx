@@ -1,4 +1,4 @@
-import { Alert, Avatar, Button, Group, Paper, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core'
+import { Alert, Avatar, Badge, Button, Group, Paper, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -46,6 +46,7 @@ export function EmployeePage({ id }: { id: number }) {
         <>
           <EmployeeHeader details={data} />
           <PayDetails details={data} />
+          <Ratings details={data} />
         </>
       )}
     </Stack>
@@ -120,6 +121,67 @@ function EmployeeHeader({ details }: { details: EmployeeDetails }) {
         <Fact label="Employment type" value={employee.employment_type === 'contractor' ? 'Contractor' : 'Full-time'} />
         <Fact label="Joined" value={`${formatDate(employee.joined_on)} · ${years}`} />
       </SimpleGrid>
+    </Paper>
+  )
+}
+
+// The person's rating in each review cycle, newest first, as sent by
+// Performance management. Contractors are not rated.
+function Ratings({ details }: { details: EmployeeDetails }) {
+  const reviews = details.performance_reviews
+  return (
+    <Paper withBorder radius="md">
+      <Group justify="space-between" align="baseline" px="lg" pt="md" pb="xs">
+        <Title order={3} fz={18}>
+          Ratings
+        </Title>
+        <Text size="sm" c="dimmed">
+          From Performance management · one per review cycle
+        </Text>
+      </Group>
+      {reviews.length === 0 ? (
+        <Text c="dimmed" px="lg" pb="md">
+          {details.employee.employment_type === 'contractor'
+            ? "Contractors aren't rated: they are not in the yearly raise round."
+            : 'No ratings yet.'}
+        </Text>
+      ) : (
+        <Table verticalSpacing="sm" horizontalSpacing="lg" aria-label="Ratings">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Review cycle</Table.Th>
+              <Table.Th>Rating</Table.Th>
+              <Table.Th>Promoted</Table.Th>
+              <Table.Th>Rated on</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {reviews.map((review) => (
+              <Table.Tr key={review.review_cycle}>
+                <Table.Td fw={500}>{review.review_cycle}</Table.Td>
+                <Table.Td>
+                  <Text span fw={700}>
+                    {review.score}
+                  </Text>
+                  <Text span c="dimmed">
+                    /{review.out_of} · {review.label}
+                  </Text>
+                </Table.Td>
+                <Table.Td>
+                  {review.promoted ? (
+                    <Badge color="grape" variant="light" tt="none">
+                      Promoted
+                    </Badge>
+                  ) : (
+                    <Text c="dimmed">—</Text>
+                  )}
+                </Table.Td>
+                <Table.Td>{formatDate(review.rated_on)}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      )}
     </Paper>
   )
 }

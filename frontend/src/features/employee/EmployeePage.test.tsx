@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ben } from '../../test/fixtures'
@@ -32,7 +32,7 @@ describe('EmployeePage', () => {
 
     expect(await screen.findByText('Current yearly pay')).toBeInTheDocument()
     expect(screen.getByText('3.0×')).toBeInTheDocument()
-    const rows = screen.getAllByRole('row').slice(1)
+    const rows = within(screen.getByRole('table', { name: 'Pay history' })).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(14)
     expect(rows[0]).toHaveTextContent('1 Apr 2026')
     expect(rows[0]).toHaveTextContent('Current')
@@ -106,5 +106,19 @@ describe('EmployeePage', () => {
     renderWithProviders(<EmployeePage id={5936} />)
 
     expect(await screen.findByText('Left 31 Oct 2025')).toBeInTheDocument()
+  })
+
+  it("shows the person's rating in each review cycle, and marks raises from a round", async () => {
+    fakeApi(200, ben)
+    renderWithProviders(<EmployeePage id={5936} />)
+
+    const ratings = await screen.findByRole('table', { name: 'Ratings' })
+    const rows = within(ratings).getAllByRole('row').slice(1).map((row: HTMLElement) => row.textContent)
+    expect(rows).toEqual([
+      'FY 2026–279/10 · Beyond expectations—23 Dec 2026',
+      'FY 2025–268/10 · Met all expectations—15 Mar 2026',
+      'FY 2021–229/10 · Beyond expectationsPromoted15 Mar 2022',
+    ])
+    expect(screen.getAllByText('FY 2025–26 round').length).toBeGreaterThan(0)
   })
 })

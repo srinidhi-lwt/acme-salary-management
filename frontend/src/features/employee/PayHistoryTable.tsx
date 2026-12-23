@@ -20,7 +20,7 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
         </Text>
       </Group>
       <Table.ScrollContainer minWidth={1100}>
-        <Table verticalSpacing="sm" horizontalSpacing="lg">
+        <Table verticalSpacing="sm" horizontalSpacing="lg" aria-label="Pay history">
           <Table.Thead>
             <Table.Tr>
               <Table.Th w="10%">Date</Table.Th>
@@ -57,6 +57,11 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                       </Badge>
                     )}
                   </Group>
+                  {line.review_cycle && (
+                    <Text size="xs" c="dimmed" mt={2}>
+                      {line.review_cycle} round
+                    </Text>
+                  )}
                 </Table.Td>
                 <Table.Td>{line.job_title}</Table.Td>
                 <Table.Td ta="right" fw={600} style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>

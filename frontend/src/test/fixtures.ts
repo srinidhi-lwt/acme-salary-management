@@ -15,6 +15,7 @@ const line = (
   id, added_on, is_current: id === 14, upcoming: false, recorded_on: added_on, reason, note, annual_salary,
   currency: 'INR', job_title, department: 'Operations',
   recorded_by: RECORDERS[id % 3],
+  review_cycle: added_on.endsWith('-04-01') ? `FY ${Number(added_on.slice(0, 4)) - 1}–${added_on.slice(2, 4)}` : null,
 })
 
 export const ben: EmployeeDetails = {
@@ -52,5 +53,10 @@ export const ben: EmployeeDetails = {
     line(12, '2024-04-01', 'annual_raise', 'Operations Head', 2_080_000),
     line(13, '2025-04-01', 'annual_raise', 'Operations Head', 2_300_000),
     line(14, '2026-04-01', 'annual_raise', 'Operations Head', 2_550_000),
+  ],
+  performance_reviews: [
+    { review_cycle: 'FY 2026–27', score: 9, out_of: 10, label: 'Beyond expectations', promoted: false, rated_on: '2026-12-23' },
+    { review_cycle: 'FY 2025–26', score: 8, out_of: 10, label: 'Met all expectations', promoted: false, rated_on: '2026-03-15' },
+    { review_cycle: 'FY 2021–22', score: 9, out_of: 10, label: 'Beyond expectations', promoted: true, rated_on: '2022-03-15' },
   ],
 }

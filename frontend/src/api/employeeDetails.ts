@@ -21,6 +21,18 @@ export type SalaryLine = {
   department: string
   // The audit trail: who added this line.
   recorded_by: string
+  // The review cycle whose raise round added it, e.g. "FY 2025–26".
+  review_cycle: string | null
+}
+
+// The person's rating in one review cycle, from Performance management.
+export type PerformanceReview = {
+  review_cycle: string
+  score: number
+  out_of: number
+  label: string
+  promoted: boolean
+  rated_on: string
 }
 
 export type ChangeReason = 'annual_raise' | 'promotion' | 'correction'
@@ -48,6 +60,8 @@ export type EmployeeDetails = {
   pay_change: PayChangeOptions | null
   // Oldest first, exactly as recorded.
   salary_history: SalaryLine[]
+  // Newest first; none for contractors.
+  performance_reviews: PerformanceReview[]
 }
 
 export function fetchEmployeeDetails(id: number) {

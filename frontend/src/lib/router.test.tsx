@@ -13,6 +13,7 @@ describe('matchRoute', () => {
     expect(matchRoute('/')).toEqual({ name: 'list' })
     expect(matchRoute('/employees/5936')).toEqual({ name: 'employee', id: 5936 })
     expect(matchRoute('/employees/5936/')).toEqual({ name: 'employee', id: 5936 })
+    expect(matchRoute('/raise-rules')).toEqual({ name: 'raise_rules' })
   })
 
   it('treats anything else as not found', () => {

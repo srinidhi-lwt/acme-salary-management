@@ -1,14 +1,19 @@
 import { useSyncExternalStore } from 'react'
 
-// Two screens don't need a routing library: the page address is the
+// A few screens don't need a routing library: the page address is the
 // single source of truth, as it already is for the list's filters.
 
-export type Route = { name: 'list' } | { name: 'employee'; id: number } | { name: 'not_found' }
+export type Route =
+  | { name: 'list' }
+  | { name: 'employee'; id: number }
+  | { name: 'raise_rules' }
+  | { name: 'not_found' }
 
 export function matchRoute(pathname: string): Route {
   if (pathname === '/' || pathname === '') return { name: 'list' }
   const employee = /^\/employees\/(\d+)\/?$/.exec(pathname)
   if (employee) return { name: 'employee', id: Number(employee[1]) }
+  if (/^\/raise-rules\/?$/.test(pathname)) return { name: 'raise_rules' }
   return { name: 'not_found' }
 }
 
