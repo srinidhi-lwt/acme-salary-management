@@ -40,6 +40,34 @@ RSpec.describe "Raise rounds", type: :request do
     expect(response.parsed_body["rules"]).to be_nil
   end
 
+  context "when the manager gave no rating" do
+    def unrated(**dates) = create(:employee, :with_salary, country: india, joined_on: Date.new(2020, 1, 1), **dates)
+
+    before do
+      unrated                                                  # working on the raise date: counts as rated 6
+      unrated(last_working_day: Date.new(2027, 5, 1))           # on notice: leaves within 60 days of the raise
+      unrated(last_working_day: Date.new(2026, 6, 30))          # left before the raise: not looked at
+      unrated(joined_on: Date.new(2027, 5, 1))                  # joins after the raise: not looked at
+    end
+
+    it "counts them in a draft cycle as rated 6, not promoted" do
+      get "/api/review_cycles/#{cycle.id}"
+
+      round = response.parsed_body["round"]
+      expect(round.slice("rated", "in_round", "not_rated", "default_score", "promoted"))
+        .to eq("rated" => 8, "in_round" => 6, "not_rated" => 1, "default_score" => 6, "promoted" => 1)
+      expect(round["left_out"]).to eq("on_notice" => 3, "too_new" => 1)
+      expect(round["by_country"].find { |c| c["country_id"] == india.id }["by_score"]).to eq("6" => 2, "7" => 1, "8" => 1, "9" => 1)
+    end
+
+    it "leaves a published cycle as it was published: rated people only" do
+      cycle.update!(status: "raised")
+      get "/api/review_cycles/#{cycle.id}"
+
+      expect(response.parsed_body["round"].slice("in_round", "not_rated")).to eq("in_round" => 5, "not_rated" => 0)
+    end
+  end
+
   it "lists each cycle with the people in its round" do
     get "/api/review_cycles"
 

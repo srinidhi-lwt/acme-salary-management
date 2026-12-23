@@ -85,11 +85,12 @@ module Api
     end
 
     # People rated in this cycle, by country, department (from their job
-    # title today) and rating.
+    # title today) and rating; in a draft cycle, people with no rating count
+    # as rated RaiseRound::DEFAULT_SCORE.
     def rated_people(cycle)
-      PerformanceReview.where(review_cycle: cycle)
-        .joins(employee: { current_salary: :job_title })
-        .group("employees.country_id", "job_titles.department_id", "performance_reviews.rating_level_id")
+      RaiseRound.people(cycle)
+        .joins(current_salary: :job_title)
+        .group("employees.country_id", "job_titles.department_id", Arel.sql(RaiseRound::RATING_SQL))
         .count
         .map { |(country_id, department_id, rating_level_id), people| { country_id:, department_id:, rating_level_id:, people: } }
     end

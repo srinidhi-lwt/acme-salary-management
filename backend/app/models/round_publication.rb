@@ -9,13 +9,15 @@
 #     salary. Joined 6 to 12 months before the raise
 #     date: half of each. Amounts are exact, to 2 decimals.
 #   - a promotion moves to the next title up in the same department;
-#   - a 0% raise adds no line (and so no bonus).
+#   - a 0% raise adds no line (and so no bonus);
+#   - no rating from the manager: rated RaiseRound::DEFAULT_SCORE, not promoted.
 #
 # Nothing is saved if any check fails; problems says why. Today this runs
 # straight away; for 10,000 people it will move to a background job.
 class RoundPublication
-  Line = Struct.new(:employee, :review, :base, :rule, :share, :percent, :job_title, keyword_init: true) do
-    def promoted? = review.promoted
+  Line = Struct.new(:employee, :rating_level, :promoted, :rated, :base, :rule, :share, :percent, :job_title,
+                    keyword_init: true) do
+    def promoted? = promoted
     def salary = (base.annual_salary * (100 + percent) / 100).round(2)
     def bonus = some((base.annual_salary * rule.bonus_percent * share / 100).round(2))
 
@@ -68,15 +70,22 @@ class RoundPublication
     @unchanged = []
     return [] unless cycle_can_publish?
 
-    reviews = RaiseRound.reviews.where(review_cycle: @cycle).where("#{RaiseRound::BUCKET_SQL} = 'in_round'")
-                        .includes(:rating_level, employee: :country).to_a
-    bases = latest_lines(reviews.map(&:employee_id))
+    people = RaiseRound.in_round(@cycle).includes(:country)
+                       .select("employees.*", "performance_reviews.id AS review_id",
+                               "performance_reviews.rating_level_id AS review_rating_level_id",
+                               "performance_reviews.promoted AS review_promoted").to_a
+    bases = latest_lines(people.map(&:id))
     rules = RaiseRule.current.where(review_cycle: @cycle)
                      .index_by { |r| [ r.country_id, r.department_id, r.rating_level_id ] }
+    levels = RatingLevel.all.index_by(&:id)
+    unrated = RatingLevel.find_by!(score: RaiseRound::DEFAULT_SCORE)
 
-    reviews.filter_map do |review|
-      line = line_for(review, bases[review.employee_id], rules)
-      @unchanged << [ review.employee, bases[review.employee_id].job_title.department ] if line == :unchanged
+    people.filter_map do |employee|
+      rated = !employee["review_id"].nil?
+      level = rated ? levels.fetch(employee["review_rating_level_id"]) : unrated
+      promoted = rated && ActiveModel::Type::Boolean.new.cast(employee["review_promoted"]) || false
+      line = line_for(employee, level, promoted, rated, bases[employee.id], rules)
+      @unchanged << [ employee, bases[employee.id].job_title.department ] if line == :unchanged
       line if line.is_a?(Line)
     end
   end
@@ -92,30 +101,29 @@ class RoundPublication
                  .group_by(&:employee_id).transform_values(&:last)
   end
 
-  def line_for(review, base, rules)
-    employee = review.employee
+  def line_for(employee, level, promoted, rated, base, rules)
     return problem("#{employee.full_name} has no pay recorded") unless base
     if base.added_on >= raise_on
       return problem("#{employee.full_name} already has pay from #{base.added_on.strftime('%-d %b %Y')}, on or after the raise date")
     end
 
     department = base.job_title.department
-    rule = rules[[ employee.country_id, department.id, review.rating_level_id ]]
+    rule = rules[[ employee.country_id, department.id, level.id ]]
     unless rule
-      return problem("No rule for #{employee.country.name} · #{department.name} · rating #{review.rating_level.score}")
+      return problem("No rule for #{employee.country.name} · #{department.name} · rating #{level.score}")
     end
 
     share = employee.joined_on > raise_on.prev_year ? BigDecimal("0.5") : 1
-    percent = (rule.raise_percent + (review.promoted ? rule.promotion_extra_percent.to_d : 0)) * share
+    percent = (rule.raise_percent + (promoted ? rule.promotion_extra_percent.to_d : 0)) * share
     return :unchanged if percent.zero?
 
     job_title = base.job_title
-    if review.promoted
+    if promoted
       job_title = JobTitle.find_by(department:, level: base.job_title.level + 1)
       return problem("#{employee.full_name} is promoted but is already #{base.job_title.title}, the top title") unless job_title
     end
 
-    Line.new(employee:, review:, base:, rule:, share:, percent:, job_title:)
+    Line.new(employee:, rating_level: level, promoted:, rated:, base:, rule:, share:, percent:, job_title:)
   end
 
   def problem(message)

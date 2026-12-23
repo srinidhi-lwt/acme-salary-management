@@ -8,13 +8,12 @@ module Api
   class ReviewCyclesController < ApplicationController
     def index
       reviews = PerformanceReview.group(:review_cycle_id).count
-      in_round = RaiseRound.in_round_by_cycle
       batches = RaiseRuleBatch.group(:review_cycle_id).count
 
       render json: {
         review_cycles: ReviewCycle.newest_first.map do |cycle|
           ReviewCycleSerializer.new(cycle).as_json.merge(
-            reviews: reviews.fetch(cycle.id, 0), in_round: in_round.fetch(cycle.id, 0), batches: batches.fetch(cycle.id, 0)
+            reviews: reviews.fetch(cycle.id, 0), in_round: RaiseRound.in_round(cycle).count, batches: batches.fetch(cycle.id, 0)
           )
         end
       }
@@ -78,6 +77,7 @@ module Api
         all_people: lines.size,
         people: shown.size,
         promotions: shown.count(&:promoted?),
+        not_rated: shown.count { |l| !l.rated },
         unchanged: publication.unchanged_people.count { |employee, department| picked[employee, department] },
         by_currency: shown.group_by { |l| l.base.currency }.sort.map do |currency, group|
           { currency:, people: group.size, salary_before: money[group.sum { |l| l.base.annual_salary }],
@@ -90,7 +90,7 @@ module Api
         lines: shown.first(PREVIEW_LINES).map do |l|
           { employee_id: l.employee.id, full_name: l.employee.full_name, country: l.employee.country.name,
             department: l.job_title.department.name,
-            score: l.review.rating_level.score, promoted: l.promoted?, half: l.share != 1, percent: l.percent.to_f,
+            score: l.rating_level.score, rated: l.rated, promoted: l.promoted?, half: l.share != 1, percent: l.percent.to_f,
             job_title: l.job_title.title, currency: l.base.currency, salary_before: money[l.base.annual_salary],
             salary_after: money[l.salary], bonus: money[l.bonus] }
         end

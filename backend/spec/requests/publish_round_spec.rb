@@ -40,6 +40,20 @@ RSpec.describe "Publish a raise round", type: :request do
     expect(body["departments"].sum { |d| d["people"] }).to eq(14)
   end
 
+  it "gives someone with no rating the rating 6 rule, not promoted" do
+    ravi = create(:employee, :with_salary, full_name: "Ravi Kumar", country: Country.find_by!(code: "IN"),
+                                           joined_on: Date.new(2020, 1, 1), job_title: JobTitle.order(:id).first)
+    base = ravi.salary_histories.last
+
+    get "/api/review_cycles/#{cycle.id}/publication"
+
+    line = response.parsed_body["lines"].find { |l| l["full_name"] == "Ravi Kumar" }
+    six = SampleData.past_default.find { |d| d[:rating_level_id] == RatingLevel.find_by!(score: 6).id }
+    expect(line).to include("score" => 6, "rated" => false, "promoted" => false, "percent" => six[:raise_percent].to_f)
+    expect(line["salary_after"]).to eq((base.annual_salary * (100 + six[:raise_percent]) / 100).round(2).to_f)
+    expect(response.parsed_body).to include("not_rated" => 1, "all_people" => 15)
+  end
+
   it "publishes: adds the lines and marks the cycle raised; a second try is refused" do
     expect { post "/api/review_cycles/#{cycle.id}/publish" }.to change(SalaryHistory, :count).by(14)
     expect(response).to have_http_status(:created)
