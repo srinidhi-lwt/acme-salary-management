@@ -1,8 +1,8 @@
 import { Badge, Group, Text } from '@mantine/core'
 import { Fragment } from 'react'
 
-import type { DefaultLine, ExceptionLine, RaiseRulesPage } from '../../api/raiseRules'
-import { andList, percent } from './ruleSet'
+import type { DefaultLine, ExceptionLine, RaiseRulesPage, RsuAmounts } from '../../api/raiseRules'
+import { andList, percent, rsuGrants } from './ruleSet'
 
 type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 
@@ -42,7 +42,7 @@ function Joined({ items }: { items: React.ReactNode[] }) {
 }
 
 // "Everyone rated 9 and 10 in [India] and [Engineering] gets [16%], plus
-// [6%] if promoted, a [12%] bonus and [20%] in RSUs."
+// [6%] if promoted, a [12%] bonus and an RSU grant of [₹60,00,000]."
 export function ExceptionSentence({ line, lists }: { line: ExceptionLine; lists: Lists }) {
   const levels = lists.rating_levels.filter((l) => line.rating_level_ids.includes(l.id))
   const countries = lists.countries.filter((c) => line.country_ids.includes(c.id))
@@ -68,10 +68,17 @@ export function ExceptionSentence({ line, lists }: { line: ExceptionLine; lists:
           , a <PercentWord>{percent(line.bonus_percent)}</PercentWord> bonus
         </>
       )}
-      {line.rsu_percent > 0 && (
+      {rsuGrants(line.rsu_amounts ?? {}, lists).length > 0 && (
         <>
-          {line.bonus_percent > 0 ? ' and ' : ', '}
-          <PercentWord>{percent(line.rsu_percent)}</PercentWord> in RSUs
+          {line.bonus_percent > 0 ? ' and ' : ', '}an RSU grant of{' '}
+          <Joined
+            items={rsuGrants(line.rsu_amounts ?? {}, lists).map(({ country, amount }) => (
+              <Fragment key={country.id}>
+                <PercentWord>{amount}</PercentWord>
+                {countries.length !== 1 && ` in ${country.name}`}
+              </Fragment>
+            ))}
+          />
         </>
       )}
       .
@@ -79,27 +86,32 @@ export function ExceptionSentence({ line, lists }: { line: ExceptionLine; lists:
   )
 }
 
-// "bonus 12% · RSU 20%" after a raise; nothing when both are 0.
-export function BonusAndRsu({ bonus, rsu }: { bonus: number | ''; rsu: number | '' }) {
+// "· bonus 12%" after a raise; nothing when it is 0.
+export function BonusWord({ bonus }: { bonus: number | '' }) {
   return (
-    <>
-      {!!bonus && (
-        <Text component="span" size="sm" c="grape.8" data-kind="bonus">
-          {' '}
-          · bonus {percent(bonus)}
-        </Text>
-      )}
-      {!!rsu && (
-        <Text component="span" size="sm" c="grape.8" data-kind="rsu">
-          {' '}
-          · RSU {percent(rsu)}
-        </Text>
-      )}
-    </>
+    !!bonus && (
+      <Text component="span" size="sm" c="grape.8" data-kind="bonus">
+        {' '}
+        · bonus {percent(bonus)}
+      </Text>
+    )
   )
 }
 
-// The default on one line: "5 → 0% · 6 → 5% bonus 3% · … · 10 → 18% +5% bonus 15% RSU 20%".
+// "· RSU ₹60,00,000 India, $75,000 United States"; nothing when none.
+export function RsuWords({ amounts, lists }: { amounts: RsuAmounts; lists: Pick<Lists, 'countries'> }) {
+  const grants = rsuGrants(amounts, lists)
+  return (
+    grants.length > 0 && (
+      <Text component="span" size="sm" c="grape.8" data-kind="rsu">
+        {' '}
+        · RSU {grants.map(({ country, amount }) => `${amount} ${country.code}`).join(', ')}
+      </Text>
+    )
+  )
+}
+
+// The default on one line: "5 → 0% · 6 → 5% bonus 3% · … · 10 → 18% +5% bonus 15% RSU ₹1,00,00,000 IN, …".
 export function DefaultSummary({ lines, lists }: { lines: DefaultLine[]; lists: Lists }) {
   const byLevel = new Map(lines.map((d) => [d.rating_level_id, d]))
   return (
@@ -116,7 +128,8 @@ export function DefaultSummary({ lines, lists }: { lines: DefaultLine[]; lists: 
                 +{percent(line.promotion_extra_percent)}
               </Text>
             )}
-            <BonusAndRsu bonus={line.bonus_percent} rsu={line.rsu_percent} />
+            <BonusWord bonus={line.bonus_percent} />
+            <RsuWords amounts={line.rsu_amounts ?? {}} lists={lists} />
           </Text>
         )
       })}

@@ -28,6 +28,10 @@ export function formatMoney(amount: number, currency: string): string {
   }).format(amount)
 }
 
+// The symbol HR types amounts with; C$ and S$ tell the dollars apart.
+const SYMBOL: Record<string, string> = { INR: '₹', USD: '$', GBP: '£', EUR: '€', CAD: 'C$', SGD: 'S$' }
+export const currencySymbol = (currency: string) => SYMBOL[currency] ?? `${currency} `
+
 export function formatDate(isoDate: string): string {
   return parseDate(isoDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }

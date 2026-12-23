@@ -29,16 +29,21 @@ export type RatingLevel = {
   promotion_allowed: boolean
 }
 
+// An RSU grant per country: country id => amount in that country's
+// currency (e.g. { "1": 6000000 } is ₹60,00,000 in India). A country left
+// out gets none.
+export type RsuAmounts = Record<string, number>
+
 // The default: the raise for one rating in every country and department.
 export type DefaultLine = {
   rating_level_id: number
   raise_percent: number
   // What a promotion adds on top; null for ratings that can't be promoted.
   promotion_extra_percent: number | null
-  // The year-end bonus and RSU grant, as % of the yearly salary before
-  // the raise; 0 = none. Only with a raise.
+  // The year-end bonus, as % of the yearly salary before the raise, and
+  // the RSU grant per country; 0 / none = none. Only with a raise.
   bonus_percent: number
-  rsu_percent: number
+  rsu_amounts: RsuAmounts
 }
 
 // An exception to the default. An empty country or department list means
@@ -50,7 +55,8 @@ export type ExceptionLine = {
   raise_percent: number
   promotion_extra_percent: number | null
   bonus_percent: number
-  rsu_percent: number
+  // Only for the countries it covers.
+  rsu_amounts: RsuAmounts
   // Who applied it and when (rules in force only; absent until applied).
   added?: Added
 }
