@@ -155,15 +155,31 @@ RSpec.describe SampleData do
       expect { SalaryHistory.update_all(note: "x") }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
     end
 
-    it "wipes raise rules added since, and keeps them and the reviews append-only afterwards" do
+    it "gives each raised cycle the rule set behind its raises, and the draft cycle none" do
+      generator(count: 150).write!
+
+      raised = ReviewCycle.where(status: "raised")
+      expect(RaiseRuleBatch.distinct.pluck(:review_cycle_id)).to match_array(raised.pluck(:id))
+      expect(RaiseRule.where(review_cycle: raised.first).count).to eq(288)
+      expect(RaiseRule.joins(:rating_level).where(rating_levels: { score: 9 }).distinct.pluck(:raise_percent, :promotion_extra_percent))
+        .to eq([ [ 14, 5 ] ])
+      expect(RaiseRuleLine.where(kind: "default").count).to eq(raised.count * 6)
+      expect(RaiseRuleBatch.where(review_cycle: ReviewCycle.find_by!(status: "draft"))).to be_empty
+    end
+
+    it "wipes rule sets added since, and keeps them and the reviews append-only afterwards" do
       generator(count: 150).write!
       cycle = ReviewCycle.find_by!(status: "draft")
-      create(:raise_rule, review_cycle: cycle, rating_level: RatingLevel.find_by!(score: 7))
+      default = RatingLevel.by_score.map do |level|
+        { rating_level_id: level.id, raise_percent: 5, promotion_extra_percent: level.promotion_allowed? ? 5 : nil }
+      end
+      expect(RaiseRuleSet.new(review_cycle: cycle, user: User.first, default:, exceptions: []).save).to be(true)
 
       generator(count: 150).write!
 
-      expect(RaiseRule.count).to eq(0)
+      expect(RaiseRuleBatch.where(review_cycle: ReviewCycle.find_by!(status: "draft"))).to be_empty
       expect { PerformanceReview.delete_all }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
+      expect { RaiseRule.delete_all }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
     end
   end
 end

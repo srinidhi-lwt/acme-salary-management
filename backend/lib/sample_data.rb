@@ -110,6 +110,8 @@ module SampleData
       ActiveRecord::Base.transaction do
         # A full reseed is the one time these only-ever-added tables are wiped.
         RaiseRule.without_guard { RaiseRule.delete_all }
+        RaiseRuleLine.without_guard { RaiseRuleLine.delete_all }
+        RaiseRuleBatch.without_guard { RaiseRuleBatch.delete_all }
         PerformanceReview.without_guard { PerformanceReview.delete_all }
         SalaryHistory.without_guard { SalaryHistory.delete_all }
         Employee.delete_all
@@ -119,9 +121,14 @@ module SampleData
         employees.each_slice(BATCH_SIZE) { |batch| Employee.insert_all!(batch) }
         reviews.each_slice(BATCH_SIZE) { |batch| PerformanceReview.insert_all!(batch) }
         lines.each_slice(BATCH_SIZE) { |batch| SalaryHistory.insert_all!(batch) }
+        batches, rule_lines, rules = build_past_rule_sets
+        RaiseRuleBatch.insert_all!(batches) if batches.any?
+        RaiseRuleLine.insert_all!(rule_lines) if rule_lines.any?
+        rules.each_slice(BATCH_SIZE) { |batch| RaiseRule.insert_all!(batch) }
       end
 
-      { employees: employees.size, salary_lines: lines.size, review_cycles: cycles.size, performance_reviews: reviews.size }
+      { employees: employees.size, salary_lines: lines.size, review_cycles: cycles.size,
+        performance_reviews: reviews.size, raise_rule_batches: cycles.count { |c| c[:status] == "raised" } }
     end
 
     private
@@ -328,8 +335,40 @@ module SampleData
     def reset_id_sequence
       ActiveRecord::Base.connection.execute(
         "DELETE FROM sqlite_sequence WHERE name IN " \
-        "('employees', 'salary_histories', 'review_cycles', 'performance_reviews', 'raise_rules')"
+        "('employees', 'salary_histories', 'review_cycles', 'performance_reviews', " \
+        "'raise_rule_batches', 'raise_rule_lines', 'raise_rules')"
       )
+    end
+
+    # Each raised cycle's rule set, as HR would have applied it a couple of
+    # weeks before the cycle ended: the default that gave its raises
+    # (PAST_RAISE_PERCENT, plus PROMOTION_EXTRA_PERCENT for 8 and above),
+    # one rule row per country, department and rating.
+    def build_past_rule_sets
+      levels = RatingLevel.by_score.to_a
+      tiles = Country.order(:id).pluck(:id).product(Department.order(:id).pluck(:id))
+      batches = []
+      rule_lines = []
+      rules = []
+      cycles.select { |c| c[:status] == "raised" }.each do |cycle|
+        applied_at = (cycle[:ends_on] - 14).in_time_zone.change(hour: 10)
+        batch_id = batches.size + 1
+        batches << { id: batch_id, review_cycle_id: cycle[:id], created_by_id: cycle[:created_by_id], created_at: applied_at }
+        levels.each.with_index(1) do |level, position|
+          line_id = rule_lines.size + 1
+          promo = level.promotion_allowed? ? PROMOTION_EXTRA_PERCENT : nil
+          raise_percent = PAST_RAISE_PERCENT.fetch(level.score)
+          rule_lines << { id: line_id, raise_rule_batch_id: batch_id, position:, kind: "default",
+                          rating_level_ids: [ level.id ], country_ids: [], department_ids: [],
+                          raise_percent:, promotion_extra_percent: promo, created_at: applied_at }
+          tiles.each do |country_id, department_id|
+            rules << { review_cycle_id: cycle[:id], country_id:, department_id:, rating_level_id: level.id,
+                       raise_percent:, promotion_extra_percent: promo,
+                       raise_rule_batch_id: batch_id, raise_rule_line_id: line_id, created_at: applied_at }
+          end
+        end
+      end
+      [ batches, rule_lines, rules ]
     end
   end
 end

@@ -4,8 +4,8 @@
 class User < ApplicationRecord
   has_many :recorded_salary_lines, class_name: "SalaryHistory", foreign_key: :recorded_by_id,
                                    dependent: :restrict_with_error, inverse_of: :recorded_by
-  has_many :created_raise_rules, class_name: "RaiseRule", foreign_key: :created_by_id,
-                                 dependent: :restrict_with_error, inverse_of: :created_by
+  has_many :created_raise_rule_batches, class_name: "RaiseRuleBatch", foreign_key: :created_by_id,
+                                       dependent: :restrict_with_error, inverse_of: :created_by
   has_many :created_review_cycles, class_name: "ReviewCycle", foreign_key: :created_by_id,
                                    dependent: :restrict_with_error, inverse_of: :created_by
   normalizes :email, with: ->(value) { value.strip.downcase }

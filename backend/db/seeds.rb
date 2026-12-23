@@ -14,6 +14,6 @@ result = SampleData.generate!(count:)
 seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
 
 puts format("Seeded %<employees>d employees, %<lines>d salary history lines, %<cycles>d review cycles " \
-            "and %<reviews>d performance reviews in %<seconds>.1fs",
+            "with %<batches>d past rule sets, and %<reviews>d performance reviews in %<seconds>.1fs",
             employees: result[:employees], lines: result[:salary_lines], cycles: result[:review_cycles],
-            reviews: result[:performance_reviews], seconds:)
+            batches: result[:raise_rule_batches], reviews: result[:performance_reviews], seconds:)
