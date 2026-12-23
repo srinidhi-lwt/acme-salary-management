@@ -1,30 +1,50 @@
 import {
+  ActionIcon,
   Alert,
   Badge,
   Button,
   Group,
+  NumberInput,
   Paper,
-  SegmentedControl,
   Select,
+  SimpleGrid,
   Skeleton,
   Stack,
-  Table,
   Text,
   Title,
-  UnstyledButton,
 } from '@mantine/core'
-import { useQuery } from '@tanstack/react-query'
+import { notifications } from '@mantine/notifications'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import type { RaiseRulesPage as Page } from '../../api/raiseRules'
-import { fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
+import { ApiError } from '../../api/client'
+import type { ExceptionLine, RaiseRulesPage as Page, RuleSet } from '../../api/raiseRules'
+import { applyRuleSet, fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
 import { formatDate } from '../../lib/format'
-import { AddRuleModal } from './AddRuleModal'
-import type { Cell } from './ruleGrid'
-import { cellKey, defaultCountry, defaultCycle, peopleByCell, peopleLabel, percent, rulesByCell } from './ruleGrid'
+import { ExceptionComposer } from './ExceptionComposer'
+import { RuleHistory } from './RuleHistory'
+import { CountryWord, ExceptionSentence, PercentWord } from './RuleWords'
+import type { DefaultDraft } from './ruleSet'
+import {
+  andList,
+  defaultCycle,
+  defaultDraft,
+  defaultLines,
+  diff,
+  evaluate,
+  exceptionTilesByCountry,
+  peopleByTile,
+  peopleLabel,
+  percent,
+  reach,
+  replacedBy,
+  sameRuleSet,
+  tileLabel,
+} from './ruleSet'
 
-// The raise for each rating, by country and department, in one review
-// cycle. HR adds rules here; applying a rule only saves it.
+// The raise for each rating in a review cycle: a default for every country
+// and department, and exceptions to it. Applying saves the rule set; no
+// pay changes. Earlier cycles show how their rounds were set.
 export function RaiseRulesPage() {
   const cycles = useQuery({ queryKey: ['review-cycles'], queryFn: fetchReviewCycles })
   const [pickedCycle, setPickedCycle] = useState<number | null>(null)
@@ -41,13 +61,13 @@ export function RaiseRulesPage() {
         <div>
           <Title order={2}>Raise rules</Title>
           <Text c="dimmed" size="sm">
-            The raise for each rating, by country and department · applying a rule only saves it, no pay changes
+            A default for everyone, then exceptions · applying saves the rules, no pay changes
           </Text>
         </div>
         {cycles.data && (
           <Select
             label="Review cycle"
-            w={240}
+            w={260}
             data={cycles.data.review_cycles.map((c) => ({
               value: String(c.id),
               label: `${c.name} · ${c.status === 'draft' ? 'Draft' : 'Raised'}`,
@@ -71,132 +91,347 @@ export function RaiseRulesPage() {
       ) : !page.data ? (
         <Skeleton height={420} radius="md" />
       ) : (
-        <CycleRules key={page.data.review_cycle.id} page={page.data} />
+        <CycleRules key={`${page.data.review_cycle.id}-${page.data.rule_set?.batch_id ?? 0}`} page={page.data} />
       )}
     </Stack>
   )
 }
 
+type ServerErrors = { base: string[]; default: Record<string, string[]>; exceptions: Record<string, string[]> }
+const noErrors: ServerErrors = { base: [], default: {}, exceptions: {} }
+
 function CycleRules({ page }: { page: Page }) {
   const cycle = page.review_cycle
   const draft = cycle.status === 'draft'
-  const [countryId, setCountryId] = useState<number | undefined>(() => defaultCountry(page))
-  const [form, setForm] = useState<Partial<Cell> | null>(null)
+  const queryClient = useQueryClient()
+  const [defaults, setDefaults] = useState<DefaultDraft>(() => defaultDraft(page.rule_set, page.rating_levels))
+  const [exceptions, setExceptions] = useState<ExceptionLine[]>(() => page.rule_set?.exceptions ?? [])
+  const [editing, setEditing] = useState<number | null>(null)
+  const [errors, setErrors] = useState<ServerErrors>(noErrors)
 
-  const rules = rulesByCell(page.rules)
-  const people = peopleByCell(page.rated)
-  const country = page.countries.find((c) => c.id === countryId)
-  const inCountry = page.rules.filter((rule) => rule.country_id === countryId).length
-  const total = page.departments.length * page.rating_levels.length
+  const people = peopleByTile(page.rated)
+  const { lines, missing } = defaultLines(defaults, page.rating_levels)
+  const set: RuleSet = { default: lines, exceptions }
+  const tiles = evaluate(set, page)
+  const pending = diff(page.rule_set ? evaluate(page.rule_set, page) : new Map(), tiles, people)
+  const changed = !sameRuleSet(page.rule_set, set)
+  const overlaps = replacedBy(exceptions, page)
+  const nothingTyped = lines.length === 0 && exceptions.length === 0
+
+  const startFrom = (from: RuleSet) => {
+    setDefaults(defaultDraft(from, page.rating_levels))
+    setExceptions(from.exceptions)
+    setEditing(null)
+  }
+
+  const apply = useMutation({
+    mutationFn: () => applyRuleSet(cycle.id, set),
+    onSuccess: ({ rules_changed }) => {
+      notifications.show({
+        color: 'green',
+        title: 'Rules applied',
+        message: `${rules_changed} rule${rules_changed === 1 ? '' : 's'} changed in ${cycle.name} · no pay changes`,
+      })
+      void queryClient.invalidateQueries({ queryKey: ['raise-rules', cycle.id] })
+      void queryClient.invalidateQueries({ queryKey: ['review-cycles'] })
+    },
+    onError: (error) => {
+      if (error instanceof ApiError) {
+        const fields = error.fieldErrors as unknown as Partial<ServerErrors>
+        setErrors({
+          base: fields.base?.length ? fields.base : Object.keys(fields).length === 0 ? error.messages : [],
+          default: fields.default ?? {},
+          exceptions: fields.exceptions ?? {},
+        })
+      } else {
+        setErrors({ ...noErrors, base: ["Couldn't apply the rules. Please try again."] })
+      }
+    },
+  })
+
+  const move = (from: number, to: number) => {
+    const next = [...exceptions]
+    const [line] = next.splice(from, 1)
+    next.splice(to, 0, line)
+    setExceptions(next)
+    setEditing(null)
+  }
 
   return (
     <>
       <Paper withBorder radius="md" p="md">
-        <Group justify="space-between" gap="md">
-          <Group gap="lg">
-            <Fact label="Review cycle" value={cycle.name} />
-            <Fact label="Ratings for" value={`${formatDate(cycle.starts_on)} – ${formatDate(cycle.ends_on)}`} />
-            <Fact label="Raise from" value={formatDate(cycle.raise_effective_on)} />
-            <div>
-              <Text size="xs" c="dimmed">
-                Status
-              </Text>
-              <Badge mt={4} variant={draft ? 'outline' : 'light'} color={draft ? 'orange' : 'gray'} tt="none">
-                {draft ? 'Draft: rules can change' : 'Raised: rules are final'}
-              </Badge>
-            </div>
-          </Group>
-          <Button onClick={() => setForm({ country_id: countryId })} disabled={!draft} title={draft ? undefined : `${cycle.name} is raised`}>
-            Add rule
-          </Button>
+        <Group gap="lg">
+          <Fact label="Review cycle" value={cycle.name} />
+          <Fact label="Ratings for" value={`${formatDate(cycle.starts_on)} – ${formatDate(cycle.ends_on)}`} />
+          <Fact label="Raise from" value={formatDate(cycle.raise_effective_on)} />
+          <div>
+            <Text size="xs" c="dimmed">
+              Status
+            </Text>
+            <Badge mt={4} variant={draft ? 'outline' : 'light'} color={draft ? 'orange' : 'gray'} tt="none">
+              {draft ? 'Draft: rules can change' : 'Raised: rules are final'}
+            </Badge>
+          </div>
         </Group>
       </Paper>
 
       {!draft && (
         <Alert color="gray" variant="light" title={`${cycle.name} is raised`}>
-          Its rules can&apos;t change.{page.changes.length === 0 && ' No rules were applied in this app for it.'}
+          {page.rule_set ? 'These are the rules its raises came from. They can’t change.' : 'No rules were applied for it.'}
         </Alert>
       )}
 
-      <Group justify="space-between" align="center">
-        <SegmentedControl
-          value={countryId === undefined ? '' : String(countryId)}
-          onChange={(value) => setCountryId(Number(value))}
-          data={page.countries.map((c) => ({ value: String(c.id), label: c.name }))}
-          aria-label="Country"
-        />
-        <Text size="sm" c="dimmed" data-testid="coverage">
-          {inCountry} of {total} rules set for {country?.name ?? 'this country'}
-        </Text>
-      </Group>
+      {draft && !page.rule_set && page.previous && nothingTyped && (
+        <Alert color="blue" variant="light" title={`No rules for ${cycle.name} yet`}>
+          <Group justify="space-between">
+            <Text size="sm">Start from last year’s, then change what’s different.</Text>
+            <Button size="xs" onClick={() => startFrom(page.previous!)}>
+              Start from {page.previous.review_cycle}’s rules
+            </Button>
+          </Group>
+        </Alert>
+      )}
 
-      <Paper withBorder radius="md">
-        <Table.ScrollContainer minWidth={900}>
-          <Table verticalSpacing="xs" horizontalSpacing="sm" withColumnBorders aria-label="Raise rules by department and rating">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th w={150}>Department</Table.Th>
-                {page.rating_levels.map((level) => (
-                  <Table.Th key={level.id} ta="center">
-                    <Text fw={700} size="sm">
+      {(draft || page.rule_set) && (
+        <>
+          <Paper withBorder radius="md" p="lg">
+            <Group justify="space-between" align="baseline" mb="md">
+              <Title order={3} fz={18}>
+                1 · Default
+              </Title>
+              <Text size="sm" c="dimmed">
+                For <b>every country</b> and <b>every department</b>
+              </Text>
+            </Group>
+            <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="sm">
+              {page.rating_levels.map((level) => {
+                const value = defaults[level.id]
+                const problems = errors.default[String(level.score)]
+                return (
+                  <Paper key={level.id} withBorder radius="md" p="sm" data-testid={`default-${level.score}`}>
+                    <Text fw={800} fz={22} lh={1}>
                       {level.score}
                     </Text>
-                    <Text size="xs" c="dimmed" fw={400}>
+                    <Text size="xs" c="dimmed" mb="xs" h={32}>
                       {level.label}
                     </Text>
-                  </Table.Th>
-                ))}
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {page.departments.map((department) => (
-                <Table.Tr key={department.id}>
-                  <Table.Td fw={600}>{department.name}</Table.Td>
-                  {page.rating_levels.map((level) => {
-                    const cell = { country_id: countryId ?? 0, department_id: department.id, rating_level_id: level.id }
-                    const rule = rules.get(cellKey(cell))
-                    const label = `${department.name}, rating ${level.score}: ${rule ? percent(rule.raise_percent) : 'no rule'}`
-                    const content = (
-                      <Stack gap={0} align="center" py={4}>
-                        {rule ? (
-                          <>
-                            <Text fw={700}>{percent(rule.raise_percent)}</Text>
-                            {rule.promotion_extra_percent !== null && (
-                              <Text size="xs" c="grape.7">
-                                +{percent(rule.promotion_extra_percent)} if promoted
-                              </Text>
-                            )}
-                            <Text size="xs" c="dimmed">
-                              {peopleLabel(people.get(cellKey(cell)) ?? 0)}
-                            </Text>
-                          </>
-                        ) : (
-                          <Text c="dimmed">{draft ? '+ Add' : '—'}</Text>
+                    {draft ? (
+                      <Stack gap={6}>
+                        <NumberInput
+                          aria-label={`Rating ${level.score} raise`}
+                          suffix="%"
+                          min={0}
+                          max={100}
+                          decimalScale={2}
+                          value={value.raise}
+                          onChange={(v) => setDefaults({ ...defaults, [level.id]: { ...value, raise: v === '' ? '' : Number(v) } })}
+                        />
+                        {level.promotion_allowed && (
+                          <NumberInput
+                            aria-label={`Rating ${level.score} promotion adds`}
+                            prefix="+"
+                            suffix="% if promoted"
+                            min={0}
+                            max={100}
+                            decimalScale={2}
+                            size="xs"
+                            value={value.promo}
+                            onChange={(v) => setDefaults({ ...defaults, [level.id]: { ...value, promo: v === '' ? '' : Number(v) } })}
+                          />
                         )}
                       </Stack>
-                    )
-                    return (
-                      <Table.Td key={level.id} p={0} bg={rule ? 'grape.0' : undefined}>
-                        {draft ? (
-                          <UnstyledButton w="100%" onClick={() => setForm(cell)} aria-label={label}>
-                            {content}
-                          </UnstyledButton>
-                        ) : (
-                          <div aria-label={label}>{content}</div>
+                    ) : (
+                      value.raise !== '' && (
+                        <Text>
+                          <PercentWord>{percent(value.raise)}</PercentWord>
+                          {value.promo !== '' && (
+                            <Text component="span" size="sm" c="grape.8">
+                              {' '}
+                              +{percent(value.promo)} if promoted
+                            </Text>
+                          )}
+                        </Text>
+                      )
+                    )}
+                    {problems && (
+                      <Text size="xs" c="red" mt={4}>
+                        {problems.join(' · ')}
+                      </Text>
+                    )}
+                  </Paper>
+                )
+              })}
+            </SimpleGrid>
+          </Paper>
+
+          <Paper withBorder radius="md" p="lg">
+            <Group justify="space-between" align="baseline" mb="sm">
+              <Title order={3} fz={18}>
+                2 · Exceptions
+              </Title>
+              <Text size="sm" c="dimmed">
+                In order · a later one wins where they overlap
+              </Text>
+            </Group>
+            {exceptions.length === 0 ? (
+              <Text c="dimmed">None: the default applies everywhere.</Text>
+            ) : (
+              <Stack gap={0} aria-label="Exceptions">
+                {exceptions.map((line, index) => {
+                  const covered = reach(line, page, people)
+                  const overlap = overlaps[index]
+                  const problems = errors.exceptions[String(index)]
+                  return (
+                    <Group
+                      key={index}
+                      justify="space-between"
+                      wrap="nowrap"
+                      py="sm"
+                      px="sm"
+                      bg={editing === index ? 'yellow.0' : undefined}
+                      style={{ borderTop: index === 0 ? undefined : '1px solid var(--mantine-color-gray-2)' }}
+                      data-testid="exception"
+                    >
+                      <div>
+                        <Text>
+                          <Text component="span" fw={700} c="dimmed" mr={6}>
+                            #{index + 1}
+                          </Text>
+                          <ExceptionSentence line={line} lists={page} />
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          {tileLabel(covered.tiles)} · {peopleLabel(covered.people)}
+                        </Text>
+                        {overlap.replaced > 0 && (
+                          <Text size="xs" c="orange.8" fw={600}>
+                            {overlap.replaced === overlap.total
+                              ? `Fully replaced by ${andList(overlap.by.map((j) => `#${j + 1}`))}${draft ? ': remove it?' : ''}`
+                              : `${overlap.replaced} of its ${overlap.total} tiles replaced by ${andList(overlap.by.map((j) => `#${j + 1}`))}`}
+                          </Text>
                         )}
-                      </Table.Td>
-                    )
-                  })}
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-      </Paper>
+                        {problems && (
+                          <Text size="xs" c="red">
+                            {problems.join(' · ')}
+                          </Text>
+                        )}
+                      </div>
+                      {draft && (
+                        <Group gap={4} wrap="nowrap">
+                          <Button size="compact-sm" variant="subtle" onClick={() => setEditing(index)}>
+                            Edit
+                          </Button>
+                          <ActionIcon variant="subtle" color="gray" disabled={index === 0} onClick={() => move(index, index - 1)} aria-label={`Move #${index + 1} up`}>
+                            ↑
+                          </ActionIcon>
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            disabled={index === exceptions.length - 1}
+                            onClick={() => move(index, index + 1)}
+                            aria-label={`Move #${index + 1} down`}
+                          >
+                            ↓
+                          </ActionIcon>
+                          <ActionIcon
+                            variant="subtle"
+                            color="red"
+                            onClick={() => {
+                              setExceptions(exceptions.filter((_, i) => i !== index))
+                              setEditing(null)
+                            }}
+                            aria-label={`Remove #${index + 1}`}
+                          >
+                            ✕
+                          </ActionIcon>
+                        </Group>
+                      )}
+                    </Group>
+                  )
+                })}
+              </Stack>
+            )}
+          </Paper>
 
-      <RulesApplied page={page} />
+          {draft && (
+            <ExceptionComposer
+              key={editing ?? 'new'}
+              lists={page}
+              people={people}
+              set={set}
+              editing={editing}
+              onSave={(line) => {
+                setExceptions(
+                  editing === null ? [...exceptions, line] : exceptions.map((l, i) => (i === editing ? line : l)),
+                )
+                setEditing(null)
+              }}
+              onCancel={() => setEditing(null)}
+            />
+          )}
 
-      <AddRuleModal page={page} start={form ?? {}} opened={form !== null} onClose={() => setForm(null)} />
+          {lines.length > 0 && (
+            <Paper withBorder radius="md" p="lg">
+              <Title order={3} fz={18} mb="sm">
+                3 · Result
+              </Title>
+              <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="xs" aria-label="Result by country">
+                {exceptionTilesByCountry(tiles, page).map(({ country, tiles: count }) => (
+                  <Text key={country.id} size="sm">
+                    <CountryWord>{country.name}</CountryWord>{' '}
+                    {count === 0 ? 'default' : `default except ${tileLabel(count)}`}
+                  </Text>
+                ))}
+              </SimpleGrid>
+            </Paper>
+          )}
+
+          {draft && (
+            <Paper
+              withBorder
+              radius="md"
+              p="md"
+              shadow="sm"
+              bg={changed ? 'grape.0' : undefined}
+              style={{ position: 'sticky', bottom: 12, zIndex: 2 }}
+            >
+              <Group justify="space-between">
+                <div>
+                  {missing.length > 0 ? (
+                    <Text fw={600}>
+                      Fill in the default for rating{missing.length === 1 ? '' : 's'} {andList(missing.map(String))}
+                    </Text>
+                  ) : changed ? (
+                    <Text fw={600} data-testid="pending">
+                      Not applied yet · {tileLabel(pending.tiles)} change · {peopleLabel(pending.people)}
+                    </Text>
+                  ) : (
+                    <Text fw={600} c="green.8" data-testid="pending">
+                      ✓ All applied
+                    </Text>
+                  )}
+                  {errors.base.map((message) => (
+                    <Text key={message} size="sm" c="red">
+                      {message}
+                    </Text>
+                  ))}
+                </div>
+                <Group gap="sm">
+                  {changed && !nothingTyped && (
+                    <Button variant="default" onClick={() => startFrom(page.rule_set ?? { default: [], exceptions: [] })}>
+                      Discard changes
+                    </Button>
+                  )}
+                  <Button onClick={() => apply.mutate()} disabled={missing.length > 0 || !changed} loading={apply.isPending}>
+                    Apply rules
+                  </Button>
+                </Group>
+              </Group>
+            </Paper>
+          )}
+        </>
+      )}
+
+      <RuleHistory page={page} />
     </>
   )
 }
@@ -209,74 +444,5 @@ function Fact({ label, value }: { label: string; value: string }) {
       </Text>
       <Text fw={600}>{value}</Text>
     </div>
-  )
-}
-
-// Every rule applied in this cycle, newest first. A later rule for the same
-// group replaces an earlier one; nothing is ever edited or deleted.
-function RulesApplied({ page }: { page: Page }) {
-  const name = <T extends { id: number; name: string }>(list: T[], id: number) => list.find((x) => x.id === id)?.name ?? '?'
-  const level = (id: number) => page.rating_levels.find((l) => l.id === id)
-
-  return (
-    <Paper withBorder radius="md">
-      <Group justify="space-between" align="baseline" px="lg" pt="md" pb="xs">
-        <Title order={3} fz={18}>
-          Rules applied
-        </Title>
-        <Text size="sm" c="dimmed">
-          Newest first · a later rule for the same group replaces the earlier one
-        </Text>
-      </Group>
-      {page.changes.length === 0 ? (
-        <Text c="dimmed" px="lg" pb="md">
-          No rules applied in {page.review_cycle.name} yet.
-        </Text>
-      ) : (
-        <Table.ScrollContainer minWidth={800}>
-          <Table verticalSpacing="sm" horizontalSpacing="lg" aria-label="Rules applied">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Applied</Table.Th>
-                <Table.Th>Country</Table.Th>
-                <Table.Th>Department</Table.Th>
-                <Table.Th>Rating</Table.Th>
-                <Table.Th ta="right">Raise</Table.Th>
-                <Table.Th ta="right">Promotion adds</Table.Th>
-                <Table.Th>State</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {page.changes.map((rule) => (
-                <Table.Tr key={rule.id} c={rule.current ? undefined : 'dimmed'}>
-                  <Table.Td>
-                    <Text size="sm">{rule.created_by}</Text>
-                    <Text size="xs" c="dimmed">
-                      {formatDate(rule.created_at.slice(0, 10))}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>{name(page.countries, rule.country_id)}</Table.Td>
-                  <Table.Td>{name(page.departments, rule.department_id)}</Table.Td>
-                  <Table.Td>
-                    {level(rule.rating_level_id)?.score} · {level(rule.rating_level_id)?.label}
-                  </Table.Td>
-                  <Table.Td ta="right" fw={600}>
-                    {percent(rule.raise_percent)}
-                  </Table.Td>
-                  <Table.Td ta="right">
-                    {rule.promotion_extra_percent === null ? '—' : `+${percent(rule.promotion_extra_percent)}`}
-                  </Table.Td>
-                  <Table.Td>
-                    <Badge size="sm" variant="light" color={rule.current ? 'green' : 'gray'} tt="none">
-                      {rule.current ? 'In force' : 'Replaced'}
-                    </Badge>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-      )}
-    </Paper>
   )
 }
