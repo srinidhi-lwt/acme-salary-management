@@ -35,6 +35,10 @@ export type DefaultLine = {
   raise_percent: number
   // What a promotion adds on top; null for ratings that can't be promoted.
   promotion_extra_percent: number | null
+  // The year-end bonus and RSU grant, as % of the yearly salary before
+  // the raise; 0 = none. Only with a raise.
+  bonus_percent: number
+  rsu_percent: number
 }
 
 // An exception to the default. An empty country or department list means
@@ -45,6 +49,8 @@ export type ExceptionLine = {
   department_ids: number[]
   raise_percent: number
   promotion_extra_percent: number | null
+  bonus_percent: number
+  rsu_percent: number
   // Who applied it and when (rules in force only; absent until applied).
   added?: Added
 }

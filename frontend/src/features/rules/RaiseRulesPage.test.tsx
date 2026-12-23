@@ -17,13 +17,13 @@ const raised: ReviewCycleSummary = {
 
 const lastYear: RuleSet = {
   default: [
-    { rating_level_id: 1, raise_percent: 0, promotion_extra_percent: null },
-    { rating_level_id: 3, raise_percent: 7, promotion_extra_percent: null },
-    { rating_level_id: 5, raise_percent: 14, promotion_extra_percent: 5 },
+    { rating_level_id: 1, raise_percent: 0, promotion_extra_percent: null, bonus_percent: 0, rsu_percent: 0 },
+    { rating_level_id: 3, raise_percent: 7, promotion_extra_percent: null, bonus_percent: 0, rsu_percent: 0 },
+    { rating_level_id: 5, raise_percent: 14, promotion_extra_percent: 5, bonus_percent: 0, rsu_percent: 0 },
   ],
   exceptions: [],
 }
-const germanyNine = { rating_level_ids: [5], country_ids: [3], department_ids: [], raise_percent: 12, promotion_extra_percent: 5 }
+const germanyNine = { rating_level_ids: [5], country_ids: [3], department_ids: [], raise_percent: 12, promotion_extra_percent: 5, bonus_percent: 0, rsu_percent: 0 }
 
 const batch = (id: number, set: RuleSet, over: Partial<RuleBatch> = {}): RuleBatch => ({
   ...set, id, created_by: 'Meera Iyer', created_at: '2026-12-23T10:00:00Z', ...over,
@@ -81,7 +81,7 @@ describe('Raise rules page', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Start from FY 2025–26’s rules' }))
     expect(screen.getByRole('textbox', { name: 'Rating 9 raise' })).toHaveValue('14%')
-    expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · changes the raise for 52 people')
+    expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · changes the rules for 52 people')
 
     await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
 
@@ -107,7 +107,7 @@ describe('Raise rules page', () => {
 
     expect(await screen.findByTestId('pending')).toHaveTextContent('✓ All applied')
     await userEvent.type(screen.getByRole('textbox', { name: 'Type it' }), 'rating 9 in Germany and Sales gets 12% +6')
-    expect(screen.getByTestId('impact')).toHaveTextContent('Changes the raise for 12 people rated · 14% +5% → 12% +6%')
+    expect(screen.getByTestId('impact')).toHaveTextContent('Changes the rules for 12 people rated · 14% +5% → 12% +6%')
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
 
     const row = screen.getByTestId('exception')
@@ -120,8 +120,37 @@ describe('Raise rules page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
     expect(body(fetchMock).exceptions).toEqual([
-      { rating_level_ids: [5], country_ids: [3], department_ids: [2], raise_percent: 12, promotion_extra_percent: 6 },
+      { rating_level_ids: [5], country_ids: [3], department_ids: [2], raise_percent: 12, promotion_extra_percent: 6, bonus_percent: 0, rsu_percent: 0 },
     ])
+  })
+
+  it('adds a bonus and RSU to a rule override and to the default, and sends them', async () => {
+    const fetchMock = fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Type it' }), 'rating 9 in Germany gets 14% +5 bonus 12 rsu 20')
+    expect(screen.getByTestId('impact')).toHaveTextContent('Changes the rules for 52 people rated · 14% +5% → 14% +5% · bonus 12% · RSU 20%')
+    await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
+    expect(screen.getByTestId('exception')).toHaveTextContent(
+      'Everyone rated 9 in Germany and every department gets 14%, plus 5% if promoted, a 12% bonus and 20% in RSUs.',
+    )
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rating 7 bonus' }), '5')
+    await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
+    await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
+    expect(body(fetchMock).default.map((d: { bonus_percent: number; rsu_percent: number }) => [d.bonus_percent, d.rsu_percent])).toEqual([
+      [0, 0], [5, 0], [0, 0],
+    ])
+    expect(body(fetchMock).exceptions[0]).toMatchObject({ raise_percent: 14, bonus_percent: 12, rsu_percent: 20 })
+  })
+
+  it('refuses a bonus or RSU without a raise', async () => {
+    fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Type it' }), 'rating 7 gets 0% bonus 5')
+    expect(screen.getByTestId('impact')).toHaveTextContent('A bonus or RSU needs a raise')
+    expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeDisabled()
   })
 
   it('refuses an exception that changes nothing', async () => {
@@ -143,7 +172,7 @@ describe('Raise rules page', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Move #2 up' }))
     expect(screen.getAllByTestId('exception')[0]).toHaveTextContent('gets 13%')
-    expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · changes the raise for 52 people')
+    expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · changes the rules for 52 people')
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove #1' }))
     expect(screen.getAllByTestId('exception')).toHaveLength(1)

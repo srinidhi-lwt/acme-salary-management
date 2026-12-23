@@ -23,7 +23,7 @@ import { applyRuleSet, fetchRaiseRules, fetchReviewCycles } from '../../api/rais
 import { formatDate } from '../../lib/format'
 import { ExceptionComposer } from './ExceptionComposer'
 import { RuleHistory } from './RuleHistory'
-import { ExceptionSentence, PercentWord } from './RuleWords'
+import { BonusAndRsu, ExceptionSentence, PercentWord } from './RuleWords'
 import type { DefaultDraft } from './ruleSet'
 import {
   andList,
@@ -213,6 +213,10 @@ function CycleRules({ page }: { page: Page }) {
               </Text>
               <AddedBy added={sameDefault(page.rule_set?.default, lines) ? page.rule_set?.default_added : undefined} draft={draft} />
             </Group>
+            <Text size="sm" c="dimmed" mb="sm">
+              Bonus and RSU: % of the yearly salary before the raise, paid or granted with it · empty = none · never added
+              to the salary
+            </Text>
             <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="sm">
               {page.rating_levels.map((level) => {
                 const value = defaults[level.id]
@@ -249,6 +253,30 @@ function CycleRules({ page }: { page: Page }) {
                             onChange={(v) => setDefaults({ ...defaults, [level.id]: { ...value, promo: v === '' ? '' : Number(v) } })}
                           />
                         )}
+                        <NumberInput
+                          aria-label={`Rating ${level.score} bonus`}
+                          prefix="Bonus "
+                          suffix="%"
+                          placeholder="Bonus: none"
+                          min={0}
+                          max={100}
+                          decimalScale={2}
+                          size="xs"
+                          value={value.bonus}
+                          onChange={(v) => setDefaults({ ...defaults, [level.id]: { ...value, bonus: v === '' ? '' : Number(v) } })}
+                        />
+                        <NumberInput
+                          aria-label={`Rating ${level.score} RSU`}
+                          prefix="RSU "
+                          suffix="%"
+                          placeholder="RSU: none"
+                          min={0}
+                          max={100}
+                          decimalScale={2}
+                          size="xs"
+                          value={value.rsu}
+                          onChange={(v) => setDefaults({ ...defaults, [level.id]: { ...value, rsu: v === '' ? '' : Number(v) } })}
+                        />
                       </Stack>
                     ) : (
                       value.raise !== '' && (
@@ -260,6 +288,7 @@ function CycleRules({ page }: { page: Page }) {
                               +{percent(value.promo)} if promoted
                             </Text>
                           )}
+                          <BonusAndRsu bonus={value.bonus} rsu={value.rsu} />
                         </Text>
                       )
                     )}
@@ -392,7 +421,7 @@ function CycleRules({ page }: { page: Page }) {
                     </Text>
                   ) : changed ? (
                     <Text fw={600} data-testid="pending">
-                      Not applied yet{pending.people > 0 && ` · changes the raise for ${peopleLabel(pending.people)}`}
+                      Not applied yet{pending.people > 0 && ` · changes the rules for ${peopleLabel(pending.people)}`}
                     </Text>
                   ) : (
                     <Text fw={600} c="green.8" data-testid="pending">

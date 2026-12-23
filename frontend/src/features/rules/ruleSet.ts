@@ -9,8 +9,9 @@ import type {
 
 type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 
-// A raise, and what a promotion adds (null where a rating can't be promoted).
-export type Raise = { raise: number; promo: number | null }
+// A raise, what a promotion adds (null where a rating can't be promoted),
+// and the year-end bonus and RSU grant (% of salary; 0 = none).
+export type Raise = { raise: number; promo: number | null; bonus: number; rsu: number }
 // What one country, department and rating gets, and the line that set it:
 // -1 for the default, else the exception's index.
 export type Tile = Raise & { from: number }
@@ -60,6 +61,8 @@ export function evaluate(set: RuleSet, lists: Lists): Map<string, Tile> {
         out.set(tileKey(country.id, department.id, level.id), {
           raise: line.raise_percent,
           promo: level.promotion_allowed ? (line.promotion_extra_percent ?? 0) : null,
+          bonus: line.bonus_percent ?? 0,
+          rsu: line.rsu_percent ?? 0,
           from,
         })
       }
@@ -68,9 +71,17 @@ export function evaluate(set: RuleSet, lists: Lists): Map<string, Tile> {
   return out
 }
 
-const same = (a: Raise | undefined, b: Raise | undefined) => a?.raise === b?.raise && a?.promo === b?.promo
+const same = (a: Raise | undefined, b: Raise | undefined) =>
+  a?.raise === b?.raise && a?.promo === b?.promo && a?.bonus === b?.bonus && a?.rsu === b?.rsu
 
-export const raiseLabel = ({ raise, promo }: Raise) => (promo === null ? percent(raise) : `${percent(raise)} +${percent(promo)}`)
+export const raiseLabel = ({ raise, promo, bonus, rsu }: Raise) =>
+  [
+    promo === null ? percent(raise) : `${percent(raise)} +${percent(promo)}`,
+    bonus ? `bonus ${percent(bonus)}` : '',
+    rsu ? `RSU ${percent(rsu)}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 // What changes between two evaluations: whether anything does, the
 // people rated where it does, and each change, most common first
@@ -139,15 +150,28 @@ export function replacedBy(exceptions: ExceptionLine[], lists: Lists) {
 
 // ---- Editing ----
 
-// The default as typed: a raise and a promotion box per rating.
-export type DefaultDraft = Record<number, { raise: number | ''; promo: number | '' }>
+// The default as typed: raise, promotion, bonus and RSU boxes per rating.
+// An empty bonus or RSU box means none.
+export type DefaultDraft = Record<number, { raise: number | ''; promo: number | ''; bonus: number | ''; rsu: number | '' }>
+
+// An empty box is none (0); 0 shows as an empty box.
+const orZero = (value: number | '') => (value === '' ? 0 : value)
+const orEmpty = (value: number | undefined) => (value ? value : '')
 
 export function defaultDraft(set: RuleSet | null, levels: RatingLevel[]): DefaultDraft {
   const byLevel = new Map(set?.default.map((d) => [d.rating_level_id, d]))
   return Object.fromEntries(
     levels.map((l) => {
       const line = byLevel.get(l.id)
-      return [l.id, { raise: line?.raise_percent ?? '', promo: line?.promotion_extra_percent ?? '' }]
+      return [
+        l.id,
+        {
+          raise: line?.raise_percent ?? '',
+          promo: line?.promotion_extra_percent ?? '',
+          bonus: orEmpty(line?.bonus_percent),
+          rsu: orEmpty(line?.rsu_percent),
+        },
+      ]
     }),
   )
 }
@@ -157,7 +181,7 @@ export function defaultLines(draft: DefaultDraft, levels: RatingLevel[]) {
   const lines: DefaultLine[] = []
   const missing: number[] = []
   for (const level of levels) {
-    const { raise, promo } = draft[level.id] ?? { raise: '', promo: '' }
+    const { raise, promo, bonus, rsu } = draft[level.id] ?? { raise: '', promo: '', bonus: '', rsu: '' }
     if (raise === '' || (level.promotion_allowed && promo === '')) {
       missing.push(level.score)
       continue
@@ -166,6 +190,8 @@ export function defaultLines(draft: DefaultDraft, levels: RatingLevel[]) {
       rating_level_id: level.id,
       raise_percent: raise,
       promotion_extra_percent: level.promotion_allowed ? (promo as number) : null,
+      bonus_percent: orZero(bonus),
+      rsu_percent: orZero(rsu),
     })
   }
   return { lines, missing }
@@ -178,9 +204,19 @@ export type ExceptionDraft = {
   department_ids: number[]
   raise: number | ''
   promo: number | ''
+  bonus: number | ''
+  rsu: number | ''
 }
 
-export const emptyException: ExceptionDraft = { rating_level_ids: [], country_ids: [], department_ids: [], raise: '', promo: '' }
+export const emptyException: ExceptionDraft = {
+  rating_level_ids: [],
+  country_ids: [],
+  department_ids: [],
+  raise: '',
+  promo: '',
+  bonus: '',
+  rsu: '',
+}
 
 export function toDraft(line: ExceptionLine): ExceptionDraft {
   return {
@@ -189,6 +225,8 @@ export function toDraft(line: ExceptionLine): ExceptionDraft {
     department_ids: line.department_ids,
     raise: line.raise_percent,
     promo: line.promotion_extra_percent ?? '',
+    bonus: orEmpty(line.bonus_percent),
+    rsu: orEmpty(line.rsu_percent),
   }
 }
 
@@ -198,6 +236,8 @@ export function fromDraft(draft: ExceptionDraft, lists: Lists): { line?: Excepti
   if (draft.raise === '') return { missing: 'Type the raise' }
   const promo = promotable(lists, draft.rating_level_ids)
   if (promo && draft.promo === '') return { missing: 'Type what a promotion adds' }
+  if (draft.raise === 0 && (orZero(draft.bonus) > 0 || orZero(draft.rsu) > 0))
+    return { missing: 'A bonus or RSU needs a raise: there is none without one' }
   const order = (ids: number[], list: { id: number }[]) => list.map((x) => x.id).filter((id) => ids.includes(id))
   return {
     line: {
@@ -206,6 +246,8 @@ export function fromDraft(draft: ExceptionDraft, lists: Lists): { line?: Excepti
       department_ids: order(draft.department_ids, lists.departments),
       raise_percent: draft.raise,
       promotion_extra_percent: promo ? (draft.promo as number) : null,
+      bonus_percent: orZero(draft.bonus),
+      rsu_percent: orZero(draft.rsu),
     },
   }
 }
@@ -233,12 +275,22 @@ export function sameRuleSet(a: RuleSet | null, b: RuleSet): boolean {
 
 const ALIASES: Record<string, string> = { uk: 'GB', usa: 'US', us: 'US', america: 'US', britain: 'GB' }
 
-// Reads "rating 9 and 10 in Germany and Sales gets 12% +5" into an
-// exception: the ratings (also "8 to 10", "8 and above"), countries (by
-// name or code), departments, the raise (the number with %) and what a
-// promotion adds (the number after +).
+// Reads "rating 9 and 10 in Germany and Sales gets 12% +5 bonus 10 rsu 20"
+// into an exception: the ratings (also "8 to 10", "8 and above"),
+// countries (by name or code), departments, the raise (the number with %),
+// what a promotion adds (the number after +), and the bonus and RSU (the
+// number after, or before, "bonus" and "rsu").
+const NUMBER = String.raw`(\d+(?:\.\d+)?)\s*%?`
+function takeNamed(text: string, name: string): [number | '', string] {
+  const after = new RegExp(String.raw`\b${name}s?\s*(?:of\s*)?${NUMBER}`)
+  const before = new RegExp(String.raw`${NUMBER}\s*(?:in\s*)?\b${name}s?\b`)
+  const match = after.exec(text) ?? before.exec(text)
+  return match ? [Number(match[1]), text.replace(match[0], ' ')] : ['', text]
+}
+
 export function parseException(text: string, lists: Lists): ExceptionDraft {
-  const lower = ` ${text.toLowerCase()} `
+  const [bonus, noBonus] = takeNamed(` ${text.toLowerCase()} `, 'bonus')
+  const [rsu, lower] = takeNamed(noBonus, 'rsu')
   const promoMatch = /\+\s*(\d+(?:\.\d+)?)\s*%?/.exec(lower)
   const withoutPromo = lower.replace(/\+\s*\d+(?:\.\d+)?\s*%?/g, ' ')
   const raiseMatch = /(\d+(?:\.\d+)?)\s*%/.exec(withoutPromo)
@@ -267,6 +319,8 @@ export function parseException(text: string, lists: Lists): ExceptionDraft {
     department_ids: departments.map((d) => d.id),
     raise: raiseMatch ? Number(raiseMatch[1]) : '',
     promo: promoMatch ? Number(promoMatch[1]) : '',
+    bonus,
+    rsu,
   }
 }
 

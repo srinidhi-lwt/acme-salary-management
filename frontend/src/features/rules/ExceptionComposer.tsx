@@ -56,8 +56,8 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
 
         <TextInput
           label="Type it"
-          placeholder="e.g. rating 9 and 10 in Germany and Sales gets 12% +5"
-          description="Ratings (also “8 to 10”), countries, departments, the raise with %, and + what a promotion adds"
+          placeholder="e.g. rating 9 and 10 in Germany and Sales gets 12% +5 bonus 10 rsu 20"
+          description="Ratings (also “8 to 10”), countries, departments, the raise with %, + what a promotion adds, then bonus and rsu"
           value={text}
           onChange={(event) => {
             setText(event.currentTarget.value)
@@ -127,6 +127,31 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
               <Text pb={8}>if promoted</Text>
             </>
           )}
+          <Text pb={8}>with</Text>
+          <NumberInput
+            aria-label="Bonus"
+            w={90}
+            suffix="%"
+            placeholder="none"
+            min={0}
+            max={100}
+            decimalScale={2}
+            value={draft.bonus}
+            onChange={(v) => update({ bonus: v === '' ? '' : Number(v) })}
+          />
+          <Text pb={8}>bonus and</Text>
+          <NumberInput
+            aria-label="RSU"
+            w={90}
+            suffix="%"
+            placeholder="none"
+            min={0}
+            max={100}
+            decimalScale={2}
+            value={draft.rsu}
+            onChange={(v) => update({ rsu: v === '' ? '' : Number(v) })}
+          />
+          <Text pb={8}>in RSUs</Text>
         </Group>
 
         {change === null ? (
@@ -139,7 +164,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
           </Alert>
         ) : (
           <Text size="sm" data-testid="impact">
-            Changes the raise for <b>{peopleLabel(change.people)}</b> rated · {change.changes.join(' · ')}
+            Changes the rules for <b>{peopleLabel(change.people)}</b> rated · {change.changes.join(' · ')}
           </Text>
         )}
 

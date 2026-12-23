@@ -42,7 +42,7 @@ function Joined({ items }: { items: React.ReactNode[] }) {
 }
 
 // "Everyone rated 9 and 10 in [India] and [Engineering] gets [16%], plus
-// [6%] if promoted."
+// [6%] if promoted, a [12%] bonus and [20%] in RSUs."
 export function ExceptionSentence({ line, lists }: { line: ExceptionLine; lists: Lists }) {
   const levels = lists.rating_levels.filter((l) => line.rating_level_ids.includes(l.id))
   const countries = lists.countries.filter((c) => line.country_ids.includes(c.id))
@@ -63,12 +63,43 @@ export function ExceptionSentence({ line, lists }: { line: ExceptionLine; lists:
           , plus <PercentWord>{percent(line.promotion_extra_percent)}</PercentWord> if promoted
         </>
       )}
+      {line.bonus_percent > 0 && (
+        <>
+          , a <PercentWord>{percent(line.bonus_percent)}</PercentWord> bonus
+        </>
+      )}
+      {line.rsu_percent > 0 && (
+        <>
+          {line.bonus_percent > 0 ? ' and ' : ', '}
+          <PercentWord>{percent(line.rsu_percent)}</PercentWord> in RSUs
+        </>
+      )}
       .
     </Text>
   )
 }
 
-// The default on one line: "5 → 0% · 6 → 5% · … · 10 → 18% +5%".
+// "bonus 12% · RSU 20%" after a raise; nothing when both are 0.
+export function BonusAndRsu({ bonus, rsu }: { bonus: number | ''; rsu: number | '' }) {
+  return (
+    <>
+      {!!bonus && (
+        <Text component="span" size="sm" c="grape.8" data-kind="bonus">
+          {' '}
+          · bonus {percent(bonus)}
+        </Text>
+      )}
+      {!!rsu && (
+        <Text component="span" size="sm" c="grape.8" data-kind="rsu">
+          {' '}
+          · RSU {percent(rsu)}
+        </Text>
+      )}
+    </>
+  )
+}
+
+// The default on one line: "5 → 0% · 6 → 5% bonus 3% · … · 10 → 18% +5% bonus 15% RSU 20%".
 export function DefaultSummary({ lines, lists }: { lines: DefaultLine[]; lists: Lists }) {
   const byLevel = new Map(lines.map((d) => [d.rating_level_id, d]))
   return (
@@ -85,6 +116,7 @@ export function DefaultSummary({ lines, lists }: { lines: DefaultLine[]; lists: 
                 +{percent(line.promotion_extra_percent)}
               </Text>
             )}
+            <BonusAndRsu bonus={line.bonus_percent} rsu={line.rsu_percent} />
           </Text>
         )
       })}
