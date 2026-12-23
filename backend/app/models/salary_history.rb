@@ -15,6 +15,8 @@ class SalaryHistory < ApplicationRecord
   belongs_to :country
   belongs_to :job_title
   belongs_to :recorded_by, class_name: "User"
+  # The review cycle whose raise round added this line; empty otherwise.
+  belongs_to :review_cycle, optional: true
 
   validates :annual_salary, numericality: { only_integer: true, greater_than: 0 }
   validates :currency, format: { with: /\A[A-Z]{3}\z/ }

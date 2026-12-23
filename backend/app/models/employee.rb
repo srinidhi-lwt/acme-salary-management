@@ -7,6 +7,7 @@ class Employee < ApplicationRecord
   has_many :salary_histories, -> { chronological }, dependent: :restrict_with_exception, inverse_of: :employee
   # Today's salary and job title: the latest salary history line dated on or
   # before today (the current_salaries database view).
+  has_many :performance_reviews, dependent: :restrict_with_exception
   has_one :current_salary, inverse_of: :employee
   # A change recorded ahead of its date: at most one at a time.
   has_one :upcoming_salary, -> { where(added_on: Date.current.tomorrow..).order(:id) },

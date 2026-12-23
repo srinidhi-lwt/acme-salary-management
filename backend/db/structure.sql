@@ -20,7 +20,7 @@ FOREIGN KEY ("country_id")
 );
 CREATE UNIQUE INDEX "index_employees_on_email" ON "employees" ("email") /*application='Backend'*/;
 CREATE INDEX "index_employees_on_country_id" ON "employees" ("country_id") /*application='Backend'*/;
-CREATE TABLE "salary_histories" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "employee_id" integer NOT NULL, "country_id" integer NOT NULL, "job_title_id" integer NOT NULL, "annual_salary" integer NOT NULL, "currency" varchar(3) NOT NULL, "added_on" date NOT NULL, "reason" varchar NOT NULL, "note" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "recorded_by_id" integer NOT NULL, CONSTRAINT "fk_rails_47d0b03983"
+CREATE TABLE "salary_histories" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "employee_id" integer NOT NULL, "country_id" integer NOT NULL, "job_title_id" integer NOT NULL, "annual_salary" integer NOT NULL, "currency" varchar(3) NOT NULL, "added_on" date NOT NULL, "reason" varchar NOT NULL, "note" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "recorded_by_id" integer NOT NULL, review_cycle_id integer REFERENCES review_cycles (id) /*application='Backend'*/, CONSTRAINT "fk_rails_47d0b03983"
 FOREIGN KEY ("recorded_by_id")
   REFERENCES "users" ("id")
 , CONSTRAINT "fk_rails_a3b36de813"
@@ -50,9 +50,59 @@ WHERE s.added_on <= date('now')
     WHERE later.employee_id = s.employee_id AND later.added_on <= date('now') AND later.id > s.id
   )
  /*application='Backend'*/
-/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id) */;
+/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id,review_cycle_id) */;
 CREATE INDEX "index_employees_on_last_working_day" ON "employees" ("last_working_day") /*application='Backend'*/;
+CREATE TABLE "rating_levels" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "score" integer NOT NULL, "out_of" integer DEFAULT 10 NOT NULL, "label" varchar NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT rating_score_within_scale CHECK (score BETWEEN 1 AND out_of));
+CREATE UNIQUE INDEX "index_rating_levels_on_score" ON "rating_levels" ("score") /*application='Backend'*/;
+CREATE TABLE "review_cycles" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "name" varchar NOT NULL, "starts_on" date NOT NULL, "ends_on" date NOT NULL, "raise_effective_on" date NOT NULL, "status" varchar DEFAULT 'draft' NOT NULL, "created_by_id" integer NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_3456e541e1"
+FOREIGN KEY ("created_by_id")
+  REFERENCES "users" ("id")
+, CONSTRAINT review_cycle_status_allowed CHECK (status IN ('draft', 'raised')), CONSTRAINT review_cycle_dates_in_order CHECK (starts_on < ends_on AND ends_on < raise_effective_on));
+CREATE UNIQUE INDEX "index_review_cycles_on_name" ON "review_cycles" ("name") /*application='Backend'*/;
+CREATE INDEX "index_review_cycles_on_created_by_id" ON "review_cycles" ("created_by_id") /*application='Backend'*/;
+CREATE TABLE "performance_reviews" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "review_cycle_id" integer NOT NULL, "employee_id" integer NOT NULL, "rating_level_id" integer NOT NULL, "promoted" boolean DEFAULT FALSE NOT NULL, "rated_on" date NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_1508abd8e5"
+FOREIGN KEY ("review_cycle_id")
+  REFERENCES "review_cycles" ("id")
+, CONSTRAINT "fk_rails_5a077795a8"
+FOREIGN KEY ("employee_id")
+  REFERENCES "employees" ("id")
+, CONSTRAINT "fk_rails_99e775a037"
+FOREIGN KEY ("rating_level_id")
+  REFERENCES "rating_levels" ("id")
+);
+CREATE INDEX "index_performance_reviews_on_review_cycle_id" ON "performance_reviews" ("review_cycle_id") /*application='Backend'*/;
+CREATE INDEX "index_performance_reviews_on_employee_id" ON "performance_reviews" ("employee_id") /*application='Backend'*/;
+CREATE INDEX "index_performance_reviews_on_rating_level_id" ON "performance_reviews" ("rating_level_id") /*application='Backend'*/;
+CREATE UNIQUE INDEX "index_performance_reviews_one_per_cycle" ON "performance_reviews" ("review_cycle_id", "employee_id") /*application='Backend'*/;
+CREATE TABLE "raise_rules" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "review_cycle_id" integer NOT NULL, "country_id" integer NOT NULL, "department_id" integer NOT NULL, "rating_level_id" integer NOT NULL, "raise_percent" decimal(5,2) NOT NULL, "promotion_extra_percent" decimal(5,2), "created_by_id" integer NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_81e259d39a"
+FOREIGN KEY ("review_cycle_id")
+  REFERENCES "review_cycles" ("id")
+, CONSTRAINT "fk_rails_c7612dd093"
+FOREIGN KEY ("country_id")
+  REFERENCES "countries" ("id")
+, CONSTRAINT "fk_rails_424ef3e7bf"
+FOREIGN KEY ("department_id")
+  REFERENCES "departments" ("id")
+, CONSTRAINT "fk_rails_76b9ddc7b3"
+FOREIGN KEY ("rating_level_id")
+  REFERENCES "rating_levels" ("id")
+, CONSTRAINT "fk_rails_9e364bf7aa"
+FOREIGN KEY ("created_by_id")
+  REFERENCES "users" ("id")
+, CONSTRAINT raise_percent_in_range CHECK (raise_percent BETWEEN 0 AND 100), CONSTRAINT promotion_extra_percent_in_range CHECK (promotion_extra_percent IS NULL OR promotion_extra_percent BETWEEN 0 AND 100));
+CREATE INDEX "index_raise_rules_on_country_id" ON "raise_rules" ("country_id") /*application='Backend'*/;
+CREATE INDEX "index_raise_rules_on_department_id" ON "raise_rules" ("department_id") /*application='Backend'*/;
+CREATE INDEX "index_raise_rules_on_rating_level_id" ON "raise_rules" ("rating_level_id") /*application='Backend'*/;
+CREATE INDEX "index_raise_rules_on_created_by_id" ON "raise_rules" ("created_by_id") /*application='Backend'*/;
+CREATE INDEX "index_raise_rules_on_combination" ON "raise_rules" ("review_cycle_id", "country_id", "department_id", "rating_level_id") /*application='Backend'*/;
+CREATE TRIGGER performance_reviews_never_updated BEFORE UPDATE ON performance_reviews BEGIN SELECT RAISE(ABORT, 'performance reviews are only ever added: they cannot be changed'); END;
+CREATE TRIGGER performance_reviews_never_deleted BEFORE DELETE ON performance_reviews BEGIN SELECT RAISE(ABORT, 'performance reviews are only ever added: they cannot be deleted'); END;
+CREATE TRIGGER raise_rules_never_updated BEFORE UPDATE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be changed'); END;
+CREATE TRIGGER raise_rules_never_deleted BEFORE DELETE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be deleted'); END;
+CREATE INDEX "index_salary_histories_on_review_cycle_id" ON "salary_histories" ("review_cycle_id") /*application='Backend'*/;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223101000'),
+('20261223100000'),
 ('20261223090000'),
 ('20261218150000'),
 ('20261218140000'),

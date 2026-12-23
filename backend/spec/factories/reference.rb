@@ -18,3 +18,48 @@ FactoryBot.define do
     initialize_with { JobTitle.find_or_initialize_by(title:) }
   end
 end
+
+FactoryBot.define do
+  factory :rating_level do
+    score { 9 }
+    out_of { 10 }
+    label { "Beyond expectations" }
+    initialize_with { RatingLevel.find_or_initialize_by(score:) }
+  end
+
+  factory :review_cycle do
+    name { "FY 2026–27" }
+    starts_on { Date.new(2026, 4, 1) }
+    ends_on { Date.new(2027, 3, 31) }
+    raise_effective_on { Date.new(2027, 4, 1) }
+    status { "draft" }
+    created_by { association :user }
+    initialize_with { ReviewCycle.find_or_initialize_by(name:) }
+
+    trait :raised do
+      name { "FY 2025–26" }
+      starts_on { Date.new(2025, 4, 1) }
+      ends_on { Date.new(2026, 3, 31) }
+      raise_effective_on { Date.new(2026, 4, 1) }
+      status { "raised" }
+    end
+  end
+
+  factory :performance_review do
+    review_cycle
+    employee
+    rating_level
+    promoted { false }
+    rated_on { Date.new(2027, 3, 15) }
+  end
+
+  factory :raise_rule do
+    review_cycle
+    country
+    department
+    rating_level
+    raise_percent { 14 }
+    promotion_extra_percent { rating_level.promotion_allowed? ? 5 : nil }
+    created_by { association :user }
+  end
+end

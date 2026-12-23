@@ -12,7 +12,9 @@ RSpec.describe SampleData do
   describe "building" do
     let(:built) { generator.build }
     let(:employees) { built.first }
-    let(:lines_by_employee) { built.last.group_by { |line| line[:employee_id] } }
+    let(:lines) { built[1] }
+    let(:reviews) { built[2] }
+    let(:lines_by_employee) { lines.group_by { |line| line[:employee_id] } }
 
     it "makes the requested number of people, each with a unique email" do
       expect(employees.size).to eq(300)
@@ -38,11 +40,11 @@ RSpec.describe SampleData do
     end
 
     it "spreads the lines across the HR team" do
-      expect(built.last.map { |l| l[:recorded_by_id] }.uniq).to match_array(User.pluck(:id))
+      expect(lines.map { |l| l[:recorded_by_id] }.uniq).to match_array(User.pluck(:id))
     end
 
     it "records each line on the day it applies from, never after the data's date" do
-      expect(built.last).to all(satisfy { |l| l[:created_at].to_date == l[:added_on] && l[:added_on] <= as_of })
+      expect(lines).to all(satisfy { |l| l[:created_at].to_date == l[:added_on] && l[:added_on] <= as_of })
     end
 
     it "builds each person's lines oldest first, so the last saved is today's salary" do
@@ -75,6 +77,59 @@ RSpec.describe SampleData do
     end
   end
 
+  describe "review cycles and ratings" do
+    let(:built) { generator.build }
+    let(:employees) { built[0].index_by { |e| e[:id] } }
+    let(:lines) { built[1] }
+    let(:reviews) { built[2] }
+    let(:cycles) { generator.cycles.index_by { |c| c[:id] } }
+    let(:scores) { RatingLevel.pluck(:id, :score).to_h }
+
+    it "has one April-to-March cycle a year, raised once its raise date has passed" do
+      names = generator.cycles.map { |c| c[:name] }
+      expect(names.first).to eq("FY 2012–13")
+      expect(names.last).to eq("FY 2026–27")
+      expect(generator.cycles.last).to include(starts_on: Date.new(2026, 4, 1), ends_on: Date.new(2027, 3, 31),
+                                               raise_effective_on: Date.new(2027, 4, 1), status: "draft")
+      expect(generator.cycles[0..-2].map { |c| c[:status] }.uniq).to eq([ "raised" ])
+    end
+
+    it "rates full-time people only, once per cycle, while they work here" do
+      expect(reviews).not_to be_empty
+      expect(reviews.map { |r| employees.fetch(r[:employee_id])[:employment_type] }.uniq).to eq([ "full_time" ])
+      expect(reviews.map { |r| r.values_at(:employee_id, :review_cycle_id) }.uniq.size).to eq(reviews.size)
+      reviews.each do |review|
+        employee = employees.fetch(review[:employee_id])
+        expect(review[:rated_on]).to be >= employee[:joined_on]
+        expect(review[:rated_on]).to be <= (employee[:last_working_day] || as_of)
+      end
+    end
+
+    it "promotes only people rated 8 or more" do
+      expect(reviews.select { |r| r[:promoted] }.map { |r| scores.fetch(r[:rating_level_id]) }).to all(be >= 8)
+      expect(reviews.count { |r| r[:promoted] }).to be_positive
+    end
+
+    it "links each round's raise to a raised cycle, on its raise date, for someone rated in it" do
+      from_rounds = lines.select { |l| l[:review_cycle_id] }
+      expect(from_rounds.map { |l| l[:reason] }.uniq).to match_array(%w[annual_raise promotion])
+      rated = reviews.to_h { |r| [ r.values_at(:employee_id, :review_cycle_id), r ] }
+      from_rounds.each do |line|
+        cycle = cycles.fetch(line[:review_cycle_id])
+        expect(cycle[:status]).to eq("raised")
+        expect(line[:added_on]).to eq(cycle[:raise_effective_on])
+        review = rated.fetch([ line[:employee_id], line[:review_cycle_id] ])
+        expect(review[:promoted]).to eq(line[:reason] == "promotion")
+      end
+    end
+
+    it "gives no round raise to contractors or to anyone in the draft cycle" do
+      contractors = employees.values.select { |e| e[:employment_type] == "contractor" }.map { |e| e[:id] }
+      expect(lines.select { |l| contractors.include?(l[:employee_id]) }.filter_map { |l| l[:review_cycle_id] }).to be_empty
+      expect(lines.map { |l| l[:review_cycle_id] }).not_to include(generator.cycles.last[:id])
+    end
+  end
+
   describe "writing" do
     it "replaces existing people with rows that pass every model check" do
       create(:employee, email: "old@acme.example")
@@ -88,6 +143,9 @@ RSpec.describe SampleData do
       expect(SalaryHistory.includes(:employee, :country, :job_title).all?(&:valid?)).to be(true)
       expect(CurrentSalary.count).to eq(150)
       expect(Employee.where.not(last_working_day: nil).count).to be_positive
+      expect(ReviewCycle.count).to eq(15)
+      expect(PerformanceReview.includes(:rating_level).all?(&:valid?)).to be(true)
+      expect(SalaryHistory.where.not(review_cycle_id: nil).count).to be_positive
     end
 
     it "can reseed over existing salary history, and keeps it append-only afterwards" do
@@ -95,6 +153,17 @@ RSpec.describe SampleData do
       generator(count: 150).write!
 
       expect { SalaryHistory.update_all(note: "x") }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
+    end
+
+    it "wipes raise rules added since, and keeps them and the reviews append-only afterwards" do
+      generator(count: 150).write!
+      cycle = ReviewCycle.find_by!(status: "draft")
+      create(:raise_rule, review_cycle: cycle, rating_level: RatingLevel.find_by!(score: 7))
+
+      generator(count: 150).write!
+
+      expect(RaiseRule.count).to eq(0)
+      expect { PerformanceReview.delete_all }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
     end
   end
 end

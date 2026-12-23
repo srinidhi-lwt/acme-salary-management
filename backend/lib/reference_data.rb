@@ -1,5 +1,5 @@
-# The lists HR picks from (countries, departments and job titles) and the
-# HR team who record pay changes. load! is safe to run again and again:
+# The lists HR picks from (countries, departments, job titles and the
+# rating scale) and the HR team who record pay changes. load! is safe to run again and again:
 # rows are updated, not duplicated.
 module ReferenceData
   COUNTRIES = [
@@ -25,6 +25,17 @@ module ReferenceData
     "Finance" => [ "Accountant", "Finance Manager", "Finance Head" ]
   }.freeze
 
+  # The rating scale, out of 10, as Performance management sends it.
+  RATING_LEVELS = [
+    [ 5, "Did not meet expectations" ],
+    [ 6, "Below expectations" ],
+    [ 7, "Met some expectations" ],
+    [ 8, "Met all expectations" ],
+    [ 9, "Beyond expectations" ],
+    [ 10, "Needle mover" ]
+  ].freeze
+  RATING_OUT_OF = 10
+
   # Who records pay changes. The first is the one the app acts as until
   # sign-in exists.
   USERS = [
@@ -47,6 +58,10 @@ module ReferenceData
         titles.each.with_index(1) do |title, level|
           JobTitle.find_or_initialize_by(title:).update!(department:, level:)
         end
+      end
+
+      RATING_LEVELS.each do |score, label|
+        RatingLevel.find_or_initialize_by(score:).update!(label:, out_of: RATING_OUT_OF)
       end
 
       USERS.each do |name, email, role|

@@ -1,5 +1,6 @@
-# Builds realistic sample employees with full salary histories, for
-# development and the demo. The same seed and date always give the same
+# Builds realistic sample employees with full salary histories, a review
+# cycle for every April-to-March year, and each full-time person's rating
+# in it, for development and the demo. The same seed and date always give the same
 # people and numbers.
 #
 # Engineers run this often, so it is built for speed: every row is
@@ -42,6 +43,18 @@ module SampleData
     "Market rate for the role went up"
   ].freeze
 
+  # Ratings, as Performance management sends them. Only people rated 8 or
+  # more can be promoted.
+  RATING_WEIGHTS = { 5 => 4, 6 => 8, 7 => 23, 8 => 38, 9 => 20, 10 => 7 }.freeze
+  PROMOTED_RATING_WEIGHTS = { 8 => 45, 9 => 38, 10 => 17 }.freeze
+  # What past rounds gave for each rating; a promotion adds 5 more. Rules
+  # for these raised cycles are not seeded: HR adds rules from the app.
+  PAST_RAISE_PERCENT = { 5 => 0, 6 => 5, 7 => 7, 8 => 10, 9 => 14, 10 => 18 }.freeze
+  PROMOTION_EXTRA_PERCENT = 5
+  # Someone whose last working day is this close after the raise date is
+  # on notice then, and left out of the round.
+  NOTICE_DAYS = 60
+
   BATCH_SIZE = 5_000
 
   def self.generate!(count: 10_000, as_of: Date.current, seed: 42)
@@ -64,37 +77,51 @@ module SampleData
       # Who recorded each line has its own random sequence, so adding the
       # audit trail left every person, date and salary exactly as before.
       @recorder_random = Random.new(random.seed + 1)
+      @rating_ids = RatingLevel.pluck(:score, :id).to_h.presence or raise "Load the rating levels first: ReferenceData.load!"
+      @cycles = build_cycles
     end
 
-    # Prepares every row in memory: [employee rows, salary history rows].
+    attr_reader :cycles
+
+    # Prepares every row in memory:
+    # [employee rows, salary history rows, performance review rows].
     def build
       used_emails = Hash.new(0)
       employees = []
       lines = []
+      reviews = []
 
       (1..count).each do |id|
         employee = build_employee(id, used_emails)
         employees << employee
-        lines.concat(build_history(employee))
+        person_lines, person_reviews = build_history(employee)
+        lines.concat(person_lines)
+        reviews.concat(person_reviews)
       end
 
-      [ employees, lines ]
+      [ employees, lines, reviews ]
     end
 
-    # Replaces all employees and salary history with freshly built ones.
+    # Replaces all employees, review cycles, ratings, raise rules and salary
+    # history with freshly built ones.
     def write!
-      employees, lines = build
+      employees, lines, reviews = build
 
       ActiveRecord::Base.transaction do
         # A full reseed is the one time these only-ever-added tables are wiped.
+        RaiseRule.without_guard { RaiseRule.delete_all }
+        PerformanceReview.without_guard { PerformanceReview.delete_all }
         SalaryHistory.without_guard { SalaryHistory.delete_all }
         Employee.delete_all
+        ReviewCycle.delete_all
         reset_id_sequence
+        ReviewCycle.insert_all!(cycles)
         employees.each_slice(BATCH_SIZE) { |batch| Employee.insert_all!(batch) }
+        reviews.each_slice(BATCH_SIZE) { |batch| PerformanceReview.insert_all!(batch) }
         lines.each_slice(BATCH_SIZE) { |batch| SalaryHistory.insert_all!(batch) }
       end
 
-      { employees: employees.size, salary_lines: lines.size }
+      { employees: employees.size, salary_lines: lines.size, review_cycles: cycles.size, performance_reviews: reviews.size }
     end
 
     private
@@ -144,63 +171,125 @@ module SampleData
       earliest + @random.rand(0..(as_of - earliest).to_i)
     end
 
-    # Joining line, then a yearly review every 1 April (raise or promotion),
-    # with the occasional mid-year adjustment and a rare typing mistake that
-    # is fixed by a correction two days later.
+    # One cycle a year, April to March, from the first hiring year up to the
+    # one running on as_of. Past cycles are raised (their raise applied on
+    # 1 April after they end); the running one is a draft.
+    def build_cycles
+      running = as_of.month >= 4 ? as_of.year : as_of.year - 1
+      (FIRST_HIRING_YEAR..running).each_with_index.map do |year, i|
+        raise_on = Date.new(year + 1, 4, 1)
+        created_at = Date.new(year, 4, 1).to_time.change(hour: 9)
+        {
+          id: i + 1,
+          name: format("FY %<from>d–%<to>02d", from: year, to: (year + 1) % 100),
+          starts_on: Date.new(year, 4, 1),
+          ends_on: Date.new(year + 1, 3, 31),
+          raise_effective_on: raise_on,
+          status: raise_on <= as_of ? "raised" : "draft",
+          created_by_id: @recorder_ids.first,
+          created_at:,
+          updated_at: created_at
+        }
+      end
+    end
+
+    # Ratings close on 15 March; the running cycle's are in already.
+    def rated_on(cycle) = [ cycle[:ends_on] - 16, as_of ].min
+
+    # The joining line, then each cycle in turn:
+    #   - full-time people are rated, and promoted now and then (rated 8+);
+    #   - in a raised cycle, the round gives them the raise for their rating
+    #     on 1 April (half in their first year; none under 6 months or on
+    #     notice), as a raise or promotion line linked to the cycle;
+    #   - contractors are not in the round: their yearly renewal is an
+    #     annual raise with no cycle;
+    #   - now and then a mid-year adjustment, and a rare typing mistake fixed
+    #     by a correction two days later.
+    # Returns [salary history rows, performance review rows].
     def build_history(employee)
       country = @countries.values.find { |c| c.id == employee[:country_id] }
       department = weighted(DEPARTMENT_WEIGHTS)
       level = [ weighted(STARTING_LEVEL_WEIGHTS), @max_level.fetch(department) ].min
       salary = band(country.code, department, level)
       contractor = employee[:employment_type] == "contractor"
-      last_day = employee[:last_working_day] || as_of
-      last_promotion = employee[:joined_on]
+      joined_on = employee[:joined_on]
+      leaves_on = employee[:last_working_day]
+      last_day = leaves_on || as_of
+      last_promotion = joined_on
 
-      events = [ [ employee[:joined_on], "joining", level, salary, nil ] ]
-      review = first_review(employee[:joined_on])
+      events = [ [ joined_on, "joining", level, salary, nil, nil ] ]
+      reviews = []
 
-      while review <= last_day
-        if !contractor && level < @max_level.fetch(department) &&
-           review >= last_promotion.next_year(YEARS_BETWEEN_PROMOTIONS) && @random.rand < PROMOTION_CHANCE
-          level += 1
-          salary = round(salary * @random.rand(1.15..1.28), country.code)
-          events << [ review, "promotion", level, salary, nil ]
-          last_promotion = review
-        else
-          new_salary = round(salary * @random.rand(1.03..1.11), country.code)
-          new_salary = salary + ROUND_TO[country.code] if new_salary <= salary
-          if @random.rand < CORRECTION_CHANCE && review + 2 <= last_day
-            events << [ review, "annual_raise", level, new_salary * 10, nil ]
-            events << [ review + 2, "correction", level, new_salary,
-                        "Fixes the #{review.strftime('%-d %b %Y')} raise: an extra zero was typed" ]
-          else
-            events << [ review, "annual_raise", level, new_salary, nil ]
+      cycles.each do |cycle|
+        raise_on = cycle[:raise_effective_on]
+        rated_on = rated_on(cycle)
+        break if rated_on > last_day
+        next if joined_on > rated_on
+
+        raised = cycle[:status] == "raised" && raise_on <= last_day
+        settled = raise_on >= joined_on >> 6
+        on_notice = leaves_on && leaves_on < raise_on + NOTICE_DAYS
+
+        if contractor
+          if raised && settled
+            new_salary = round(salary * @random.rand(1.03..1.11), country.code)
+            salary = add_raise(events, raise_on, level, salary, new_salary, country, last_day, nil)
           end
-          salary = new_salary
+        else
+          promoted = level < @max_level.fetch(department) && !on_notice &&
+                     raise_on >= last_promotion.next_year(YEARS_BETWEEN_PROMOTIONS) && @random.rand < PROMOTION_CHANCE
+          score = weighted(promoted ? PROMOTED_RATING_WEIGHTS : RATING_WEIGHTS)
+          reviews << {
+            review_cycle_id: cycle[:id], employee_id: employee[:id], rating_level_id: @rating_ids.fetch(score),
+            promoted:, rated_on:, created_at: rated_on.to_time.change(hour: 10)
+          }
+
+          if raised && settled && !on_notice
+            percent = PAST_RAISE_PERCENT.fetch(score) + (promoted ? PROMOTION_EXTRA_PERCENT : 0)
+            percent /= 2.0 if raise_on < joined_on.next_year
+            if percent.positive?
+              new_salary = round(salary * (100 + percent) / 100.0, country.code)
+              if promoted
+                new_salary = salary + ROUND_TO[country.code] if new_salary <= salary
+                level += 1
+                events << [ raise_on, "promotion", level, new_salary, nil, cycle[:id] ]
+                salary = new_salary
+                last_promotion = raise_on
+              else
+                salary = add_raise(events, raise_on, level, salary, new_salary, country, last_day, cycle[:id])
+              end
+            end
+          end
         end
 
-        adjustment_day = review >> 6
-        if @random.rand < ADJUSTMENT_CHANCE && adjustment_day <= last_day
+        adjustment_day = raise_on >> 6
+        if raised && settled && @random.rand < ADJUSTMENT_CHANCE && adjustment_day <= last_day
           salary = round(salary * @random.rand(1.06..1.15), country.code)
-          events << [ adjustment_day, "adjustment", level, salary, ADJUSTMENT_NOTES.sample(random: @random) ]
+          events << [ adjustment_day, "adjustment", level, salary, ADJUSTMENT_NOTES.sample(random: @random), nil ]
         end
-
-        review = review.next_year
       end
 
-      to_lines(employee, country, department, events)
+      [ to_lines(employee, country, department, events), reviews ]
     end
 
-    def first_review(joined_on)
-      review = Date.new(joined_on.year, 4, 1)
-      review = review.next_year while review < joined_on >> 6
-      review
+    # An annual raise line (rarely mistyped with an extra zero and fixed by
+    # a correction two days later). Returns the new salary.
+    def add_raise(events, day, level, salary, new_salary, country, last_day, cycle_id)
+      new_salary = salary + ROUND_TO[country.code] if new_salary <= salary
+      if @random.rand < CORRECTION_CHANCE && day + 2 <= last_day
+        events << [ day, "annual_raise", level, new_salary * 10, nil, cycle_id ]
+        events << [ day + 2, "correction", level, new_salary,
+                    "Fixes the #{day.strftime('%-d %b %Y')} raise: an extra zero was typed", nil ]
+      else
+        events << [ day, "annual_raise", level, new_salary, nil, cycle_id ]
+      end
+      new_salary
     end
 
     def to_lines(employee, country, department, events)
       recorders = events.map { @recorder_ids.sample(random: @recorder_random) }
 
-      events.each_with_index.map do |(added_on, reason, level, salary, note), i|
+      events.each_with_index.map do |(added_on, reason, level, salary, note, review_cycle_id), i|
         {
           employee_id: employee[:id],
           country_id: country.id,
@@ -211,6 +300,7 @@ module SampleData
           recorded_by_id: recorders[i],
           reason:,
           note:,
+          review_cycle_id:,
           # Recorded on the day it applies from, as if HR had kept up.
           created_at: added_on.to_time.change(hour: 10),
           updated_at: added_on.to_time.change(hour: 10)
@@ -234,10 +324,11 @@ module SampleData
       weights.keys.last
     end
 
-    # Codes start again from ACM-00001 after a full reseed.
+    # Codes start again from ACM-00001 after a full reseed; cycles from 1.
     def reset_id_sequence
       ActiveRecord::Base.connection.execute(
-        "DELETE FROM sqlite_sequence WHERE name IN ('employees', 'salary_histories')"
+        "DELETE FROM sqlite_sequence WHERE name IN " \
+        "('employees', 'salary_histories', 'review_cycles', 'performance_reviews', 'raise_rules')"
       )
     end
   end

@@ -1,5 +1,6 @@
 # Fills the database with the lists HR picks from and 10,000 sample
-# employees with full salary histories. Safe to run again: it replaces
+# employees with full salary histories, review cycles and ratings.
+# Safe to run again: it replaces
 # all employees and salary history.
 #
 #   bin/rails db:seed                        # 10,000 employees
@@ -12,5 +13,7 @@ result = SampleData.generate!(count:)
 
 seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
 
-puts format("Seeded %<employees>d employees and %<lines>d salary history lines in %<seconds>.1fs",
-            employees: result[:employees], lines: result[:salary_lines], seconds:)
+puts format("Seeded %<employees>d employees, %<lines>d salary history lines, %<cycles>d review cycles " \
+            "and %<reviews>d performance reviews in %<seconds>.1fs",
+            employees: result[:employees], lines: result[:salary_lines], cycles: result[:review_cycles],
+            reviews: result[:performance_reviews], seconds:)
