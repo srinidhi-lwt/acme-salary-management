@@ -11,15 +11,14 @@ module Api
       return render json: { error: "No review cycle with id #{params[:review_cycle_id]}" }, status: :not_found unless cycle
 
       batches = cycle.raise_rule_batches.newest_first.includes(:created_by, :lines).to_a
-      changed = RaiseRule.where(raise_rule_batch_id: batches.map(&:id)).group(:raise_rule_batch_id).count
 
       render json: {
         review_cycle: ReviewCycleSerializer.new(cycle).as_json,
         rating_levels: RatingLevel.by_score.map { |level| rating_level_json(level) },
         countries: Country.order(:name).map { |c| { id: c.id, name: c.name, code: c.code, currency: c.currency } },
         departments: Department.order(:name).map { |d| { id: d.id, name: d.name } },
-        rule_set: batches.first && rule_set_json(batches.first),
-        batches: batches.map { |batch| batch_json(batch, changed.fetch(batch.id, 0)) },
+        rule_set: batches.first && in_force_json(batches),
+        batches: batches.map { |batch| batch_json(batch) },
         previous: previous_rule_set(cycle),
         rated: rated_people(cycle)
       }
@@ -49,10 +48,33 @@ module Api
         raise_percent: line.raise_percent.to_f, promotion_extra_percent: line.promotion_extra_percent&.to_f }
     end
 
-    def batch_json(batch, rules_changed)
-      rule_set_json(batch).merge(
-        id: batch.id, created_by: batch.created_by.name, created_at: batch.created_at.iso8601, rules_changed:
-      )
+    def batch_json(batch)
+      rule_set_json(batch).merge(id: batch.id, created_by: batch.created_by.name, created_at: batch.created_at.iso8601)
+    end
+
+    # The rule set in force, saying who added each rule override, and who
+    # set the default as it is: the earliest Apply from which that line
+    # has stayed the same in every Apply since.
+    def in_force_json(batches)
+      json = rule_set_json(batches.first)
+      json[:default_added] = added(batches) { |batch| batch.lines.select(&:default?).map { |l| signature(l) } }
+      json[:exceptions].zip(batches.first.lines.reject(&:default?)).each do |entry, line|
+        mine = signature(line)
+        entry[:added] = added(batches) { |batch| batch.lines.reject(&:default?).map { |l| signature(l) }.include?(mine) && mine }
+      end
+      json
+    end
+
+    # batches newest first; the block gives what must stay the same.
+    def added(batches)
+      now = yield(batches.first)
+      since = batches.take_while { |batch| yield(batch) == now }.last
+      { by: since.created_by.name, at: since.created_at.iso8601 }
+    end
+
+    def signature(line)
+      [ line.rating_level_ids, line.country_ids.sort, line.department_ids.sort, line.raise_percent.to_d,
+        line.promotion_extra_percent&.to_d ]
     end
 
     # The rule set in force for the cycle before this one, if any.

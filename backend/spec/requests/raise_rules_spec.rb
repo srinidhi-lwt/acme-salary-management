@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe "Raise rules", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   before { ReferenceData.load! }
 
   let(:cycle) { create(:review_cycle, created_by: User.first) }
@@ -38,10 +40,29 @@ RSpec.describe "Raise rules", type: :request do
 
     body = response.parsed_body
     expect(body["rule_set"]["default"].map { |d| d["raise_percent"] }).to eq([ 0.0, 5.0, 7.0, 10.0, 14.0, 18.0 ])
-    expect(body["rule_set"]["exceptions"]).to eq([ exception.stringify_keys.merge("raise_percent" => 16.0, "promotion_extra_percent" => 6.0) ])
-    expect(body["batches"].map { |b| [ b["rules_changed"], b["exceptions"].size, b["created_by"] ] })
-      .to eq([ [ 2, 1, "Meera Iyer" ], [ 288, 0, "Meera Iyer" ] ])
+    expect(body["rule_set"]["exceptions"].map { |e| e.except("added") })
+      .to eq([ exception.stringify_keys.merge("raise_percent" => 16.0, "promotion_extra_percent" => 6.0) ])
+    expect(body["batches"].map { |b| [ b["exceptions"].size, b["created_by"] ] }).to eq([ [ 1, "Meera Iyer" ], [ 0, "Meera Iyer" ] ])
+    expect(body["batches"].first).not_to have_key("rules_changed")
     expect(body["rating_levels"].map { |l| [ l["score"], l["promotion_allowed"] ] }).to include([ 9, true ], [ 7, false ])
+  end
+
+  it "says who added each rule override and set the default, from the Apply it first came in" do
+    travel_to(Time.zone.parse("2026-12-01 10:00")) { apply(exceptions: []) }
+    travel_to(Time.zone.parse("2026-12-10 10:00")) { apply(exceptions: [ exception ]) }
+    later = exception.merge(country_ids: [ Country.find_by!(code: "DE").id ])
+    travel_to(Time.zone.parse("2026-12-20 10:00")) do
+      RaiseRuleSet.new(review_cycle: cycle, user: create(:user, name: "Arjun Rao", email: "arjun.rao@acme.example"), default:, exceptions: [ later, exception ]).save
+    end
+
+    get "/api/review_cycles/#{cycle.id}/raise_rules"
+
+    rule_set = response.parsed_body["rule_set"]
+    expect(rule_set["default_added"]).to eq("by" => "Meera Iyer", "at" => "2026-12-01T10:00:00Z")
+    expect(rule_set["exceptions"].map { |e| e["added"] }).to eq([
+      { "by" => "Arjun Rao", "at" => "2026-12-20T10:00:00Z" },
+      { "by" => "Meera Iyer", "at" => "2026-12-10T10:00:00Z" }
+    ])
   end
 
   it "offers the previous cycle's rule set to start from" do
