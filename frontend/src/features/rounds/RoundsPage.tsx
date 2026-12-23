@@ -8,7 +8,7 @@ import { navigate } from '../../lib/router'
 
 const count = (n: number) => n.toLocaleString('en-IN')
 
-// The whole row opens the round; its name is the real link for keyboards
+// The whole row opens the cycle; its name is the real link for keyboards
 // and new tabs.
 const openRow = (to: string) => (event: React.MouseEvent) => {
   if ((event.target as HTMLElement).closest('a')) return
@@ -23,36 +23,36 @@ export function RoundsPage() {
   return (
     <Stack gap="lg">
       <div>
-        <Title order={2}>Raise rounds</Title>
+        <Title order={2}>Appraisal cycles</Title>
         <Text c="dimmed" size="sm">
-          One round a year, April to March · click a round to see who it applies to
+          One cycle a year, April to March · click a cycle to see who it applies to
         </Text>
       </div>
       {cycles.isError ? (
-        <Alert color="red" title="Couldn't load the raise rounds">
+        <Alert color="red" title="Couldn't load the appraisal cycles">
           Please try again in a moment.
         </Alert>
       ) : !cycles.data ? (
         <Skeleton height={420} radius="md" />
       ) : (
         <Paper withBorder radius="md">
-          <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover aria-label="Raise rounds">
+          <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover aria-label="Appraisal cycles">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>Round</Table.Th>
+                <Table.Th>Cycle</Table.Th>
                 <Table.Th>Ratings for</Table.Th>
                 <Table.Th>Raise from</Table.Th>
                 <Table.Th>Status</Table.Th>
                 <Table.Th ta="right">People rated</Table.Th>
-                <Table.Th ta="right">In the round</Table.Th>
+                <Table.Th ta="right">In the cycle</Table.Th>
                 <Table.Th>Rules</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {cycles.data.review_cycles.map((cycle) => (
-                <Table.Tr key={cycle.id} onClick={openRow(`/rounds/${cycle.id}`)} style={{ cursor: 'pointer' }}>
+                <Table.Tr key={cycle.id} onClick={openRow(`/cycles/${cycle.id}`)} style={{ cursor: 'pointer' }}>
                   <Table.Td>
-                    <Link to={`/rounds/${cycle.id}`} fw={600}>
+                    <Link to={`/cycles/${cycle.id}`} fw={600}>
                       {cycle.name}
                     </Link>
                   </Table.Td>

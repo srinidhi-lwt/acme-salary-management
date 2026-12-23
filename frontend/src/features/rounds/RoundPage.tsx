@@ -19,12 +19,12 @@ export function RoundPage({ id }: { id: number }) {
 
   return (
     <Stack gap="lg">
-      <Link to="/rounds" size="sm">
-        ← Raise rounds
+      <Link to="/cycles" size="sm">
+        ← Appraisal cycles
       </Link>
       {round.isError ? (
         <Alert color={round.error instanceof ApiError && round.error.status === 404 ? 'gray' : 'red'} title="Couldn't load this round">
-          {round.error instanceof ApiError && round.error.status === 404 ? 'There is no such round.' : 'Please try again in a moment.'}
+          {round.error instanceof ApiError && round.error.status === 404 ? 'There is no such appraisal cycle.' : 'Please try again in a moment.'}
         </Alert>
       ) : !round.data ? (
         <Skeleton height={420} radius="md" />
@@ -48,7 +48,7 @@ function RoundDetails({ page }: { page: Page }) {
       <Group justify="space-between" align="flex-end">
         <div>
           <Group gap="sm">
-            <Title order={2}>{cycle.name} raise round</Title>
+            <Title order={2}>{cycle.name} appraisal cycle</Title>
             <Badge variant={draft ? 'outline' : 'light'} color={draft ? 'orange' : 'gray'} tt="none">
               {draft ? 'Draft' : 'Published'}
             </Badge>
@@ -64,10 +64,10 @@ function RoundDetails({ page }: { page: Page }) {
       </Group>
 
       <SimpleGrid cols={{ base: 2, md: 4 }} spacing="md">
-        <Stat label="In this round" value={count(round.in_round)} note={`of ${count(round.rated)} rated`} strong />
-        <Stat label="Promoted" value={count(round.promoted)} note="in the round, rated 8 or more" />
+        <Stat label="In this cycle" value={count(round.in_round)} note={`of ${count(round.rated)} rated`} strong />
+        <Stat label="Promoted" value={count(round.promoted)} note="in the cycle, rated 8 or more" />
         <Stat label="Left out" value={count(leftOut)} note="on notice or joined recently" />
-        <Stat label="Contractors" value={count(round.contractors)} note="not rated, so not in a round" />
+        <Stat label="Contractors" value={count(round.contractors)} note="not rated, so not in a cycle" />
       </SimpleGrid>
 
       <Paper withBorder radius="md" p="lg">
@@ -113,10 +113,10 @@ function RoundDetails({ page }: { page: Page }) {
 
       <Paper withBorder radius="md">
         <Title order={3} fz={18} px="lg" pt="md" pb="xs">
-          In the round, by country and rating
+          In the cycle, by country and rating
         </Title>
         <Table.ScrollContainer minWidth={800}>
-          <Table verticalSpacing="sm" horizontalSpacing="lg" withColumnBorders aria-label="In the round by country and rating">
+          <Table verticalSpacing="sm" horizontalSpacing="lg" withColumnBorders aria-label="In the cycle by country and rating">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Country</Table.Th>
@@ -165,9 +165,9 @@ function RoundDetails({ page }: { page: Page }) {
 
       <Paper withBorder radius="md" p="lg">
         <Title order={3} fz={18} mb="sm">
-          In the round, by department
+          In the cycle, by department
         </Title>
-        <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" aria-label="In the round by department">
+        <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" aria-label="In the cycle by department">
           {page.departments.map((department) => (
             <Group key={department.id} justify="space-between" wrap="nowrap">
               <DepartmentWord>{department.name}</DepartmentWord>

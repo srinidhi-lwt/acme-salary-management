@@ -118,7 +118,7 @@ describe('EmployeePage', () => {
     expect(await screen.findByText('Left 31 Oct 2025')).toBeInTheDocument()
   })
 
-  it("shows the person's rating in each review cycle, and marks raises from a round", async () => {
+  it("shows the person's rating in each appraisal cycle, and marks raises from a cycle", async () => {
     fakeApi(200, ben)
     renderWithProviders(<EmployeePage id={5936} />)
 
@@ -129,6 +129,6 @@ describe('EmployeePage', () => {
       'FY 2025–268/10 · Met all expectations—15 Mar 2026',
       'FY 2021–229/10 · Beyond expectationsPromoted15 Mar 2022',
     ])
-    expect(screen.getAllByText('FY 2025–26 round').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('FY 2025–26 cycle').length).toBeGreaterThan(0)
   })
 })

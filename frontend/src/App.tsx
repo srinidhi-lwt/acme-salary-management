@@ -25,7 +25,7 @@ export default function App() {
               <Group gap={4} component="nav" aria-label="Main" visibleFrom="sm">
                 <NavItem to="/overview" label="Overview" active={route.name === 'overview'} />
                 <NavItem to="/" label="People & salaries" active={route.name === 'list' || route.name === 'employee'} />
-                <NavItem to="/rounds" label="Raise rounds" active={route.name === 'rounds' || route.name === 'round'} />
+                <NavItem to="/cycles" label="Appraisal cycles" active={route.name === 'rounds' || route.name === 'round'} />
                 <NavItem to="/raise-rules" label="Raise rules" active={route.name === 'raise_rules'} />
               </Group>
             </Group>

@@ -64,7 +64,7 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                   </Group>
                   {line.review_cycle && (
                     <Text size="xs" c="dimmed" mt={2}>
-                      {line.review_cycle} round
+                      {line.review_cycle} cycle
                     </Text>
                   )}
                 </Table.Td>

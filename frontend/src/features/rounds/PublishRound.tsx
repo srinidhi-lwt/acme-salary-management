@@ -30,7 +30,7 @@ export function PublishRound({ cycle, hasRules }: { cycle: ReviewCycle; hasRules
           </Text>
         </div>
         <Button onClick={() => setOpened(true)} disabled={!hasRules}>
-          Publish round
+          Publish cycle
         </Button>
       </Group>
       {opened && <PublishModal cycle={cycle} onClose={() => setOpened(false)} />}
@@ -66,7 +66,7 @@ function PublishModal({ cycle, onClose }: { cycle: ReviewCycle; onClose: () => v
     <Modal opened onClose={onClose} size="80rem" title={<Title order={3}>Publish {cycle.name}?</Title>}>
       <Stack gap="md">
         {preview.isError ? (
-          <Alert color="red">Couldn't work out the round. Please try again.</Alert>
+          <Alert color="red">Couldn't work out the cycle. Please try again.</Alert>
         ) : !data ? (
           <Skeleton height={240} />
         ) : (

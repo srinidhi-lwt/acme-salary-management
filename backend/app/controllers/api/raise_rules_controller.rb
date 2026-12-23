@@ -8,7 +8,7 @@ module Api
   class RaiseRulesController < ApplicationController
     def index
       cycle = ReviewCycle.find_by(id: params[:review_cycle_id])
-      return render json: { error: "No review cycle with id #{params[:review_cycle_id]}" }, status: :not_found unless cycle
+      return render json: { error: "No appraisal cycle with id #{params[:review_cycle_id]}" }, status: :not_found unless cycle
 
       batches = cycle.raise_rule_batches.newest_first.includes(:created_by, :lines).to_a
 

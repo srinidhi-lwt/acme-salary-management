@@ -67,7 +67,7 @@ export function RaiseRulesPage() {
         </div>
         {cycles.data && (
           <Select
-            label="Review cycle"
+            label="Appraisal cycle"
             w={260}
             data={cycles.data.review_cycles.map((c) => ({
               value: String(c.id),
@@ -85,8 +85,8 @@ export function RaiseRulesPage() {
           Please try again in a moment.
         </Alert>
       ) : cycles.data?.review_cycles.length === 0 ? (
-        <Alert color="gray" title="No review cycles yet">
-          Review cycles and ratings come from Performance management. None are loaded here yet: run the seed to load
+        <Alert color="gray" title="No appraisal cycles yet">
+          Appraisal cycles and ratings come from Performance management. None are loaded here yet: run the seed to load
           them.
         </Alert>
       ) : !page.data ? (
@@ -157,7 +157,7 @@ function CycleRules({ page }: { page: Page }) {
     <>
       <Paper withBorder radius="md" p="md">
         <Group gap="lg">
-          <Fact label="Review cycle" value={cycle.name} />
+          <Fact label="Appraisal cycle" value={cycle.name} />
           <Fact label="Ratings for" value={`${formatDate(cycle.starts_on)} – ${formatDate(cycle.ends_on)}`} />
           <Fact label="Raise from" value={formatDate(cycle.raise_effective_on)} />
           <div>
@@ -190,7 +190,7 @@ function CycleRules({ page }: { page: Page }) {
 
       {(draft || page.rule_set) && (
         <>
-          <Alert color="yellow" variant="light" title="Left out of this round" data-testid="left-out">
+          <Alert color="yellow" variant="light" title="Left out of this cycle" data-testid="left-out">
             <Text size="sm">
               People <b>on notice</b>, and people who joined <b>less than 6 months</b> before the raise on{' '}
               {formatDate(cycle.raise_effective_on)} (joined after {formatDate(sixMonthsBefore(cycle.raise_effective_on))}),
@@ -417,8 +417,8 @@ function CycleRules({ page }: { page: Page }) {
                       <Text fw={600} c="green.8" data-testid="pending">
                         ✓ All applied
                       </Text>
-                      <Link to={`/rounds/${cycle.id}`} size="sm" fw={600}>
-                        Next: publish the round →
+                      <Link to={`/cycles/${cycle.id}`} size="sm" fw={600}>
+                        Next: publish the cycle →
                       </Link>
                     </Group>
                   )}

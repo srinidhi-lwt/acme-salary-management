@@ -60,7 +60,7 @@ module Api
 
     def find_cycle
       cycle = ReviewCycle.find_by(id: params[:id])
-      render json: { error: "No review cycle with id #{params[:id]}" }, status: :not_found unless cycle
+      render json: { error: "No appraisal cycle with id #{params[:id]}" }, status: :not_found unless cycle
       cycle
     end
 

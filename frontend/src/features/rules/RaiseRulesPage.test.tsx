@@ -207,7 +207,7 @@ describe('Raise rules page', () => {
     expect(document.body).not.toHaveTextContent(/\btiles?\b|288|Rules changed/)
   })
 
-  it('notes who is left out of the round', async () => {
+  it('notes who is left out of the cycle', async () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
@@ -234,7 +234,7 @@ describe('Raise rules page', () => {
     fakeApi({ 15: page(draft), 14: page(raised, [batch(7, { ...lastYear, exceptions: [germanyNine] }, { created_at: '2026-03-17T10:00:00Z' })]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await userEvent.click(await screen.findByRole('combobox', { name: 'Review cycle' }))
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Appraisal cycle' }))
     await userEvent.click(screen.getByRole('option', { name: 'FY 2025–26 · Published' }))
 
     expect(await screen.findByText('FY 2025–26 is published')).toBeInTheDocument()

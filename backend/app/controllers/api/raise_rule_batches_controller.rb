@@ -9,7 +9,7 @@ module Api
   class RaiseRuleBatchesController < ApplicationController
     def create
       cycle = ReviewCycle.find_by(id: params[:review_cycle_id])
-      return render json: { error: "No review cycle with id #{params[:review_cycle_id]}" }, status: :not_found unless cycle
+      return render json: { error: "No appraisal cycle with id #{params[:review_cycle_id]}" }, status: :not_found unless cycle
 
       set = RaiseRuleSet.new(review_cycle: cycle, user: current_user, default: default_params, exceptions: exception_params)
       if set.save

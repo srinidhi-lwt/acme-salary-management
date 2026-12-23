@@ -136,20 +136,20 @@ function Ratings({ details }: { details: EmployeeDetails }) {
           Ratings
         </Title>
         <Text size="sm" c="dimmed">
-          From Performance management · one per review cycle
+          From Performance management · one per appraisal cycle
         </Text>
       </Group>
       {reviews.length === 0 ? (
         <Text c="dimmed" px="lg" pb="md">
           {details.employee.employment_type === 'contractor'
-            ? "Contractors aren't rated: they are not in the yearly raise round."
+            ? "Contractors aren't rated: they are not in the yearly appraisal cycle."
             : 'No ratings yet.'}
         </Text>
       ) : (
         <Table verticalSpacing="sm" horizontalSpacing="lg" aria-label="Ratings">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Review cycle</Table.Th>
+              <Table.Th>Appraisal cycle</Table.Th>
               <Table.Th>Rating</Table.Th>
               <Table.Th>Promoted</Table.Th>
               <Table.Th>Rated on</Table.Th>

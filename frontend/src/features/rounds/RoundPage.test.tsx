@@ -35,42 +35,42 @@ function fakeApi() {
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('Raise rounds', () => {
-  it('lists each round with the people in it, linking to its page', async () => {
+describe('Appraisal cycles', () => {
+  it('lists each cycle with the people in it, linking to its page', async () => {
     fakeApi()
     renderWithProviders(<RoundsPage />)
 
-    const table = await screen.findByRole('table', { name: 'Raise rounds' })
+    const table = await screen.findByRole('table', { name: 'Appraisal cycles' })
     const [, first, second] = within(table).getAllByRole('row')
     expect(first).toHaveTextContent('FY 2026–27')
     expect(first).toHaveTextContent('Draft7,8477,617Not set yet')
     expect(second).toHaveTextContent('Published7,8477,617✓ Set')
-    expect(within(first).getByRole('link', { name: 'FY 2026–27' })).toHaveAttribute('href', '/rounds/15')
+    expect(within(first).getByRole('link', { name: 'FY 2026–27' })).toHaveAttribute('href', '/cycles/15')
   })
 
-  it('opens a round from anywhere on its row', async () => {
+  it('opens a cycle from anywhere on its row', async () => {
     fakeApi()
-    window.history.pushState(null, '', '/rounds')
+    window.history.pushState(null, '', '/cycles')
     renderWithProviders(<RoundsPage />)
 
-    const table = await screen.findByRole('table', { name: 'Raise rounds' })
+    const table = await screen.findByRole('table', { name: 'Appraisal cycles' })
     const second = within(table).getAllByRole('row')[2]
     await userEvent.click(within(second).getByText('Published'))
-    expect(window.location.pathname).toBe('/rounds/14')
+    expect(window.location.pathname).toBe('/cycles/14')
   })
 
-  it('shows who the round applies to, who is left out and why, and where they are', async () => {
+  it('shows who the cycle applies to, who is left out and why, and where they are', async () => {
     fakeApi()
     renderWithProviders(<RoundPage id={15} />)
 
-    expect(await screen.findByTestId('stat-In this round')).toHaveTextContent('In this round7,617of 7,847 rated')
+    expect(await screen.findByTestId('stat-In this cycle')).toHaveTextContent('In this cycle7,617of 7,847 rated')
     expect(screen.getByTestId('stat-Left out')).toHaveTextContent('230')
     expect(screen.getByTestId('stat-Contractors')).toHaveTextContent('1,052')
     const leftOut = screen.getByRole('table', { name: 'Left out' })
     expect(leftOut).toHaveTextContent('On notice: leaving before 60 days after the raise date4')
     expect(leftOut).toHaveTextContent('Joined less than 6 months before the raise: after 1 Oct 2026226')
 
-    const byCountry = screen.getByRole('table', { name: 'In the round by country and rating' })
+    const byCountry = screen.getByRole('table', { name: 'In the cycle by country and rating' })
     expect(within(byCountry).getAllByRole('row')[2]).toHaveTextContent('India177,6007,617')
     expect(within(byCountry).getAllByRole('row')[1]).toHaveTextContent('Canada000')
     expect(screen.getByText('No raise rules set for FY 2026–27 yet.')).toBeInTheDocument()
@@ -80,7 +80,7 @@ describe('Raise rounds', () => {
   })
 })
 
-describe('Publishing a round', () => {
+describe('Publishing a cycle', () => {
   const preview = {
     problems: [], all_people: 2, people: 2, promotions: 1, unchanged: 1,
     countries: [{ id: 2, name: 'India', people: 2 }],
@@ -109,7 +109,7 @@ describe('Publishing a round', () => {
     const fetchMock = fakePublishApi()
     renderWithProviders(<RoundPage id={15} />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Publish round' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Publish cycle' }))
     const lines = await screen.findByRole('table', { name: 'New pay lines' })
     expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('Aarav Sharma')
     expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('Promoted')
@@ -129,7 +129,7 @@ describe('Publishing a round', () => {
     const fetchMock = fakePublishApi()
     renderWithProviders(<RoundPage id={15} />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Publish round' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Publish cycle' }))
     const country = await screen.findByRole('combobox', { name: 'Country' })
     const totals = screen.getByRole('table', { name: 'By currency' })
     expect(country.compareDocumentPosition(totals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -150,7 +150,7 @@ describe('Publishing a round', () => {
     fakePublishApi({ problems: ['Aarav Sharma already has pay from 1 Apr 2027, on or after the raise date'] })
     renderWithProviders(<RoundPage id={15} />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Publish round' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Publish cycle' }))
     expect(await screen.findByTestId('problems')).toHaveTextContent('Aarav Sharma already has pay from 1 Apr 2027')
     expect(screen.getByRole('button', { name: 'Yes, publish' })).toBeDisabled()
   })

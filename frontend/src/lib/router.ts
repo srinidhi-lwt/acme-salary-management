@@ -17,10 +17,11 @@ export function matchRoute(pathname: string): Route {
   const employee = /^\/employees\/(\d+)\/?$/.exec(pathname)
   if (employee) return { name: 'employee', id: Number(employee[1]) }
   if (/^\/raise-rules\/?$/.test(pathname)) return { name: 'raise_rules' }
-  if (/^\/rounds\/?$/.test(pathname)) return { name: 'rounds' }
+  // /rounds is the old address of the appraisal cycles; it still works.
+  if (/^\/(cycles|rounds)\/?$/.test(pathname)) return { name: 'rounds' }
   if (/^\/overview\/?$/.test(pathname)) return { name: 'overview' }
-  const round = /^\/rounds\/(\d+)\/?$/.exec(pathname)
-  if (round) return { name: 'round', id: Number(round[1]) }
+  const round = /^\/(cycles|rounds)\/(\d+)\/?$/.exec(pathname)
+  if (round) return { name: 'round', id: Number(round[2]) }
   return { name: 'not_found' }
 }
 
