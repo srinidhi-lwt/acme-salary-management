@@ -22,7 +22,7 @@ RSpec.describe "Publish a raise round", type: :request do
     expect(arjun["salary_after"]).to be_a(Float).or be_a(Integer)
   end
 
-  it "narrows the list of new lines to a country and a department, keeping the round's figures whole" do
+  it "narrows the figures, totals and lines to a country and a department; publishing stays whole" do
     india = Country.find_by!(code: "IN")
     engineering = Department.find_by!(name: "Engineering")
 
@@ -31,7 +31,11 @@ RSpec.describe "Publish a raise round", type: :request do
     body = response.parsed_body
     expect(body["lines"].map { |l| [ l["full_name"], l["department"] ] }).to contain_exactly([ "Aarav Sharma", "Engineering" ],
                                                                                            [ "Arjun Das", "Engineering" ])
-    expect(body).to include("matching" => 2, "people" => 14)
+    expect(body).to include("all_people" => 14, "people" => 2, "promotions" => 0, "unchanged" => 0)
+    expect(body["by_currency"].map { |c| [ c["currency"], c["people"] ] }).to eq([ [ "INR", 2 ] ])
+
+    get "/api/review_cycles/#{cycle.id}/publication", params: { country_id: Country.find_by!(code: "US").id }
+    expect(response.parsed_body).to include("people" => 2, "unchanged" => 1) # Jacob Miller, rated 5
     expect(body["countries"]).to include("id" => india.id, "name" => "India", "people" => 5)
     expect(body["departments"].sum { |d| d["people"] }).to eq(14)
   end

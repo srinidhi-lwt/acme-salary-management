@@ -60,7 +60,7 @@ function PublishModal({ cycle, onClose }: { cycle: ReviewCycle; onClose: () => v
     },
   })
   const data = preview.data
-  const blocked = !data || data.problems.length > 0 || data.people === 0
+  const blocked = !data || data.problems.length > 0 || data.all_people === 0
 
   return (
     <Modal opened onClose={onClose} size="80rem" title={<Title order={3}>Publish {cycle.name}?</Title>}>
@@ -106,8 +106,35 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
       </Alert>
     )
   }
+  const filtered = filters.countryId !== null || filters.departmentId !== null
   return (
     <>
+      <Group gap="sm" align="flex-end">
+        <Select
+          label="Country"
+          placeholder="Every country"
+          clearable
+          w={240}
+          data={options(data.countries)}
+          value={filters.countryId}
+          onChange={(countryId) => onFilter({ ...filters, countryId })}
+        />
+        <Select
+          label="Department"
+          placeholder="Every department"
+          clearable
+          w={240}
+          data={options(data.departments)}
+          value={filters.departmentId}
+          onChange={(departmentId) => onFilter({ ...filters, departmentId })}
+        />
+        {filtered && (
+          <Text size="sm" c="dimmed" pb={8} data-testid="showing">
+            Showing {data.people} of {data.all_people} · publishing adds all {data.all_people}
+          </Text>
+        )}
+      </Group>
+
       <SimpleGrid cols={3} spacing="md">
         <Figure value={data.people} label="get a new pay line" />
         <Figure value={data.promotions} label="of them promoted" />
@@ -143,32 +170,6 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
         </Table.Tbody>
       </Table>
 
-      <Group gap="sm" align="flex-end">
-        <Select
-          label="Country"
-          placeholder="Every country"
-          clearable
-          w={240}
-          data={options(data.countries)}
-          value={filters.countryId}
-          onChange={(countryId) => onFilter({ ...filters, countryId })}
-        />
-        <Select
-          label="Department"
-          placeholder="Every department"
-          clearable
-          w={240}
-          data={options(data.departments)}
-          value={filters.departmentId}
-          onChange={(departmentId) => onFilter({ ...filters, departmentId })}
-        />
-        <Text size="sm" c="dimmed" pb={8} data-testid="showing">
-          {data.matching === data.people
-            ? `${data.people} new pay lines`
-            : `${data.matching} of ${data.people} new pay lines`}
-          {data.matching > data.lines.length && ` · showing the first ${data.lines.length}`}
-        </Text>
-      </Group>
 
       <Table.ScrollContainer minWidth={1000} maxHeight={420}>
         <Table verticalSpacing="xs" horizontalSpacing="md" stickyHeader aria-label="New pay lines">
@@ -227,6 +228,11 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
+      {data.people > data.lines.length && (
+        <Text size="sm" c="dimmed">
+          Showing the first {data.lines.length} of {data.people}: narrow it with the filters above.
+        </Text>
+      )}
     </>
   )
 }

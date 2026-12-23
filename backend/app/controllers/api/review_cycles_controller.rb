@@ -35,9 +35,9 @@ module Api
     end
 
     # GET /api/review_cycles/:id/publication?country_id=&department_id=
-    # What publishing would add. The figures and totals are the whole
-    # round's; the list of new lines can be narrowed to a country and a
-    # department (the department of the person's title).
+    # What publishing would add. A country and a department (of the
+    # person's title) narrow everything shown: figures, totals and lines.
+    # Publishing itself is always the whole round (all_people).
     def publication
       cycle = find_cycle or return
       render json: publication_json(RoundPublication.new(cycle:, user: current_user))
@@ -66,26 +66,27 @@ module Api
 
     def publication_json(publication)
       lines = publication.lines
-      shown = lines.select do |l|
-        (params[:country_id].blank? || l.employee.country_id == params[:country_id].to_i) &&
-          (params[:department_id].blank? || l.job_title.department_id == params[:department_id].to_i)
+      picked = lambda do |employee, department|
+        (params[:country_id].blank? || employee.country_id == params[:country_id].to_i) &&
+          (params[:department_id].blank? || department.id == params[:department_id].to_i)
       end
+      shown = lines.select { |l| picked[l.employee, l.job_title.department] }
       money = ->(amount) { SalaryHistory.money(amount) }
       count = ->(key) { lines.group_by(&key).map { |thing, group| { id: thing.id, name: thing.name, people: group.size } }.sort_by { |x| x[:name] } }
       {
         problems: publication.problems,
-        people: lines.size,
-        promotions: lines.count(&:promoted?),
-        unchanged: publication.unchanged,
-        by_currency: lines.group_by { |l| l.base.currency }.sort.map do |currency, group|
+        all_people: lines.size,
+        people: shown.size,
+        promotions: shown.count(&:promoted?),
+        unchanged: publication.unchanged_people.count { |employee, department| picked[employee, department] },
+        by_currency: shown.group_by { |l| l.base.currency }.sort.map do |currency, group|
           { currency:, people: group.size, salary_before: money[group.sum { |l| l.base.annual_salary }],
             salary_after: money[group.sum(&:salary)], bonus: money[group.sum { |l| l.bonus.to_d }] }
         end,
         # Who is in the round by country and by department, to filter by.
         countries: count[->(l) { l.employee.country }],
         departments: count[->(l) { l.job_title.department }],
-        # The lines matching the filters, and the first PREVIEW_LINES of them.
-        matching: shown.size,
+        # The first PREVIEW_LINES of the lines shown.
         lines: shown.first(PREVIEW_LINES).map do |l|
           { employee_id: l.employee.id, full_name: l.employee.full_name, country: l.employee.country.name,
             department: l.job_title.department.name,

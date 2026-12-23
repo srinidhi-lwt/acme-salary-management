@@ -35,11 +35,14 @@ class RoundPublication
     @lines ||= build_lines
   end
 
-  # People in the round whose raise is 0%: no line.
-  def unchanged
+  # People in the round whose raise is 0%, with the department of their
+  # title: [employee, department], and no line for them.
+  def unchanged_people
     lines
     @unchanged
   end
+
+  def unchanged = unchanged_people.size
 
   def ready?
     lines
@@ -62,7 +65,7 @@ class RoundPublication
   def raise_on = @cycle.raise_effective_on
 
   def build_lines
-    @unchanged = 0
+    @unchanged = []
     return [] unless cycle_can_publish?
 
     reviews = RaiseRound.reviews.where(review_cycle: @cycle).where("#{RaiseRound::BUCKET_SQL} = 'in_round'")
@@ -73,7 +76,7 @@ class RoundPublication
 
     reviews.filter_map do |review|
       line = line_for(review, bases[review.employee_id], rules)
-      @unchanged += 1 if line == :unchanged
+      @unchanged << [ review.employee, bases[review.employee_id].job_title.department ] if line == :unchanged
       line if line.is_a?(Line)
     end
   end

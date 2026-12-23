@@ -51,8 +51,11 @@ export type PublicationLine = {
   bonus: number | null
 }
 
+// Figures, totals and lines are for the country and department picked;
+// publishing always adds all_people's lines.
 export type Publication = {
   problems: string[]
+  all_people: number
   people: number
   promotions: number
   // In the round with a 0% raise: no line.
@@ -61,8 +64,7 @@ export type Publication = {
   // Who is in the round, by country and department, to filter the lines by.
   countries: { id: number; name: string; people: number }[]
   departments: { id: number; name: string; people: number }[]
-  // Lines matching the filters; the first 200 of them.
-  matching: number
+  // The first 200 lines shown.
   lines: PublicationLine[]
 }
 

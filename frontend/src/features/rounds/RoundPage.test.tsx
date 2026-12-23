@@ -71,7 +71,7 @@ describe('Raise rounds', () => {
 
 describe('Publishing a round', () => {
   const preview = {
-    problems: [], people: 2, promotions: 1, unchanged: 1, matching: 2,
+    problems: [], all_people: 2, people: 2, promotions: 1, unchanged: 1,
     countries: [{ id: 2, name: 'India', people: 2 }],
     departments: [{ id: 1, name: 'Engineering', people: 2 }],
     by_currency: [{ currency: 'INR', people: 2, salary_before: 2_000_000, salary_after: 2_215_000.5, bonus: 144_000 }],
@@ -111,12 +111,15 @@ describe('Publishing a round', () => {
     expect(fetchMock.mock.calls.filter(([url, init]) => url === '/api/review_cycles/15/publish' && init?.method === 'POST')).toHaveLength(1)
   })
 
-  it('filters the new lines by country and department, asking the server', async () => {
+  it('filters everything from the top, by country and department, asking the server', async () => {
     const fetchMock = fakePublishApi()
     renderWithProviders(<RoundPage id={15} />)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Publish round' }))
-    expect(await screen.findByTestId('showing')).toHaveTextContent('2 new pay lines')
+    const country = await screen.findByRole('combobox', { name: 'Country' })
+    const totals = screen.getByRole('table', { name: 'By currency' })
+    expect(country.compareDocumentPosition(totals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByTestId('showing')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('combobox', { name: 'Country' }))
     await userEvent.click(await screen.findByRole('option', { name: 'India · 2' }))
     await userEvent.click(screen.getByRole('combobox', { name: 'Department' }))
@@ -126,6 +129,7 @@ describe('Publishing a round', () => {
       expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/review_cycles/15/publication?country_id=2&department_id=1'),
     )
     expect(within(screen.getByRole('table', { name: 'New pay lines' })).getAllByRole('row')[1]).toHaveTextContent('India · Engineering')
+    expect(screen.getByTestId('showing')).toHaveTextContent('Showing 2 of 2 · publishing adds all 2')
   })
 
   it('says why it cannot publish, and keeps Yes off', async () => {
