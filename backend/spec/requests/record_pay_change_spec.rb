@@ -49,8 +49,8 @@ RSpec.describe "Record pay change API", type: :request do
     expect(options["correction_titles"].map { |t| t["title"] }).to eq([ "Operations Associate", "Operations Manager", "Operations Head" ])
   end
 
-  it "offers only a correction once an exit is recorded" do
-    create(:exit_event, employee:, last_working_day: Date.current + 30, recorded_on: Date.current)
+  it "offers only a correction once a last working day is known" do
+    employee.update_columns(last_working_day: Date.current + 30)
 
     get "/api/employees/#{employee.id}"
 

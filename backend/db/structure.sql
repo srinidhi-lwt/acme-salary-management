@@ -14,36 +14,7 @@ CREATE UNIQUE INDEX "index_job_titles_on_title" ON "job_titles" ("title") /*appl
 CREATE UNIQUE INDEX "index_job_titles_on_department_id_and_level" ON "job_titles" ("department_id", "level") /*application='Backend'*/;
 CREATE TABLE "users" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "name" varchar NOT NULL, "email" varchar NOT NULL, "role" varchar NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
 CREATE UNIQUE INDEX "index_users_on_email" ON "users" ("email") /*application='Backend'*/;
-CREATE TABLE "exit_events" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "employee_id" integer NOT NULL, "kind" varchar NOT NULL, "last_working_day" date, "let_go" boolean DEFAULT FALSE NOT NULL, "note" text, "cancels_id" integer, "recorded_by_id" integer NOT NULL, "recorded_on" date NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_da091f20a8"
-FOREIGN KEY ("employee_id")
-  REFERENCES "employees" ("id")
-, CONSTRAINT "fk_rails_119d4368ac"
-FOREIGN KEY ("cancels_id")
-  REFERENCES "exit_events" ("id")
-, CONSTRAINT "fk_rails_65219b59b8"
-FOREIGN KEY ("recorded_by_id")
-  REFERENCES "users" ("id")
-, CONSTRAINT exit_event_kind_allowed CHECK (kind IN ('recorded', 'cancelled')), CONSTRAINT exit_event_fields_match_kind CHECK ((kind = 'recorded' AND last_working_day IS NOT NULL AND cancels_id IS NULL) OR (kind = 'cancelled' AND last_working_day IS NULL AND cancels_id IS NOT NULL)));
-CREATE INDEX "index_exit_events_on_employee_id" ON "exit_events" ("employee_id") /*application='Backend'*/;
-CREATE UNIQUE INDEX "index_exit_events_on_cancels_id" ON "exit_events" ("cancels_id") /*application='Backend'*/;
-CREATE INDEX "index_exit_events_on_recorded_by_id" ON "exit_events" ("recorded_by_id") /*application='Backend'*/;
-CREATE TRIGGER exit_events_cancel_a_recorded_exit BEFORE INSERT ON exit_events
-WHEN NEW.kind = 'cancelled' AND NOT EXISTS (
-  SELECT 1 FROM exit_events r
-  WHERE r.id = NEW.cancels_id AND r.kind = 'recorded' AND r.employee_id = NEW.employee_id
-)
-BEGIN SELECT RAISE(ABORT, 'a cancellation must point to a recorded exit of the same person'); END;
-CREATE VIEW current_exits AS
-SELECT e.id AS exit_event_id, e.employee_id, e.last_working_day, e.let_go, e.note,
-       e.recorded_by_id, e.recorded_on
-FROM exit_events e
-WHERE e.kind = 'recorded'
-  AND NOT EXISTS (SELECT 1 FROM exit_events c WHERE c.cancels_id = e.id)
- /*application='Backend'*/
-/* current_exits(exit_event_id,employee_id,last_working_day,let_go,note,recorded_by_id,recorded_on) */;
-CREATE TRIGGER exit_events_never_updated BEFORE UPDATE ON exit_events BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be changed'); END;
-CREATE TRIGGER exit_events_never_deleted BEFORE DELETE ON exit_events BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be deleted'); END;
-CREATE TABLE "employees" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "full_name" varchar NOT NULL, "email" varchar NOT NULL, "employment_type" varchar NOT NULL, "joined_on" date NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "country_id" integer NOT NULL, CONSTRAINT "fk_rails_eb26439f43"
+CREATE TABLE "employees" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "full_name" varchar NOT NULL, "email" varchar NOT NULL, "employment_type" varchar NOT NULL, "joined_on" date NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "country_id" integer NOT NULL, "last_working_day" date /*application='Backend'*/, CONSTRAINT "fk_rails_eb26439f43"
 FOREIGN KEY ("country_id")
   REFERENCES "countries" ("id")
 );
@@ -80,7 +51,9 @@ WHERE s.added_on <= date('now')
   )
  /*application='Backend'*/
 /* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id) */;
+CREATE INDEX "index_employees_on_last_working_day" ON "employees" ("last_working_day") /*application='Backend'*/;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223090000'),
 ('20261218150000'),
 ('20261218140000'),
 ('20261218131000'),

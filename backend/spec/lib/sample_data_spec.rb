@@ -31,14 +31,10 @@ RSpec.describe SampleData do
       end
     end
 
-    it "records each exit by one of the HR team, within 60 days before the last working day" do
-      exits = employees.select { |e| e[:exited_on] }
-      expect(exits).not_to be_empty
-      exits.each do |employee|
-        expect(User.pluck(:id)).to include(employee[:exit_recorded_by_id])
-        expect(employee[:exit_recorded_on]).to be_between(employee[:exited_on] - 60, employee[:exited_on])
-      end
-      expect(employees.reject { |e| e[:exited_on] }.map { |e| e.values_at(:exit_recorded_by_id, :exit_recorded_on) }.uniq).to eq([ [ nil, nil ] ])
+    it "gives some people a last working day, never before they joined" do
+      leavers = employees.select { |e| e[:last_working_day] }
+      expect(leavers).not_to be_empty
+      expect(leavers).to all(satisfy { |e| e[:last_working_day] > e[:joined_on] })
     end
 
     it "spreads the lines across the HR team" do
@@ -56,8 +52,8 @@ RSpec.describe SampleData do
     end
 
     it "never adds a line after someone has left" do
-      employees.select { |e| e[:exited_on] }.each do |employee|
-        expect(lines_by_employee.fetch(employee[:id]).map { |l| l[:added_on] }).to all(be <= employee[:exited_on])
+      employees.select { |e| e[:last_working_day] }.each do |employee|
+        expect(lines_by_employee.fetch(employee[:id]).map { |l| l[:added_on] }).to all(be <= employee[:last_working_day])
       end
     end
 
@@ -91,16 +87,14 @@ RSpec.describe SampleData do
       expect(Employee.includes(:country).all?(&:valid?)).to be(true)
       expect(SalaryHistory.includes(:employee, :country, :job_title).all?(&:valid?)).to be(true)
       expect(CurrentSalary.count).to eq(150)
-      expect(ExitEvent.count).to eq(Employee.exited(Date.new(2099, 1, 1)).count)
-      expect(ExitEvent.includes(:employee, :recorded_by).all?(&:valid?)).to be(true)
+      expect(Employee.where.not(last_working_day: nil).count).to be_positive
     end
 
-    it "can reseed over existing exit events, and keeps them append-only afterwards" do
+    it "can reseed over existing salary history, and keeps it append-only afterwards" do
       generator(count: 150).write!
       generator(count: 150).write!
 
-      expect(ExitEvent.count).to be_positive
-      expect { ExitEvent.update_all(note: "x") }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
+      expect { SalaryHistory.update_all(note: "x") }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
     end
   end
 end

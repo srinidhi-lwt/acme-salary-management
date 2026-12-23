@@ -74,15 +74,10 @@ RSpec.describe Employee do
     end
   end
 
-  describe "the current exit" do
-    it "comes from exit events: the recorded exit that no event cancels" do
-      employee = create(:employee)
-      exit = create(:exit_event, employee:, last_working_day: Date.new(2027, 2, 16))
-      expect(employee.reload.exited_on).to eq(Date.new(2027, 2, 16))
-
-      create(:exit_event, :cancelled, employee:, cancels: exit)
-      expect(employee.reload.exited_on).to be_nil
-      expect(employee.exit_events.map(&:kind)).to eq(%w[recorded cancelled])
+  describe "the last working day" do
+    it "is read as sent by the Joining and Leaving system, empty while the person stays" do
+      expect(create(:employee).exited_on).to be_nil
+      expect(create(:employee, last_working_day: Date.new(2027, 2, 16)).exited_on).to eq(Date.new(2027, 2, 16))
     end
   end
 
@@ -98,9 +93,9 @@ RSpec.describe Employee do
     end
 
     it "keeps people active through their last working day, and counts them as left from the next day" do
-      on_notice = create(:employee, exited_on: today + 30)
-      last_day_today = create(:employee, exited_on: today)
-      last_day_yesterday = create(:employee, exited_on: today - 1)
+      on_notice = create(:employee, last_working_day: today + 30)
+      last_day_today = create(:employee, last_working_day: today)
+      last_day_yesterday = create(:employee, last_working_day: today - 1)
 
       expect(described_class.active(today)).to contain_exactly(on_notice, last_day_today)
       expect(described_class.on_notice(today)).to contain_exactly(on_notice, last_day_today)
@@ -113,8 +108,8 @@ RSpec.describe Employee do
 
     it "is active, on notice (up to and including the last working day) or exited (after it)" do
       expect(create(:employee).status(today)).to eq("active")
-      expect(create(:employee, exited_on: today).status(today)).to eq("on_notice")
-      expect(create(:employee, exited_on: today - 1).status(today)).to eq("exited")
+      expect(create(:employee, last_working_day: today).status(today)).to eq("on_notice")
+      expect(create(:employee, last_working_day: today - 1).status(today)).to eq("exited")
     end
   end
 end

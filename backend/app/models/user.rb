@@ -4,8 +4,6 @@
 class User < ApplicationRecord
   has_many :recorded_salary_lines, class_name: "SalaryHistory", foreign_key: :recorded_by_id,
                                    dependent: :restrict_with_error, inverse_of: :recorded_by
-  has_many :recorded_exit_events, class_name: "ExitEvent", foreign_key: :recorded_by_id,
-                                  dependent: :restrict_with_error, inverse_of: :recorded_by
   normalizes :email, with: ->(value) { value.strip.downcase }
   normalizes :name, :role, with: ->(value) { value.squish }
 

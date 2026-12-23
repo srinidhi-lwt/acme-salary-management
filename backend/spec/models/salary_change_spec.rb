@@ -97,8 +97,8 @@ RSpec.describe SalaryChange do
       }.not_to change { CurrentSalary.where(employee:).pick(:annual_salary) }.from(1_000_000)
     end
 
-    it "is refused once an exit is recorded, even during the notice period" do
-      create(:exit_event, employee:, last_working_day: Date.current + 30, recorded_by: hr, recorded_on: Date.current)
+    it "is refused once a last working day is known, even during the notice period" do
+      employee.update_columns(last_working_day: Date.current + 30)
 
       change = record(reason: "annual_raise", annual_salary: 1_100_000, added_on: Date.new(2023, 4, 1))
 
@@ -106,7 +106,7 @@ RSpec.describe SalaryChange do
     end
 
     it "still lets a correction fix a typo after the person has left" do
-      create(:exit_event, employee:, last_working_day: Date.new(2023, 6, 30), recorded_by: hr, recorded_on: Date.new(2023, 5, 1))
+      employee.update_columns(last_working_day: Date.new(2023, 6, 30))
 
       change = record(reason: "correction", annual_salary: 1_050_000, added_on: Date.new(2023, 4, 1), note: "Typo")
 

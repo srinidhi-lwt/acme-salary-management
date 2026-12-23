@@ -52,7 +52,7 @@ class SalaryChange
   # while a change is upcoming.
   def self.reasons_for(employee, today: Date.current)
     upcoming = latest_line(employee)&.added_on&.after?(today)
-    employee.exit_recorded? || upcoming ? %w[correction] : CHANGE_REASONS
+    employee.leaving? || upcoming ? %w[correction] : CHANGE_REASONS
   end
 
   # The pay a change can be: [lowest, highest], from the current pay.
@@ -91,7 +91,7 @@ class SalaryChange
   def new_job_title = job_title || current&.job_title
 
   def follows_the_rules
-    if employee.exit_recorded? && reason != "correction"
+    if employee.leaving? && reason != "correction"
       errors.add(:base, "#{employee.full_name} is on notice or has left; only a correction can be recorded")
     elsif current && upcoming? && reason != "correction"
       errors.add(:base, "#{employee.full_name} already has a change from #{day(current.added_on)} coming up; " \

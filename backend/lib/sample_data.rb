@@ -64,7 +64,6 @@ module SampleData
       # Who recorded each line has its own random sequence, so adding the
       # audit trail left every person, date and salary exactly as before.
       @recorder_random = Random.new(random.seed + 1)
-      @exit_random = Random.new(random.seed + 2)
     end
 
     # Prepares every row in memory: [employee rows, salary history rows].
@@ -86,17 +85,13 @@ module SampleData
     def write!
       employees, lines = build
 
-      exits = exit_events(employees)
-
       ActiveRecord::Base.transaction do
         # A full reseed is the one time these only-ever-added tables are wiped.
-        ExitEvent.without_guard { ExitEvent.delete_all }
         SalaryHistory.without_guard { SalaryHistory.delete_all }
         Employee.delete_all
         reset_id_sequence
-        employees.map { |e| e.except(*EXIT_KEYS) }.each_slice(BATCH_SIZE) { |batch| Employee.insert_all!(batch) }
+        employees.each_slice(BATCH_SIZE) { |batch| Employee.insert_all!(batch) }
         lines.each_slice(BATCH_SIZE) { |batch| SalaryHistory.insert_all!(batch) }
-        ExitEvent.insert_all!(exits) if exits.any?
       end
 
       { employees: employees.size, salary_lines: lines.size }
@@ -112,7 +107,8 @@ module SampleData
       first = @first_names.sample(random: @random)
       last = @last_names.sample(random: @random)
       joined_on = pick_joining_date
-      exited_on = pick_exit_date(joined_on)
+      # As sent by the Joining and Leaving system: empty while they stay.
+      last_working_day = pick_exit_date(joined_on)
 
       {
         id:,
@@ -121,30 +117,7 @@ module SampleData
         country_id: @countries.fetch(weighted(COUNTRY_WEIGHTS)).id,
         employment_type: @random.rand < CONTRACTOR_SHARE ? "contractor" : "full_time",
         joined_on:,
-        exited_on:,
-        **exit_audit(joined_on, exited_on)
-      }
-    end
-
-    # HR records an exit during the notice period (up to 60 days before the
-    # last working day), never before the person joined.
-    # Kept on each built person for the history and the tests; written as
-    # one recorded exit event each.
-    EXIT_KEYS = %i[exited_on exit_recorded_by_id exit_recorded_on].freeze
-
-    def exit_events(employees)
-      employees.select { |e| e[:exited_on] }.map do |e|
-        { employee_id: e[:id], kind: "recorded", last_working_day: e[:exited_on], let_go: false,
-          recorded_by_id: e[:exit_recorded_by_id], recorded_on: e[:exit_recorded_on], created_at: Time.current }
-      end
-    end
-
-    def exit_audit(joined_on, exited_on)
-      return { exit_recorded_by_id: nil, exit_recorded_on: nil } unless exited_on
-
-      {
-        exit_recorded_by_id: @recorder_ids.sample(random: @exit_random),
-        exit_recorded_on: [ exited_on - @exit_random.rand(0..60), joined_on ].max
+        last_working_day:
       }
     end
 
@@ -180,7 +153,7 @@ module SampleData
       level = [ weighted(STARTING_LEVEL_WEIGHTS), @max_level.fetch(department) ].min
       salary = band(country.code, department, level)
       contractor = employee[:employment_type] == "contractor"
-      last_day = employee[:exited_on] || as_of
+      last_day = employee[:last_working_day] || as_of
       last_promotion = employee[:joined_on]
 
       events = [ [ employee[:joined_on], "joining", level, salary, nil ] ]
@@ -264,7 +237,7 @@ module SampleData
     # Codes start again from ACM-00001 after a full reseed.
     def reset_id_sequence
       ActiveRecord::Base.connection.execute(
-        "DELETE FROM sqlite_sequence WHERE name IN ('employees', 'salary_histories', 'exit_events')"
+        "DELETE FROM sqlite_sequence WHERE name IN ('employees', 'salary_histories')"
       )
     end
   end

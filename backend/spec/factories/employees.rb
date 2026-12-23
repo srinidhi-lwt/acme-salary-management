@@ -5,17 +5,8 @@ FactoryBot.define do
     country
     employment_type { "full_time" }
     joined_on { Date.new(2022, 4, 1) }
-    # exited_on: a last working day, saved as a recorded exit event.
-    transient do
-      exited_on { nil }
-    end
-
-    after(:create) do |employee, ctx|
-      if ctx.exited_on
-        create(:exit_event, employee:, last_working_day: ctx.exited_on,
-                            recorded_on: [ ctx.exited_on - 30, employee.joined_on ].max)
-      end
-    end
+    # As sent by the Joining and Leaving system: empty while they stay.
+    last_working_day { nil }
 
     # Gives the employee a first salary line, as hiring does.
     trait :with_salary do
@@ -30,7 +21,7 @@ FactoryBot.define do
     end
 
     trait :exited do
-      exited_on { Date.new(2024, 3, 31) }
+      last_working_day { Date.new(2024, 3, 31) }
     end
   end
 end

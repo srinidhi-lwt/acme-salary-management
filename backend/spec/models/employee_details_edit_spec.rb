@@ -33,13 +33,13 @@ RSpec.describe EmployeeDetailsEdit do
   end
 
   it "is allowed while the person is on notice" do
-    create(:exit_event, employee:, last_working_day: today, recorded_on: today - 30)
+    employee.update_columns(last_working_day: today)
 
     expect(edit(full_name: "Benjamin Harris").save).to be(true)
   end
 
   it "is refused once the person has left" do
-    create(:exit_event, employee:, last_working_day: today - 1, recorded_on: today - 30)
+    employee.update_columns(last_working_day: today - 1)
 
     change = edit(full_name: "Benjamin Harris")
     expect(change.save).to be(false)

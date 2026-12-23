@@ -22,8 +22,8 @@ RSpec.describe EmployeeSearch do
   describe "status" do
     before do
       person("Ananya Rao")
-      person("Arjun Sharma", exited_on: Date.new(2025, 10, 31))
-      person("Asha Nair", exited_on: Date.new(2027, 1, 31))
+      person("Arjun Sharma", last_working_day: Date.new(2025, 10, 31))
+      person("Asha Nair", last_working_day: Date.new(2027, 1, 31))
     end
 
     it "shows only active people by default, including those serving their notice" do
@@ -91,7 +91,7 @@ RSpec.describe EmployeeSearch do
       person("New Joiner", joined: Date.new(2026, 6, 1))
       person("Five Years", joined: Date.new(2021, 12, 18))
       person("Ten Years", joined: Date.new(2016, 1, 4))
-      person("Left After Two", joined: Date.new(2015, 1, 1), exited_on: Date.new(2017, 1, 1))
+      person("Left After Two", joined: Date.new(2015, 1, 1), last_working_day: Date.new(2017, 1, 1))
     end
 
     it "finds people under a year, or at least N years, counted to today" do
@@ -101,7 +101,7 @@ RSpec.describe EmployeeSearch do
     end
 
     it "counts someone serving their notice only up to today" do
-      person("Leaving Soon", joined: Date.new(2026, 1, 1), exited_on: Date.new(2027, 2, 1))
+      person("Leaving Soon", joined: Date.new(2026, 1, 1), last_working_day: Date.new(2027, 2, 1))
 
       expect(names(tenure: "under_1")).to include("Leaving Soon")
       expect(names(tenure: "1")).not_to include("Leaving Soon")

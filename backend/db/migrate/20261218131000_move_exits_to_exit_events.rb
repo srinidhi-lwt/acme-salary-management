@@ -34,6 +34,10 @@ class MoveExitsToExitEvents < ActiveRecord::Migration[8.1]
     add_check_constraint :employees,
                          "(exited_on IS NULL) = (exit_recorded_by_id IS NULL) AND (exited_on IS NULL) = (exit_recorded_on IS NULL)",
                          name: "exit_recorded_with_exit_date"
-    ExitEvent.without_guard { execute "DELETE FROM exit_events" }
+    # Plain SQL: the ExitEvent model no longer exists.
+    execute "DROP TRIGGER exit_events_never_deleted"
+    execute "DELETE FROM exit_events"
+    execute "CREATE TRIGGER exit_events_never_deleted BEFORE DELETE ON exit_events " \
+            "BEGIN SELECT RAISE(ABORT, 'exit events are only ever added: they cannot be deleted'); END"
   end
 end
