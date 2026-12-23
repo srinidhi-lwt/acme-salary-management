@@ -51,7 +51,7 @@ export type PeopleStats = {
     lowest_salary: number
     highest_salary: number
   }[]
-  by_department: { name: string; people: number }[]
+  by_department: { id: number; name: string; people: number }[]
 }
 
 export function fetchPeopleStats(query: ListQuery) {

@@ -167,12 +167,12 @@ RSpec.describe EmployeeSearch do
         { code: "US", name: "United States", currency: "USD", people: 1, average_salary: 90_000, lowest_salary: 90_000,
           highest_salary: 90_000 }
       ])
-      expect(result[:by_department]).to eq([ { name: "Engineering", people: 3 }, { name: "Sales", people: 1 } ])
+      expect(result[:by_department]).to eq([ { id: engineering.id, name: "Engineering", people: 3 }, { id: sales.id, name: "Sales", people: 1 } ])
     end
 
     it "follows the filters, but still counts who left when only active people are shown" do
       expect(stats(country: "US")[:people]).to eq(1)
-      expect(stats(department: sales.id.to_s)[:by_department]).to eq([ { name: "Sales", people: 1 } ])
+      expect(stats(department: sales.id.to_s)[:by_department]).to eq([ { id: sales.id, name: "Sales", people: 1 } ])
       expect(stats(country: "IN")[:left_last_year]).to eq(1)
       expect(stats(status: "left")[:people]).to eq(1)
     end

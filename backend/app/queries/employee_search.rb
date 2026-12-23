@@ -49,8 +49,8 @@ class EmployeeSearch
                          { code:, name:, currency:, people:, average_salary: average.to_i, lowest_salary: lowest, highest_salary: highest }
                        end.sort_by { |row| -row[:people] },
       by_department: scope.joins("INNER JOIN departments ON departments.id = job_titles.department_id")
-                          .group("departments.name").count
-                          .map { |name, people| { name:, people: } }.sort_by { |row| -row[:people] }
+                          .group("departments.id", "departments.name").count
+                          .map { |(id, name), people| { id:, name:, people: } }.sort_by { |row| -row[:people] }
     }
   end
 

@@ -4,7 +4,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { fetchEmployees } from '../../api/employees'
 import { fetchFilterOptions } from '../../api/filterOptions'
 import { EmployeeTable } from './EmployeeTable'
-import { PeopleStats } from './PeopleStats'
 import { FilterBar } from './FilterBar'
 import { DEFAULT_QUERY, PER_PAGE } from './listQuery'
 import { useListQuery } from './useListQuery'
@@ -37,14 +36,12 @@ export function EmployeesPage() {
         </div>
       </Group>
 
-      <PeopleStats query={query} />
-
       <FilterBar query={query} update={update} options={options} />
 
       {data && total > 0 && (
         <Text c="dimmed" size="sm" mt="sm" data-testid="showing">
-          Showing {((query.page - 1) * PER_PAGE + 1).toLocaleString()}–{Math.min(query.page * PER_PAGE, total).toLocaleString()} of{' '}
-          {total.toLocaleString()}
+          {((query.page - 1) * PER_PAGE + 1).toLocaleString()}–{Math.min(query.page * PER_PAGE, total).toLocaleString()} of{' '}
+          {total.toLocaleString()} {total === 1 ? 'person' : 'people'}
         </Text>
       )}
 

@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { Employee, PeopleStats } from '../../api/employees'
+import type { Employee } from '../../api/employees'
 import type { FilterOptions } from '../../api/filterOptions'
 import { renderWithProviders } from '../../test/render'
 import { EmployeesPage } from './EmployeesPage'
@@ -30,23 +30,10 @@ const options: FilterOptions = {
   departments: [{ id: 1, name: 'Engineering', job_titles: [{ id: 3, title: 'Lead Engineer', level: 3 }] }],
 }
 
-const stats: PeopleStats = {
-  people: 8899,
-  on_notice: 4,
-  by_employment_type: { full_time: 7847, contractor: 1052 },
-  joined_last_year: 1607,
-  left_last_year: 458,
-  by_country: [
-    { code: 'IN', name: 'India', currency: 'INR', people: 3638, average_salary: 1402870, lowest_salary: 530000, highest_salary: 8090000 },
-  ],
-  by_department: [{ name: 'Engineering', people: 3532 }, { name: 'Sales', people: 1345 }],
-}
-
-// A stand-in server: filter options, stats, and one page of employees.
+// A stand-in server: filter options, and one page of employees.
 function fakeApi(employees: Employee[] = [ananya]) {
   const fetchMock = vi.fn(async (url: string) => {
     if (url.startsWith('/api/filter_options')) return Response.json(options)
-    if (url.startsWith('/api/employees/stats')) return Response.json({ ...stats, people: employees.length ? stats.people : 0 })
     return Response.json({ employees, meta: { total: employees.length, page: 1, per_page: 50 } })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -54,7 +41,7 @@ function fakeApi(employees: Employee[] = [ananya]) {
 }
 
 const employeeRequests = (fetchMock: ReturnType<typeof fakeApi>) =>
-  fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/employees') && !url.startsWith('/api/employees/stats'))
+  fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/employees'))
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -62,32 +49,13 @@ afterEach(() => {
 })
 
 describe('EmployeesPage', () => {
-  it('shows stats for everyone the filters find, and asks for them with the same filters', async () => {
-    const fetchMock = fakeApi()
-    window.history.replaceState(null, '', '/?country=IN')
-    renderWithProviders(<EmployeesPage />)
-
-    expect(await screen.findByTestId('stat-Active people')).toHaveTextContent('Active people8,8994 on notice')
-    expect(screen.getByTestId('stat-Full-time · Contractors')).toHaveTextContent('7,847 · 1,05288% full-time')
-    expect(screen.getByTestId('stat-Left · last 12 months')).toHaveTextContent('458')
-    expect(within(screen.getByRole('table', { name: 'Pay by country' })).getAllByRole('row')[1]).toHaveTextContent(
-      'India3,638₹14,02,870₹5,30,000₹80,90,000',
-    )
-    expect(screen.getByRole('list', { name: 'People by department' })).toHaveTextContent('Engineering3,532Sales1,345')
-
-    const statsUrl = fetchMock.mock.calls.map(([url]) => String(url)).find((url) => url.startsWith('/api/employees/stats'))!
-    expect(statsUrl).toContain('country=IN')
-    expect(statsUrl).not.toContain('page=')
-    expect(statsUrl).not.toContain('sort=')
-  })
-
   it('lists active people, 50 a page, with the match count', async () => {
     const fetchMock = fakeApi()
     renderWithProviders(<EmployeesPage />)
 
     expect(await screen.findByText('Ananya Rao')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'People & salaries' })).toBeInTheDocument()
-    expect(screen.getByTestId('showing')).toHaveTextContent('Showing 1–1 of 1')
+    expect(screen.getByTestId('showing')).toHaveTextContent('1–1 of 1 person')
     expect(screen.getByText('₹21,60,000')).toBeInTheDocument()
     expect(employeeRequests(fetchMock)[0]).toContain('status=active')
     expect(employeeRequests(fetchMock)[0]).toContain('per_page=50')
