@@ -111,7 +111,7 @@ describe('Raise rules page', () => {
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
 
     const row = screen.getByTestId('exception')
-    expect(row).toHaveTextContent('#1Everyone rated 9 in Germany and Sales gets 12%, plus 6% if promoted.')
+    expect(row).toHaveTextContent('Override 1Everyone rated 9 in Germany and Sales gets 12%, plus 6% if promoted.')
     expect(within(row).getByText('Germany').closest('[data-kind]')).toHaveAttribute('data-kind', 'country')
     expect(within(row).getByText('Sales').closest('[data-kind]')).toHaveAttribute('data-kind', 'department')
     expect(within(row).getByText('12%').closest('[data-kind]')).toHaveAttribute('data-kind', 'percent')
@@ -168,13 +168,13 @@ describe('Raise rules page', () => {
     renderWithProviders(<RaiseRulesPage />)
 
     const [first] = await screen.findAllByTestId('exception')
-    expect(first).toHaveTextContent('Fully replaced by #2: remove it?')
+    expect(first).toHaveTextContent('Fully replaced by Override 2: remove it?')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Move #2 up' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Move override 2 up' }))
     expect(screen.getAllByTestId('exception')[0]).toHaveTextContent('gets 13%')
     expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · changes the rules for 52 people')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Remove #1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove override 1' }))
     expect(screen.getAllByTestId('exception')).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Discard changes' })).toBeInTheDocument()
   })
@@ -188,7 +188,7 @@ describe('Raise rules page', () => {
     expect(raise).toHaveValue('12%')
     await userEvent.clear(raise)
     await userEvent.type(raise, '11')
-    await userEvent.click(screen.getByRole('button', { name: 'Save rule override #1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save override 1' }))
 
     expect(screen.getByTestId('exception')).toHaveTextContent('gets 11%')
   })
@@ -244,7 +244,7 @@ describe('Raise rules page', () => {
     expect(screen.getByTestId('default-9')).toHaveTextContent('14% +5% if promoted')
 
     const history = screen.getByRole('table', { name: 'Rule sets applied' })
-    expect(history).toHaveTextContent('#7Meera Iyer17 Mar 2026Default + 1 rule overrideIn force')
+    expect(history).toHaveTextContent('Default + Override 1Meera Iyer17 Mar 2026In force')
     expect(within(history).getByText('Germany').closest('[data-kind]')).toHaveAttribute('data-kind', 'country')
   })
 })

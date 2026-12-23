@@ -41,7 +41,7 @@ class RaiseRuleSet
   def full_messages
     @errors[:base] +
       @errors[:default].map { |score, messages| "Default, rating #{score}: #{messages.join(', ')}" } +
-      @errors[:exceptions].map { |index, messages| "Rule override #{index + 1}: #{messages.join(', ')}" }
+      @errors[:exceptions].map { |index, messages| "Override #{index + 1}: #{messages.join(', ')}" }
   end
 
   private

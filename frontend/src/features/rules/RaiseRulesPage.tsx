@@ -301,7 +301,7 @@ function CycleRules({ page }: { page: Page }) {
                 {exceptions.map((line, index) => {
                   const overlap = overlaps[index]
                   const problems = errors.exceptions[String(index)]
-                  const by = andList(overlap.by.map((j) => `#${j + 1}`))
+                  const by = andList(overlap.by.map((j) => `Override ${j + 1}`))
                   return (
                     <Group
                       key={index}
@@ -316,7 +316,7 @@ function CycleRules({ page }: { page: Page }) {
                       <div>
                         <Text>
                           <Text component="span" fw={700} c="dimmed" mr={6}>
-                            #{index + 1}
+                            Override {index + 1}
                           </Text>
                           <ExceptionSentence line={line} lists={page} />
                         </Text>
@@ -344,7 +344,7 @@ function CycleRules({ page }: { page: Page }) {
                           <Button size="compact-sm" variant="subtle" onClick={() => setEditing(index)}>
                             Edit
                           </Button>
-                          <ActionIcon variant="subtle" color="gray" disabled={index === 0} onClick={() => move(index, index - 1)} aria-label={`Move #${index + 1} up`}>
+                          <ActionIcon variant="subtle" color="gray" disabled={index === 0} onClick={() => move(index, index - 1)} aria-label={`Move override ${index + 1} up`}>
                             ↑
                           </ActionIcon>
                           <ActionIcon
@@ -352,7 +352,7 @@ function CycleRules({ page }: { page: Page }) {
                             color="gray"
                             disabled={index === exceptions.length - 1}
                             onClick={() => move(index, index + 1)}
-                            aria-label={`Move #${index + 1} down`}
+                            aria-label={`Move override ${index + 1} down`}
                           >
                             ↓
                           </ActionIcon>
@@ -363,7 +363,7 @@ function CycleRules({ page }: { page: Page }) {
                               setExceptions(exceptions.filter((_, i) => i !== index))
                               setEditing(null)
                             }}
-                            aria-label={`Remove #${index + 1}`}
+                            aria-label={`Remove override ${index + 1}`}
                           >
                             ✕
                           </ActionIcon>

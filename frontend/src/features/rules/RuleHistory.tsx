@@ -4,6 +4,11 @@ import { Fragment, useState } from 'react'
 import type { RaiseRulesPage } from '../../api/raiseRules'
 import { formatDate } from '../../lib/format'
 import { DefaultSummary, ExceptionSentence } from './RuleWords'
+import { andList } from './ruleSet'
+
+// A rule set by what it holds: "Default", "Default + Override 1 and Override 2".
+const ruleSetName = (overrides: number) =>
+  ['Default', andList(Array.from({ length: overrides }, (_, i) => `Override ${i + 1}`))].filter(Boolean).join(' + ')
 
 // Every rule set applied in this cycle, newest first. Each Apply adds a
 // batch; nothing is edited or deleted. Click one to see its lines.
@@ -30,7 +35,6 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
             <Table.Tr>
               <Table.Th>Rule set</Table.Th>
               <Table.Th>Applied by</Table.Th>
-              <Table.Th>Lines</Table.Th>
               <Table.Th>State</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -45,7 +49,7 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
                       onClick={() => setOpen(open === batch.id ? null : batch.id)}
                       aria-expanded={open === batch.id}
                     >
-                      {open === batch.id ? '▾' : '▸'} #{batch.id}
+                      {open === batch.id ? '▾' : '▸'} {ruleSetName(batch.exceptions.length)}
                     </UnstyledButton>
                   </Table.Td>
                   <Table.Td>
@@ -55,11 +59,6 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
                     </Text>
                   </Table.Td>
                   <Table.Td>
-                    Default
-                    {batch.exceptions.length > 0 &&
-                      ` + ${batch.exceptions.length} rule override${batch.exceptions.length === 1 ? '' : 's'}`}
-                  </Table.Td>
-                  <Table.Td>
                     <Badge size="sm" variant="light" color={index === 0 ? 'green' : 'gray'} tt="none">
                       {index === 0 ? 'In force' : 'Replaced'}
                     </Badge>
@@ -67,7 +66,7 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
                 </Table.Tr>
                 {open === batch.id && (
                   <Table.Tr bg="gray.0">
-                    <Table.Td colSpan={4}>
+                    <Table.Td colSpan={3}>
                       <Stack gap="xs" pl="md" pb="xs">
                         <Text size="xs" c="dimmed" fw={700} tt="uppercase">
                           Default
@@ -80,7 +79,7 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
                         )}
                         {batch.exceptions.map((line, i) => (
                           <Text key={i} size="sm">
-                            <b>#{i + 1}</b> <ExceptionSentence line={line} lists={page} />
+                            <b>Override {i + 1}</b> <ExceptionSentence line={line} lists={page} />
                           </Text>
                         ))}
                       </Stack>
