@@ -5,6 +5,11 @@
 #   - A line counts as replaced on the next line's date, by whoever
 #     recorded that line; nothing is written onto it.
 # The database refuses a line dated before the person's latest one.
+#
+# A joining line or a year-end line (one that notes its review cycle) can
+# also carry a one-time cash bonus and an RSU grant, in the line's currency.
+# Neither is ever added to the yearly salary. An RSU grant is a value,
+# granted on the line's date; a person's RSUs are the sum of their grants.
 class SalaryHistory < ApplicationRecord
   include AppendOnly
 
@@ -25,5 +30,17 @@ class SalaryHistory < ApplicationRecord
   validates :note, presence: { message: "is needed for an adjustment or a correction" },
                    if: -> { reason.in?(REASONS_NEEDING_NOTE) }
 
+  validates :bonus_amount, :rsu_grant_value, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+  validate :bonus_and_rsu_only_on_joining_or_year_end
+
   scope :chronological, -> { order(:added_on, :id) }
+
+  private
+
+  def bonus_and_rsu_only_on_joining_or_year_end
+    return if reason == "joining" || review_cycle_id.present?
+
+    errors.add(:bonus_amount, "can only be on a joining line or a year-end line") if bonus_amount
+    errors.add(:rsu_grant_value, "can only be on a joining line or a year-end line") if rsu_grant_value
+  end
 end

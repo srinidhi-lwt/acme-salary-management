@@ -20,7 +20,7 @@ FOREIGN KEY ("country_id")
 );
 CREATE UNIQUE INDEX "index_employees_on_email" ON "employees" ("email") /*application='Backend'*/;
 CREATE INDEX "index_employees_on_country_id" ON "employees" ("country_id") /*application='Backend'*/;
-CREATE TABLE "salary_histories" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "employee_id" integer NOT NULL, "country_id" integer NOT NULL, "job_title_id" integer NOT NULL, "annual_salary" integer NOT NULL, "currency" varchar(3) NOT NULL, "added_on" date NOT NULL, "reason" varchar NOT NULL, "note" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "recorded_by_id" integer NOT NULL, review_cycle_id integer REFERENCES review_cycles (id) /*application='Backend'*/, CONSTRAINT "fk_rails_47d0b03983"
+CREATE TABLE "salary_histories" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "employee_id" integer NOT NULL, "country_id" integer NOT NULL, "job_title_id" integer NOT NULL, "annual_salary" integer NOT NULL, "currency" varchar(3) NOT NULL, "added_on" date NOT NULL, "reason" varchar NOT NULL, "note" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "recorded_by_id" integer NOT NULL, review_cycle_id integer REFERENCES review_cycles (id) /*application='Backend'*/, bonus_amount integer CONSTRAINT bonus_on_joining_or_year_end CHECK (bonus_amount IS NULL OR (bonus_amount > 0 AND (reason = 'joining' OR review_cycle_id IS NOT NULL))) /*application='Backend'*/, rsu_grant_value integer CONSTRAINT rsu_on_joining_or_year_end CHECK (rsu_grant_value IS NULL OR (rsu_grant_value > 0 AND (reason = 'joining' OR review_cycle_id IS NOT NULL))) /*application='Backend'*/, CONSTRAINT "fk_rails_47d0b03983"
 FOREIGN KEY ("recorded_by_id")
   REFERENCES "users" ("id")
 , CONSTRAINT "fk_rails_a3b36de813"
@@ -50,7 +50,7 @@ WHERE s.added_on <= date('now')
     WHERE later.employee_id = s.employee_id AND later.added_on <= date('now') AND later.id > s.id
   )
  /*application='Backend'*/
-/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id,review_cycle_id) */;
+/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id,review_cycle_id,bonus_amount,rsu_grant_value) */;
 CREATE INDEX "index_employees_on_last_working_day" ON "employees" ("last_working_day") /*application='Backend'*/;
 CREATE TABLE "rating_levels" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "score" integer NOT NULL, "out_of" integer DEFAULT 10 NOT NULL, "label" varchar NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT rating_score_within_scale CHECK (score BETWEEN 1 AND out_of));
 CREATE UNIQUE INDEX "index_rating_levels_on_score" ON "rating_levels" ("score") /*application='Backend'*/;
@@ -123,6 +123,7 @@ CREATE TRIGGER raise_rule_lines_never_deleted BEFORE DELETE ON raise_rule_lines 
 CREATE TRIGGER raise_rules_never_updated BEFORE UPDATE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be changed'); END;
 CREATE TRIGGER raise_rules_never_deleted BEFORE DELETE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be deleted'); END;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261223130000'),
 ('20261223120000'),
 ('20261223101000'),
 ('20261223100000'),
