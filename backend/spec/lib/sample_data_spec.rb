@@ -178,6 +178,16 @@ RSpec.describe SampleData do
       expect(SalaryHistory.where(review_cycle_id: nil, reason: "annual_raise").count).to be_positive
     end
 
+    it "can start from scratch: the people and their pay, with no cycles, ratings or rules" do
+      SampleData::Generator.new(count: 20, as_of:, random: Random.new(42), people: PlayPeople::LIST, cycles: false).write!
+
+      expect(Employee.count).to eq(20)
+      expect([ ReviewCycle, PerformanceReview, RaiseRuleBatch, RaiseRule ].map(&:count)).to eq([ 0, 0, 0, 0 ])
+      expect(SalaryHistory.where.not(review_cycle_id: nil)).to be_empty
+      expect(SalaryHistory.where.not(bonus_amount: nil).where(reason: "annual_raise")).to be_empty
+      expect(Employee.joins(:salary_histories).distinct.count).to eq(20)
+    end
+
     it "keeps raises exact, to 2 decimals, never rounded to a whole unit" do
       raises = built[1].select { |l| l[:review_cycle_id] }
       expect(raises.all? { |l| (l[:annual_salary] * 100) % 1 == 0 }).to be(true)

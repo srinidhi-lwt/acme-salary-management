@@ -75,17 +75,18 @@ module SampleData
     end
   end
 
-  def self.generate!(count: 10_000, as_of: Date.current, seed: 42, people: nil, rounds_from: nil)
-    Generator.new(count: people&.size || count, as_of:, random: Random.new(seed), people:, rounds_from:).write!
+  def self.generate!(count: 10_000, as_of: Date.current, seed: 42, people: nil, rounds_from: nil, cycles: true)
+    Generator.new(count: people&.size || count, as_of:, random: Random.new(seed), people:, rounds_from:, cycles:).write!
   end
 
   class Generator
     attr_reader :count, :as_of
 
-    def initialize(count:, as_of:, random:, people: nil, rounds_from: nil)
+    def initialize(count:, as_of:, random:, people: nil, rounds_from: nil, cycles: true)
       @count = count
       @people = people
       @rounds_from = rounds_from
+      @with_cycles = cycles
       @as_of = as_of
       @random = random
       @first_names = read_names("first_names.txt")
@@ -105,10 +106,13 @@ module SampleData
 
     attr_reader :cycles
 
-    # The cycles written: all, or those starting in rounds_from or later.
-    # Pay still grows every year; a yearly raise before the kept cycles is a
-    # plain annual raise, with no round, rating or bonus.
+    # The cycles written: all, those starting in rounds_from or later, or
+    # none (cycles: false), for HR to start from scratch. Pay still grows
+    # every year; a yearly raise outside the kept cycles is a plain annual
+    # raise, with no cycle, rating or bonus.
     def kept_cycles
+      return [] unless @with_cycles
+
       @rounds_from ? cycles.select { |c| c[:starts_on].year >= @rounds_from } : cycles
     end
 
@@ -153,7 +157,7 @@ module SampleData
         Employee.delete_all
         ReviewCycle.delete_all
         reset_id_sequence
-        ReviewCycle.insert_all!(kept_cycles)
+        ReviewCycle.insert_all!(kept_cycles) if kept_cycles.any?
         employees.each_slice(BATCH_SIZE) { |batch| Employee.insert_all!(batch) }
         reviews.each_slice(BATCH_SIZE) { |batch| PerformanceReview.insert_all!(batch) }
         lines.each_slice(BATCH_SIZE) { |batch| SalaryHistory.insert_all!(batch) }

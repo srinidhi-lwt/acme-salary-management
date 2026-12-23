@@ -6,14 +6,18 @@
 #   bin/rails db:seed                        # 10,000 employees
 #   SEED_EMPLOYEES=500 bin/rails db:seed     # a smaller set
 #   SEED_SET=play bin/rails db:seed          # 20 hand-picked people, 2 rounds (PlayPeople)
+#   SEED_SET=play SEED_CYCLES=none bin/rails db:seed
+#                                            # the same 20 and their pay, no cycles,
+#                                            # ratings or rules: start from scratch
 count = Integer(ENV.fetch("SEED_EMPLOYEES", 10_000))
 play = ENV["SEED_SET"] == "play"
 people = PlayPeople::LIST if play
 rounds_from = PlayPeople::ROUNDS_FROM if play
+cycles = ENV["SEED_CYCLES"] != "none"
 started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
 ReferenceData.load!
-result = SampleData.generate!(count:, people:, rounds_from:)
+result = SampleData.generate!(count:, people:, rounds_from:, cycles:)
 
 seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
 
