@@ -1,9 +1,11 @@
-import { Alert, Button, Group, MultiSelect, NumberInput, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Divider, Group, MultiSelect, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useState } from 'react'
 
 import type { ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
 import type { ExceptionDraft } from './ruleSet'
 import { diff, emptyException, evaluate, fromDraft, needsPromotion, parseException, peopleLabel, toDraft } from './ruleSet'
+import { Dot, PercentInput } from './DefaultRow'
+import classes from './DefaultRow.module.css'
 import { OpenCloseButton } from './OpenCloseButton'
 
 type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
@@ -77,7 +79,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
         <TextInput
           label="Type it"
           placeholder="e.g. rating 9 and 10 in Germany and Sales gets 12% +5 bonus 10"
-          description="Ratings (also “8 to 10”), countries, departments, the raise with %, + what a promotion adds, then bonus"
+          description="Ratings (also “8 to 10”), countries, departments, the raise %, + what a promotion adds, then bonus"
           value={text}
           onChange={(event) => {
             setText(event.currentTarget.value)
@@ -86,81 +88,66 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
           onKeyDown={(event) => event.key === 'Enter' && save()}
         />
 
-        <Text size="sm" c="dimmed">
-          or pick each part
-        </Text>
+        <Divider label="or pick each part" labelPosition="left" />
 
-        <Group gap="sm" align="flex-end" wrap="wrap">
-          <Text pb={8}>Everyone rated</Text>
-          <MultiSelect
-            aria-label="Ratings"
-            placeholder="pick ratings"
-            w={180}
-            data={options(lists.rating_levels, (l) => `${l.score} · ${l.label}`)}
-            value={idList(draft.rating_level_ids)}
-            onChange={(v) => update({ rating_level_ids: toIds(v) })}
-          />
-          <Text pb={8}>in</Text>
-          <MultiSelect
-            aria-label="Countries"
-            placeholder="every country"
-            w={230}
-            data={options(lists.countries, (c) => c.name)}
-            value={idList(draft.country_ids)}
-            onChange={(v) => update({ country_ids: toIds(v) })}
-            clearable
-          />
-          <Text pb={8}>and</Text>
-          <MultiSelect
-            aria-label="Departments"
-            placeholder="every department"
-            w={230}
-            data={options(lists.departments, (d) => d.name)}
-            value={idList(draft.department_ids)}
-            onChange={(v) => update({ department_ids: toIds(v) })}
-            clearable
-          />
-          <Text pb={8}>gets</Text>
-          <NumberInput
-            aria-label="Raise"
-            w={90}
-            suffix="%"
-            min={0}
-            max={100}
-            decimalScale={2}
-            value={draft.raise}
-            onChange={(v) => update({ raise: v === '' ? '' : Number(v) })}
-          />
-          {promo && (
-            <>
-              <Text pb={8}>plus</Text>
-              <NumberInput
-                aria-label="Promotion adds"
-                w={90}
-                suffix="%"
-                min={0}
-                max={100}
-                decimalScale={2}
-                value={draft.promo}
-                onChange={(v) => update({ promo: v === '' ? '' : Number(v) })}
-              />
-              <Text pb={8}>if promoted</Text>
-            </>
-          )}
-          <Text pb={8}>with</Text>
-          <NumberInput
-            aria-label="Bonus"
-            w={90}
-            suffix="%"
-            placeholder="none"
-            min={0}
-            max={100}
-            decimalScale={2}
-            value={draft.bonus}
-            onChange={(v) => update({ bonus: v === '' ? '' : Number(v) })}
-          />
-          <Text pb={8}>bonus</Text>
-        </Group>
+        {/* The same sentence as the default: who, then what they get. */}
+        <Stack gap="sm">
+          <Group gap={10} className={classes.sentence}>
+            <span>Everyone rated</span>
+            <MultiSelect
+              aria-label="Ratings"
+              placeholder="pick ratings"
+              w={200}
+              data={options(lists.rating_levels, (l) => `${l.score} · ${l.label}`)}
+              value={idList(draft.rating_level_ids)}
+              onChange={(v) => update({ rating_level_ids: toIds(v) })}
+            />
+            <span>in</span>
+            <MultiSelect
+              aria-label="Countries"
+              placeholder="every country"
+              w={230}
+              data={options(lists.countries, (c) => c.name)}
+              value={idList(draft.country_ids)}
+              onChange={(v) => update({ country_ids: toIds(v) })}
+              clearable
+            />
+            <span>and</span>
+            <MultiSelect
+              aria-label="Departments"
+              placeholder="every department"
+              w={230}
+              data={options(lists.departments, (d) => d.name)}
+              value={idList(draft.department_ids)}
+              onChange={(v) => update({ department_ids: toIds(v) })}
+              clearable
+            />
+          </Group>
+          <Group gap={10} className={classes.sentence}>
+            <span>gets</span>
+            <PercentInput label="Raise" value={draft.raise} onChange={(v) => update({ raise: v === '' ? '' : Number(v) })} bold />
+            <span>raise</span>
+            <Dot />
+            <span className={classes.promo}>
+              {promo ? (
+                <>
+                  <PercentInput label="Promotion adds" prefix="+" value={draft.promo} onChange={(v) => update({ promo: v === '' ? '' : Number(v) })} />
+                  <span>more if promoted</span>
+                </>
+              ) : (
+                <Text component="span" size="sm" c="dimmed">
+                  {draft.rating_level_ids.length ? 'no promotion at these ratings' : 'promotion: pick ratings first'}
+                </Text>
+              )}
+            </span>
+            <Dot />
+            <span>bonus</span>
+            <PercentInput label="Bonus" placeholder="none" value={draft.bonus} onChange={(v) => update({ bonus: v === '' ? '' : Number(v) })} />
+            <Text component="span" size="sm" c="dimmed">
+              of the yearly salary, paid once
+            </Text>
+          </Group>
+        </Stack>
 
         {change === null ? (
           <Text size="sm" c="dimmed" data-testid="impact">

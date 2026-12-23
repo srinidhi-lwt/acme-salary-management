@@ -226,7 +226,7 @@ describe('Appraisal rules page', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
     const raise = screen.getByRole('textbox', { name: 'Raise' })
-    expect(raise).toHaveValue('12%')
+    expect(raise).toHaveValue('12')
     await userEvent.clear(raise)
     await userEvent.type(raise, '11')
     await userEvent.click(screen.getByRole('button', { name: 'Save override 1' }))
