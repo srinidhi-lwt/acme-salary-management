@@ -23,8 +23,8 @@ import { Link } from '../../lib/Link'
 import { ExceptionComposer } from './ExceptionComposer'
 import { RuleHistory } from './RuleHistory'
 import { CycleNotes } from './CycleNotes'
-import { ExceptionSentence, PercentWord } from './RuleWords'
-import { Dot, PercentInput, RatingChip } from './DefaultRow'
+import { ExceptionSentence } from './RuleWords'
+import { Dot, GivenSentence, PercentInput, RatingWho } from './DefaultRow'
 import classes from './DefaultRow.module.css'
 import type { DefaultDraft } from './ruleSet'
 import { OpenCloseButton } from './OpenCloseButton'
@@ -37,7 +37,6 @@ import {
   evaluate,
   peopleByTile,
   peopleLabel,
-  percent,
   peopleCovered,
   replacedBy,
   sameDefault,
@@ -214,15 +213,7 @@ function CycleRules({ page }: { page: Page }) {
                     setDefaults({ ...defaults, [level.id]: { ...value, [key]: v === '' ? '' : Number(v) } })
                   return (
                     <div key={level.id} data-testid={`default-${level.score}`} className={classes.row}>
-                      <Group gap="sm" wrap="nowrap" className={classes.who}>
-                        <RatingChip score={level.score} index={index} />
-                        <Text size="sm">
-                          Everyone rated {level.score} ·{' '}
-                          <Text component="span" size="sm" c="dimmed">
-                            {level.label}
-                          </Text>
-                        </Text>
-                      </Group>
+                      <RatingWho level={level} index={index} />
                       {draft ? (
                         <Group gap={10} className={classes.sentence}>
                           <span>gets</span>
@@ -250,23 +241,11 @@ function CycleRules({ page }: { page: Page }) {
                         </Group>
                       ) : (
                         value.raise !== '' && (
-                          <Group gap={10} className={classes.sentence}>
-                            <span>gets</span>
-                            <PercentWord>{percent(value.raise)}</PercentWord>
-                            <span>raise</span>
-                            {value.promo !== '' && (
-                              <>
-                                <Dot />
-                                <span>+{percent(value.promo)} more if promoted</span>
-                              </>
-                            )}
-                            {!!value.bonus && (
-                              <>
-                                <Dot />
-                                <span>bonus {percent(value.bonus)} of the yearly salary, paid once</span>
-                              </>
-                            )}
-                          </Group>
+                          <GivenSentence
+                            raise={value.raise}
+                            promo={value.promo === '' ? null : value.promo}
+                            bonus={value.bonus === '' ? 0 : value.bonus}
+                          />
                         )
                       )}
                       {problems && (

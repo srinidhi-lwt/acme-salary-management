@@ -317,10 +317,10 @@ describe('Appraisal rules page', () => {
     expect(history).toHaveTextContent('Default + Override 1Meera Iyer17 Mar 2026In force')
     expect(history).not.toHaveTextContent('Shown above')
     await userEvent.click(within(history).getByRole('button', { name: '▸ Default + Override 1' }))
-    expect(within(history).getByRole('table', { name: 'Default' })).toHaveTextContent('Raise0%7%14%')
+    expect(within(history).getByLabelText('Default')).toHaveTextContent('Everyone rated 9 · Beyond expectationsgets14%raise')
   })
 
-  it('opens any rule set, older ones too, as a small table, with its overrides below', async () => {
+  it('opens any rule set, older ones too, as one sentence per rating, with its overrides below', async () => {
     const older = batch(6, { default: lastYear.default.map((d) => (d.rating_level_id === 5 ? { ...d, bonus_percent: 10 } : d)), exceptions: [germanyNine] })
     fakeApi({ 15: page(draft, [batch(7, lastYear), older]) })
     renderWithProviders(<RaiseRulesPage />)
@@ -328,9 +328,14 @@ describe('Appraisal rules page', () => {
     const history = await screen.findByRole('table', { name: 'Rule sets applied' })
     await userEvent.click(within(history).getByRole('button', { name: '▸ Default + Override 1' }))
 
-    const table = within(history).getByRole('table', { name: 'Default' })
-    const rows = within(table).getAllByRole('row').map((row) => row.textContent)
-    expect(rows).toEqual(['Rating579', 'Raise0%7%14%', 'If promoted——+5%', 'Bonus——10%'])
+    // The default reads as one sentence per rating, like the editor.
+    const rows = Array.from(within(history).getByLabelText('Default').children).map((row) => row.textContent)
+    expect(rows).toEqual([
+      '5Everyone rated 5 · Did not meet expectationsgets0%raise',
+      '7Everyone rated 7 · Met some expectationsgets7%raise',
+      '9Everyone rated 9 · Beyond expectationsgets14%raise·+5% more if promoted·bonus 10% of the yearly salary, paid once',
+    ])
+    expect(within(history).queryByRole('table', { name: 'Default' })).not.toBeInTheDocument()
     expect(within(history).getByText('Germany').closest('[data-kind]')).toHaveAttribute('data-kind', 'country')
     expect(history).not.toHaveTextContent(/DEFAULT|→/)
   })

@@ -3,7 +3,8 @@ import { Fragment, useState } from 'react'
 
 import type { RaiseRulesPage } from '../../api/raiseRules'
 import { formatDate } from '../../lib/format'
-import { DefaultTable, ExceptionSentence } from './RuleWords'
+import { DefaultSentences } from './DefaultRow'
+import { ExceptionSentence } from './RuleWords'
 import { andList } from './ruleSet'
 
 // A rule set by what it holds: "Default", "Default + Override 1 and Override 2".
@@ -68,7 +69,7 @@ export function RuleHistory({ page }: { page: RaiseRulesPage }) {
                   <Table.Tr bg="gray.0">
                     <Table.Td colSpan={3}>
                       <Stack gap="xs" pl="md" pb="xs">
-                        <DefaultTable lines={batch.default} lists={page} />
+                        <DefaultSentences lines={batch.default} lists={page} />
                         {batch.exceptions.map((line, i) => (
                           <div key={i}>
                             <Text size="sm" fw={700}>
