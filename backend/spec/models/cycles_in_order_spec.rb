@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# HR starts from scratch (the 20 play people, pay up to 31 Mar 2024) and
+# HR starts from scratch (the 20 play people, joining pay only) and
 # runs the cycles from FY 2023–24 on. They are published oldest first:
 # each raise builds on the one before.
 RSpec.describe "Appraisal cycles, published oldest first" do
@@ -27,9 +27,8 @@ RSpec.describe "Appraisal cycles, published oldest first" do
 
   def publication(cycle) = RoundPublication.new(cycle:, user: hr)
 
-  it "starts with pay up to 31 Mar 2024 only: every later raise comes from a cycle" do
-    expect(SalaryHistory.where(added_on: Date.new(2024, 4, 1)..).where.not(reason: "joining")).to be_empty
-    expect(SalaryHistory.where(added_on: Date.new(2024, 4, 1)..).pluck(:reason).uniq).to eq([ "joining" ])
+  it "starts with each person's joining pay only: every later line comes from a cycle HR publishes" do
+    expect(SalaryHistory.group(:reason).count).to eq("joining" => 20)
   end
 
   it "refuses a cycle while an older one is still a draft, then takes them in order" do
