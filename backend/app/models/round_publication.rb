@@ -95,6 +95,9 @@ class RoundPublication
   def cycle_can_publish?
     @problems << "#{@cycle.name} is already published" unless @cycle.draft?
     @problems << "Apply rules for #{@cycle.name} first" if @cycle.draft? && !@cycle.raise_rule_batches.exists?
+    # Oldest first: each cycle's raise builds on the one before.
+    older = ReviewCycle.where(status: "draft", starts_on: ...@cycle.starts_on).order(:starts_on).pluck(:name)
+    @problems << "Publish #{older.to_sentence} first: cycles are published oldest first" if older.any?
     @problems.empty?
   end
 
