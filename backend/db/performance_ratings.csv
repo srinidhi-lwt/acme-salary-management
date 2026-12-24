@@ -1,4 +1,51 @@
 cycle,employee_code,full_name,rating,promoted
+FY 2023–24,ACM-00001,Aarav Sharma,8,no
+FY 2023–24,ACM-00002,Priya Nair,7,no
+FY 2023–24,ACM-00003,Rohan Mehta,6,no
+FY 2023–24,ACM-00004,Kavya Iyer,9,no
+FY 2023–24,ACM-00006,Emily Carter,10,no
+FY 2023–24,ACM-00007,Jacob Miller,6,no
+FY 2023–24,ACM-00008,Olivia Brown,8,no
+FY 2023–24,ACM-00010,Oliver Smith,7,no
+FY 2023–24,ACM-00011,Amelia Jones,9,no
+FY 2023–24,ACM-00012,Harry Taylor,7,no
+FY 2023–24,ACM-00013,Lukas Müller,10,yes
+FY 2023–24,ACM-00014,Anna Schmidt,6,no
+FY 2023–24,ACM-00016,Liam Tremblay,8,no
+FY 2023–24,ACM-00017,Chloé Roy,7,no
+FY 2023–24,ACM-00018,Ethan Martin,5,no
+FY 2023–24,ACM-00019,Wei Ling Tan,8,no
+FY 2024–25,ACM-00001,Aarav Sharma,9,yes
+FY 2024–25,ACM-00002,Priya Nair,8,no
+FY 2024–25,ACM-00003,Rohan Mehta,7,no
+FY 2024–25,ACM-00004,Kavya Iyer,10,no
+FY 2024–25,ACM-00006,Emily Carter,9,no
+FY 2024–25,ACM-00007,Jacob Miller,5,no
+FY 2024–25,ACM-00008,Olivia Brown,7,no
+FY 2024–25,ACM-00010,Oliver Smith,6,no
+FY 2024–25,ACM-00011,Amelia Jones,8,no
+FY 2024–25,ACM-00012,Harry Taylor,9,no
+FY 2024–25,ACM-00013,Lukas Müller,8,no
+FY 2024–25,ACM-00014,Anna Schmidt,7,no
+FY 2024–25,ACM-00017,Chloé Roy,8,no
+FY 2024–25,ACM-00018,Ethan Martin,6,no
+FY 2024–25,ACM-00019,Wei Ling Tan,10,no
+FY 2025–26,ACM-00001,Aarav Sharma,8,no
+FY 2025–26,ACM-00002,Priya Nair,9,no
+FY 2025–26,ACM-00003,Rohan Mehta,6,no
+FY 2025–26,ACM-00004,Kavya Iyer,9,no
+FY 2025–26,ACM-00006,Emily Carter,7,no
+FY 2025–26,ACM-00007,Jacob Miller,7,no
+FY 2025–26,ACM-00008,Olivia Brown,10,no
+FY 2025–26,ACM-00010,Oliver Smith,8,yes
+FY 2025–26,ACM-00011,Amelia Jones,9,no
+FY 2025–26,ACM-00012,Harry Taylor,6,no
+FY 2025–26,ACM-00013,Lukas Müller,7,no
+FY 2025–26,ACM-00014,Anna Schmidt,8,no
+FY 2025–26,ACM-00016,Liam Tremblay,9,no
+FY 2025–26,ACM-00017,Chloé Roy,6,no
+FY 2025–26,ACM-00018,Ethan Martin,8,no
+FY 2025–26,ACM-00019,Wei Ling Tan,7,no
 FY 2026–27,ACM-00001,Aarav Sharma,9,no
 FY 2026–27,ACM-00002,Priya Nair,8,yes
 FY 2026–27,ACM-00003,Rohan Mehta,7,no

@@ -11,7 +11,7 @@ import { navigate } from '../../lib/router'
 // FY 2026–27: ratings 1 Apr 2026 – 31 Mar 2027, raise from 1 Apr 2027.
 const fyName = (year: number) => `FY ${year}–${String((year + 1) % 100).padStart(2, '0')}`
 
-// "Create new appraisal cycle": pick this financial year or next; the cycle starts
+// "Create new appraisal cycle": pick a financial year from FY 2023–24 to next; the cycle starts
 // as a draft, with its ratings from Performance management.
 export function NewCycle({ years }: { years: number[] }) {
   const [open, setOpen] = useState(false)

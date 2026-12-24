@@ -31,9 +31,15 @@ class ReviewCycle < ApplicationRecord
   # The financial year running on a day: FY 2026–27 from 1 Apr 2026.
   def self.running_year(today = Date.current) = today.month >= 4 ? today.year : today.year - 1
 
-  # Years HR can create: this one and next, unless they exist already.
+  # The first financial year HR can create a cycle for: FY 2023–24.
+  FIRST_YEAR = 2023
+
+  # Years HR can create: from FY 2023–24 to next year, unless they exist
+  # already, and none older than a published cycle (cycles are published
+  # oldest first, so an older one could never be published).
   def self.years_to_create(today = Date.current)
     taken = pluck(:starts_on).map(&:year)
-    [ running_year(today), running_year(today) + 1 ] - taken
+    after = where(status: "raised").maximum(:starts_on)&.year
+    (FIRST_YEAR..running_year(today) + 1).to_a - taken - (after ? (FIRST_YEAR..after).to_a : [])
   end
 end

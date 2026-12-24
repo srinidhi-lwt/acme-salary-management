@@ -90,7 +90,7 @@ export type RaiseRulesPage = {
 }
 
 export function fetchReviewCycles() {
-  // years_to_create: start years HR can create a cycle for (this one and next).
+  // years_to_create: start years HR can create a cycle for (FY 2023–24 to next year).
   return getJson<{ review_cycles: ReviewCycleSummary[]; years_to_create: number[] }>('/api/review_cycles')
 }
 

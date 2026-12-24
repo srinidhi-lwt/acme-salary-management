@@ -25,7 +25,7 @@ module Api
     def create
       start_year = Integer(params.require(:start_year), exception: false)
       unless ReviewCycle.years_to_create.include?(start_year)
-        return render json: { errors: [ "Pick this year or next, one without a cycle" ] }, status: :unprocessable_content
+        return render json: { errors: [ "Pick a year from FY #{ReviewCycle::FIRST_YEAR}–#{(ReviewCycle::FIRST_YEAR + 1) % 100} to next year, one without a cycle" ] }, status: :unprocessable_content
       end
 
       cycle = ReviewCycle.for_year(start_year, created_by: current_user)

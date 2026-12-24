@@ -120,7 +120,9 @@ module SampleData
     # The cycles written: all, those starting in rounds_from or later, or
     # none (cycles: false), for HR to start from scratch. Pay still grows
     # every year; a yearly raise outside the kept cycles is a plain annual
-    # raise, with no cycle, rating, variable pay or RSUs.
+    # raise, with no cycle, rating, variable pay or RSUs. From scratch, pay
+    # stops before the first raise HR can add (1 Apr 2024, from FY 2023–24):
+    # later people keep only their joining line.
     def kept_cycles
       return [] unless @with_cycles
 
@@ -149,6 +151,10 @@ module SampleData
         next line if line[:review_cycle_id].nil? || kept.include?(line[:review_cycle_id])
 
         line.merge(review_cycle_id: nil, variable_pay_amount: nil, rsu_amount: nil)
+      end
+      unless @with_cycles
+        first_raise = Date.new(ReviewCycle::FIRST_YEAR + 1, 4, 1)
+        lines.reject! { |line| line[:reason] != "joining" && line[:added_on] >= first_raise }
       end
       [ employees, lines, reviews ]
     end
