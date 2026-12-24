@@ -12,8 +12,8 @@ function sixMonthsBefore(isoDate: string): string {
 }
 
 // Everything to know before setting a cycle's rules, in one panel of
-// sentences: the dates, who counts as 6, who gets no raise, how rules and
-// bonuses work, and what Apply does. A published cycle keeps what still
+// sentences: the dates, who counts as 6, who gets no raise, how rules,
+// variable pay and RSUs work, and what Apply does. A published cycle keeps what still
 // applies, as notes.
 export function CycleNotes({ cycle }: { cycle: Pick<ReviewCycle, 'starts_on' | 'ends_on' | 'raise_effective_on' | 'status'> }) {
   const draft = cycle.status === 'draft'
@@ -23,8 +23,11 @@ export function CycleNotes({ cycle }: { cycle: Pick<ReviewCycle, 'starts_on' | '
     { text: `People not rated by their manager are counted as rated ${NOT_RATED_SCORE}.`, draftOnly: true },
     { text: `People leaving within ${NOTICE_DAYS} days after the raise date are not applicable for this appraisal cycle.` },
     { text: `People who joined after ${formatDate(sixMonthsBefore(cycle.raise_effective_on))}, less than 6 months before the raise, are not applicable for this appraisal cycle.` },
-    { text: 'The default applies to every country and department; a rule override changes it for some, and a later override wins where they overlap.' },
-    { text: 'A bonus is a % of the yearly salary before the raise, paid once and never added to the salary.' },
+    { text: 'The default applies to every country and department; a rule override changes only the parts it sets, for some, and a later override wins where they overlap.' },
+    { text: 'The promotion % is added only for people who are promoted.' },
+    { text: 'People who joined 6 to 12 months before the raise get half of everything: raise, promotion, variable pay and RSUs.' },
+    { text: 'Variable pay is a fixed amount in one country\'s money, so only an override for one country can set it. It is paid once and never added to the salary.' },
+    { text: 'RSUs are a % of the yearly salary before the raise, granted once and never added to the salary.' },
     { text: 'Apply saves the rules; pay changes only when you publish the cycle.', draftOnly: true },
   ]
   const title = draft ? 'Read before you set rules' : 'Notes'

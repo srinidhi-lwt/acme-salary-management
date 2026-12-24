@@ -17,13 +17,16 @@ const raised: ReviewCycleSummary = {
 
 const lastYear: RuleSet = {
   default: [
-    { rating_level_id: 1, raise_percent: 0, promotion_extra_percent: null, bonus_percent: 0 },
-    { rating_level_id: 3, raise_percent: 7, promotion_extra_percent: null, bonus_percent: 0 },
-    { rating_level_id: 5, raise_percent: 14, promotion_extra_percent: 5, bonus_percent: 0 },
+    { rating_level_id: 1, raise_percent: 0, promotion_extra_percent: null, rsu_percent: 0 },
+    { rating_level_id: 3, raise_percent: 7, promotion_extra_percent: null, rsu_percent: 0 },
+    { rating_level_id: 5, raise_percent: 14, promotion_extra_percent: 5, rsu_percent: 0 },
   ],
   exceptions: [],
 }
-const germanyNine = { rating_level_ids: [5], country_ids: [3], department_ids: [], raise_percent: 12, promotion_extra_percent: 5, bonus_percent: 0 }
+const germanyNine = {
+  rating_level_ids: [5], country_ids: [3], department_ids: [], raise_percent: 12, promotion_extra_percent: 5, rsu_percent: null,
+  variable_pay_amount: null,
+}
 
 const batch = (id: number, set: RuleSet, over: Partial<RuleBatch> = {}): RuleBatch => ({
   ...set, id, created_by: 'Meera Iyer', created_at: '2026-12-23T10:00:00Z', ...over,
@@ -62,21 +65,32 @@ const page = (cycle: ReviewCycleSummary, batches: RuleBatch[] = [], previous: Pa
 const openOverride = async () => userEvent.click(await screen.findByRole('button', { name: 'Open: Add a rule override' }))
 
 // Opens the rule override form and picks each part, as a person would.
-type Pick = { ratings: number[]; countries?: string[]; departments?: string[]; raise: string; promo?: string; bonus?: string }
-async function pickOverride({ ratings, countries = [], departments = [], raise, promo, bonus }: Pick) {
+type Pick = {
+  ratings: number[]
+  countries?: string[]
+  departments?: string[]
+  raise?: string
+  promo?: string
+  pay?: string
+  rsu?: string
+}
+async function pickOverride({ ratings, countries = [], departments = [], raise, promo, pay, rsu }: Pick) {
   await openOverride()
   const choose = async (box: string, option: string | RegExp) => {
     // The picker's own text box (Mantine labels its list too).
     const input = screen.getAllByLabelText(box).find((el) => el instanceof HTMLInputElement && el.type !== 'hidden')!
     await userEvent.click(input)
+    // A second pick: the first click may have closed the list again.
+    if (!screen.queryByRole('option', { name: option })) await userEvent.click(input)
     await userEvent.click(await screen.findByRole('option', { name: option }))
   }
   for (const score of ratings) await choose('Ratings', new RegExp(`^${score} ·`))
   for (const name of countries) await choose('Countries', name)
   for (const name of departments) await choose('Departments', name)
-  await userEvent.type(screen.getByRole('textbox', { name: 'Raise' }), raise)
+  if (raise) await userEvent.type(screen.getByRole('textbox', { name: 'Raise' }), raise)
   if (promo) await userEvent.type(screen.getByRole('textbox', { name: 'Promotion adds' }), promo)
-  if (bonus) await userEvent.type(screen.getByRole('textbox', { name: 'Bonus' }), bonus)
+  if (pay) await userEvent.type(screen.getByRole('textbox', { name: 'Variable pay' }), pay)
+  if (rsu) await userEvent.type(screen.getByRole('textbox', { name: 'RSUs' }), rsu)
 }
 
 function fakeApi(pages: Record<number, Page>, reply = { status: 201, body: { batch_id: 2, rules_changed: 2 } as unknown }) {
@@ -165,7 +179,7 @@ describe('Appraisal rules page', () => {
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
 
     const row = screen.getByTestId('exception')
-    expect(row).toHaveTextContent('Override 1Everyone rated 9 in Germany and Sales gets 12%, plus 6% if promoted.')
+    expect(row).toHaveTextContent('Override 1Everyone rated 9 in Germany and Sales gets 12% raise, +6% more if promoted.')
     expect(within(row).getByText('Germany').closest('[data-kind]')).toHaveAttribute('data-kind', 'country')
     expect(within(row).getByText('Sales').closest('[data-kind]')).toHaveAttribute('data-kind', 'department')
     expect(within(row).getByText('12%').closest('[data-kind]')).toHaveAttribute('data-kind', 'percent')
@@ -176,36 +190,52 @@ describe('Appraisal rules page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
     expect(body(fetchMock).exceptions).toEqual([
-      { rating_level_ids: [5], country_ids: [3], department_ids: [2], raise_percent: 12, promotion_extra_percent: 6, bonus_percent: 0 },
+      {
+        rating_level_ids: [5], country_ids: [3], department_ids: [2], raise_percent: 12, promotion_extra_percent: 6, rsu_percent: null,
+        variable_pay_amount: null,
+      },
     ])
   })
 
-  it('adds a bonus to a rule override and to the default, and sends it; no RSU anywhere', async () => {
+  it('adds variable pay for one country and RSUs to an override, keeping its raise; RSUs to the default; sends them', async () => {
     const fetchMock = fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await pickOverride({ ratings: [9], countries: ['Germany'], raise: '14', promo: '5', bonus: '12' })
-    expect(screen.getByTestId('impact')).toHaveTextContent('Changes the rules for 52 people rated · 14% +5% → 14% +5% · bonus 12%')
+    await pickOverride({ ratings: [9], countries: ['Germany'], pay: '7000', rsu: '12' })
+    expect(screen.getByTestId('impact')).toHaveTextContent(
+      'Changes the rules for 52 people rated · 14% +5% → 14% +5% · variable pay 7.000 € · RSUs 12%',
+    )
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
     expect(screen.getByTestId('exception')).toHaveTextContent(
-      'Everyone rated 9 in Germany and every department gets 14%, plus 5% if promoted, and a 12% bonus.',
+      'Everyone rated 9 in Germany and every department gets 7.000 € variable pay, RSUs 12% of the yearly salary.',
     )
-    expect(screen.queryByText(/RSU/)).not.toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/bonus/i)
 
-    await userEvent.type(screen.getByRole('textbox', { name: 'Rating 7 bonus' }), '5')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rating 7 RSUs' }), '5')
     await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
-    expect(body(fetchMock).default.map((d: { bonus_percent: number }) => d.bonus_percent)).toEqual([0, 5, 0])
-    expect(body(fetchMock).exceptions[0]).toEqual(expect.not.objectContaining({ rsu_amounts: expect.anything() }))
-    expect(body(fetchMock).exceptions[0]).toMatchObject({ raise_percent: 14, bonus_percent: 12 })
+    expect(body(fetchMock).default.map((d: { rsu_percent: number }) => d.rsu_percent)).toEqual([0, 5, 0])
+    expect(body(fetchMock).exceptions[0]).toMatchObject({
+      raise_percent: null, promotion_extra_percent: null, variable_pay_amount: 7000, rsu_percent: 12,
+    })
   })
 
-  it('refuses a bonus without a raise', async () => {
+  it('offers variable pay only once exactly one country is picked', async () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await pickOverride({ ratings: [7], raise: '0', bonus: '5' })
-    expect(screen.getByTestId('impact')).toHaveTextContent('A bonus needs a raise')
+    await pickOverride({ ratings: [9], countries: ['Germany', 'India'] })
+    expect(screen.queryByRole('textbox', { name: 'Variable pay' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('pay-needs-country')).toHaveTextContent('variable pay: pick one country')
+    expect(screen.getByTestId('impact')).toHaveTextContent('Type at least one part')
+  })
+
+  it('refuses RSUs or variable pay where there is no raise', async () => {
+    fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await pickOverride({ ratings: [5], rsu: '5' })
+    expect(screen.getByTestId('impact')).toHaveTextContent("Rating 5 gets no raise, so it can't get RSUs or variable pay")
     expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeDisabled()
   })
 
@@ -284,8 +314,11 @@ describe('Appraisal rules page', () => {
       'People not rated by their manager are counted as rated 6.',
       'People leaving within 60 days after the raise date are not applicable for this appraisal cycle.',
       'People who joined after 1 Oct 2026, less than 6 months before the raise, are not applicable for this appraisal cycle.',
-      'The default applies to every country and department; a rule override changes it for some, and a later override wins where they overlap.',
-      'A bonus is a % of the yearly salary before the raise, paid once and never added to the salary.',
+      'The default applies to every country and department; a rule override changes only the parts it sets, for some, and a later override wins where they overlap.',
+      'The promotion % is added only for people who are promoted.',
+      'People who joined 6 to 12 months before the raise get half of everything: raise, promotion, variable pay and RSUs.',
+      "Variable pay is a fixed amount in one country's money, so only an override for one country can set it. It is paid once and never added to the salary.",
+      'RSUs are a % of the yearly salary before the raise, granted once and never added to the salary.',
       'Apply saves the rules; pay changes only when you publish the cycle.',
     ])
     // Said once, in the panel: the old caption and hint lines are gone.

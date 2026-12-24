@@ -142,7 +142,8 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
             <Table.Th ta="right">People</Table.Th>
             <Table.Th ta="right">Yearly pay now</Table.Th>
             <Table.Th ta="right">From {formatDate(cycle.raise_effective_on)}</Table.Th>
-            <Table.Th ta="right">Bonuses</Table.Th>
+            <Table.Th ta="right">Variable pay</Table.Th>
+            <Table.Th ta="right">RSUs</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -157,7 +158,10 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
                 {formatMoney(c.salary_after, c.currency)}
               </Table.Td>
               <Table.Td ta="right" style={NUM}>
-                {money(c.bonus, c.currency)}
+                {money(c.variable_pay, c.currency)}
+              </Table.Td>
+              <Table.Td ta="right" style={NUM}>
+                {money(c.rsu, c.currency)}
               </Table.Td>
             </Table.Tr>
           ))}
@@ -165,7 +169,7 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
       </Table>
 
 
-      <Table.ScrollContainer minWidth={1000} maxHeight={420}>
+      <Table.ScrollContainer minWidth={1100} maxHeight={420}>
         <Table verticalSpacing="xs" horizontalSpacing="md" stickyHeader aria-label="New pay lines">
           <Table.Thead>
             <Table.Tr>
@@ -175,7 +179,8 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
               <Table.Th ta="right">Now</Table.Th>
               <Table.Th ta="right">Raise</Table.Th>
               <Table.Th ta="right">New</Table.Th>
-              <Table.Th ta="right">Bonus</Table.Th>
+              <Table.Th ta="right">Variable pay</Table.Th>
+              <Table.Th ta="right">RSUs</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -220,7 +225,10 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
                   {formatMoney(line.salary_after, line.currency)}
                 </Table.Td>
                 <Table.Td ta="right" style={NUM}>
-                  {money(line.bonus, line.currency)}
+                  {money(line.variable_pay, line.currency)}
+                </Table.Td>
+                <Table.Td ta="right" style={NUM}>
+                  {money(line.rsu, line.currency)}
                 </Table.Td>
               </Table.Tr>
             ))}

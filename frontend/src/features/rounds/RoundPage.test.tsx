@@ -127,13 +127,13 @@ describe('Publishing a cycle', () => {
     problems: [], all_people: 2, people: 2, promotions: 1, not_rated: 1, unchanged: 1,
     countries: [{ id: 2, name: 'India', people: 2 }],
     departments: [{ id: 1, name: 'Engineering', people: 2 }],
-    by_currency: [{ currency: 'INR', people: 2, salary_before: 2_000_000, salary_after: 2_215_000.5, bonus: 144_000 }],
+    by_currency: [{ currency: 'INR', people: 2, salary_before: 2_000_000, salary_after: 2_215_000.5, variable_pay: 144_000, rsu: 72_000 }],
     lines: [
       { employee_id: 1, full_name: 'Aarav Sharma', country: 'India', department: 'Engineering', score: 9, rated: true, promoted: true, half: false, percent: 19,
         job_title: 'Senior Software Engineer', currency: 'INR', salary_before: 1_200_000, salary_after: 1_428_000,
-        bonus: 144_000 },
+        variable_pay: 144_000, rsu: 72_000 },
       { employee_id: 5, full_name: 'Arjun Das', country: 'India', department: 'Engineering', score: 6, rated: false, promoted: false, half: true, percent: 2.5,
-        job_title: 'Software Engineer', currency: 'INR', salary_before: 800_000, salary_after: 787_000.5, bonus: null },
+        job_title: 'Software Engineer', currency: 'INR', salary_before: 800_000, salary_after: 787_000.5, variable_pay: null, rsu: null },
     ],
   }
 
@@ -167,6 +167,10 @@ describe('Publishing a cycle', () => {
     expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('₹12,00,000+19%₹14,28,000')
     expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('₹8,00,000+2.5%₹7,87,000.50')
     expect(screen.getByRole('table', { name: 'By currency' })).toHaveTextContent('₹22,15,000.50')
+    // Variable pay and RSUs, each in its own column; none shows a dash.
+    expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('₹14,28,000₹1,44,000₹72,000')
+    expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('₹7,87,000.50——')
+    expect(screen.getByRole('table', { name: 'By currency' })).toHaveTextContent('₹22,15,000.50₹1,44,000₹72,000')
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
 
     await userEvent.click(screen.getByRole('button', { name: 'Yes, publish' }))

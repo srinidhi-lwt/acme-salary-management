@@ -61,7 +61,9 @@ export type PublicationLine = {
   currency: string
   salary_before: number
   salary_after: number
-  bonus: number | null
+  // One-time cash and the RSU grant's value, in the line's money; null for none.
+  variable_pay: number | null
+  rsu: number | null
 }
 
 // Figures, totals and lines are for the country and department picked;
@@ -75,7 +77,14 @@ export type Publication = {
   not_rated: number
   // In the round with a 0% raise: no line.
   unchanged: number
-  by_currency: { currency: string; people: number; salary_before: number; salary_after: number; bonus: number }[]
+  by_currency: {
+    currency: string
+    people: number
+    salary_before: number
+    salary_after: number
+    variable_pay: number
+    rsu: number
+  }[]
   // Who is in the round, by country and department, to filter the lines by.
   countries: { id: number; name: string; people: number }[]
   departments: { id: number; name: string; people: number }[]

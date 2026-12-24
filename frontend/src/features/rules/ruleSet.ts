@@ -1,3 +1,4 @@
+import { formatMoney } from '../../lib/format'
 import type {
   DefaultLine,
   ExceptionLine,
@@ -10,11 +11,11 @@ import type {
 type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 
 // A raise, what a promotion adds (null where a rating can't be promoted),
-// and the year-end bonus (% of salary; 0 = none).
-export type Raise = { raise: number; promo: number | null; bonus: number }
-// What one country, department and rating gets, and the line that set it:
-// -1 for the default, else the exception's index.
-export type Tile = Raise & { from: number }
+// RSUs (% of salary; 0 = none) and variable pay (an amount; 0 = none).
+export type Raise = { raise: number; promo: number | null; rsu: number; pay: number }
+// What one country, department and rating gets, in which money, and the
+// last line that covers it: -1 for the default, else the override's index.
+export type Tile = Raise & { from: number; currency: string }
 
 export const tileKey = (countryId: number, departmentId: number, levelId: number) =>
   `${countryId}-${departmentId}-${levelId}`
@@ -41,29 +42,34 @@ export function covers(line: ExceptionLine, countryId: number, departmentId: num
 }
 
 // Every country, department and rating, from the default and then each
-// exception in order: the last line that covers a tile wins. Tiles whose
-// default isn't filled in yet are left out.
+// override in order: each part comes from the last line that covers the
+// tile and sets that part. Tiles whose default isn't filled in yet are
+// left out.
 export function evaluate(set: RuleSet, lists: Lists): Map<string, Tile> {
   const out = new Map<string, Tile>()
   const byLevel = new Map(set.default.map((d) => [d.rating_level_id, d]))
   for (const country of lists.countries) {
     for (const department of lists.departments) {
       for (const level of lists.rating_levels) {
-        let line: DefaultLine | ExceptionLine | undefined = byLevel.get(level.id)
-        let from = -1
+        const base = byLevel.get(level.id)
+        if (!base) continue
+        const tile: Tile = {
+          raise: base.raise_percent,
+          promo: level.promotion_allowed ? (base.promotion_extra_percent ?? 0) : null,
+          rsu: base.rsu_percent ?? 0,
+          pay: 0,
+          from: -1,
+          currency: country.currency,
+        }
         set.exceptions.forEach((ex, index) => {
-          if (covers(ex, country.id, department.id, level.id)) {
-            line = ex
-            from = index
-          }
+          if (!covers(ex, country.id, department.id, level.id)) return
+          tile.from = index
+          if (ex.raise_percent !== null) tile.raise = ex.raise_percent
+          if (level.promotion_allowed && ex.promotion_extra_percent !== null) tile.promo = ex.promotion_extra_percent
+          if (ex.rsu_percent !== null) tile.rsu = ex.rsu_percent
+          if (ex.variable_pay_amount !== null) tile.pay = ex.variable_pay_amount
         })
-        if (!line) continue
-        out.set(tileKey(country.id, department.id, level.id), {
-          raise: line.raise_percent,
-          promo: level.promotion_allowed ? (line.promotion_extra_percent ?? 0) : null,
-          bonus: line.bonus_percent ?? 0,
-          from,
-        })
+        out.set(tileKey(country.id, department.id, level.id), tile)
       }
     }
   }
@@ -71,15 +77,29 @@ export function evaluate(set: RuleSet, lists: Lists): Map<string, Tile> {
 }
 
 const same = (a: Raise | undefined, b: Raise | undefined) =>
-  a?.raise === b?.raise && a?.promo === b?.promo && a?.bonus === b?.bonus
+  a?.raise === b?.raise && a?.promo === b?.promo && a?.rsu === b?.rsu && a?.pay === b?.pay
 
-export const raiseLabel = ({ raise, promo, bonus }: Raise) =>
+export const raiseLabel = ({ raise, promo, rsu, pay }: Raise, currency?: string) =>
   [
     promo === null ? percent(raise) : `${percent(raise)} +${percent(promo)}`,
-    bonus ? `bonus ${percent(bonus)}` : '',
+    pay ? `variable pay ${currency ? formatMoney(pay, currency) : pay}` : '',
+    rsu ? `RSUs ${percent(rsu)}` : '',
   ]
     .filter(Boolean)
     .join(' · ')
+
+// The ratings that would get RSUs or variable pay with no raise: refused,
+// as a 0% raise adds no pay line for them to sit on.
+export function extrasWithoutRaise(tiles: Map<string, Tile>, lists: Lists): number[] {
+  const scores = new Set<number>()
+  for (const level of lists.rating_levels)
+    for (const c of lists.countries)
+      for (const d of lists.departments) {
+        const t = tiles.get(tileKey(c.id, d.id, level.id))
+        if (t && t.raise === 0 && (t.rsu > 0 || t.pay > 0)) scores.add(level.score)
+      }
+  return [...scores].sort((a, b) => a - b)
+}
 
 // What changes between two evaluations: whether anything does, the
 // people rated where it does, and each change, most common first
@@ -93,7 +113,7 @@ export function diff(before: Map<string, Tile>, after: Map<string, Tile>, people
     if (same(was, now)) continue
     tiles += 1
     rated += people.get(key) ?? 0
-    const label = `${was ? raiseLabel(was) : 'not set'} → ${raiseLabel(now)}`
+    const label = `${was ? raiseLabel(was, was.currency) : 'not set'} → ${raiseLabel(now, now.currency)}`
     groups.set(label, (groups.get(label) ?? 0) + 1)
   }
   return {
@@ -138,9 +158,9 @@ export function replacedBy(exceptions: ExceptionLine[], lists: Lists) {
 
 // ---- Editing ----
 
-// The default as typed: raise, promotion and bonus boxes per rating. An
-// empty bonus box means none.
-export type DefaultDraft = Record<number, { raise: number | ''; promo: number | ''; bonus: number | '' }>
+// The default as typed: raise, promotion and RSU boxes per rating. An
+// empty RSU box means none.
+export type DefaultDraft = Record<number, { raise: number | ''; promo: number | ''; rsu: number | '' }>
 
 // An empty box is none (0); 0 shows as an empty box.
 const orZero = (value: number | '') => (value === '' ? 0 : value)
@@ -157,7 +177,7 @@ export function defaultDraft(set: RuleSet | null, levels: RatingLevel[]): Defaul
         {
           raise: line?.raise_percent ?? '',
           promo: line?.promotion_extra_percent ?? '',
-          bonus: orEmpty(line?.bonus_percent),
+          rsu: orEmpty(line?.rsu_percent),
         },
       ]
     }),
@@ -169,7 +189,7 @@ export function defaultLines(draft: DefaultDraft, levels: RatingLevel[]) {
   const lines: DefaultLine[] = []
   const missing: number[] = []
   for (const level of levels) {
-    const { raise, promo, bonus } = draft[level.id] ?? { raise: '', promo: '', bonus: '' }
+    const { raise, promo, rsu } = draft[level.id] ?? { raise: '', promo: '', rsu: '' }
     if (raise === '' || (level.promotion_allowed && promo === '')) {
       missing.push(level.score)
       continue
@@ -178,20 +198,21 @@ export function defaultLines(draft: DefaultDraft, levels: RatingLevel[]) {
       rating_level_id: level.id,
       raise_percent: raise,
       promotion_extra_percent: level.promotion_allowed ? (promo as number) : null,
-      bonus_percent: orZero(bonus),
+      rsu_percent: orZero(rsu),
     })
   }
   return { lines, missing }
 }
 
-// An exception as it is being written.
+// An override as it is being written. An empty box means keep.
 export type ExceptionDraft = {
   rating_level_ids: number[]
   country_ids: number[]
   department_ids: number[]
   raise: number | ''
   promo: number | ''
-  bonus: number | ''
+  rsu: number | ''
+  pay: number | ''
 }
 
 export const emptyException: ExceptionDraft = {
@@ -200,36 +221,47 @@ export const emptyException: ExceptionDraft = {
   department_ids: [],
   raise: '',
   promo: '',
-  bonus: '',
+  rsu: '',
+  pay: '',
 }
+
+const orKeep = (value: number | null) => (value === null ? '' : value)
+const orNull = (value: number | '') => (value === '' ? null : value)
 
 export function toDraft(line: ExceptionLine): ExceptionDraft {
   return {
     rating_level_ids: line.rating_level_ids,
     country_ids: line.country_ids,
     department_ids: line.department_ids,
-    raise: line.raise_percent,
-    promo: line.promotion_extra_percent ?? '',
-    bonus: orEmpty(line.bonus_percent),
+    raise: orKeep(line.raise_percent),
+    promo: orKeep(line.promotion_extra_percent),
+    rsu: orKeep(line.rsu_percent),
+    pay: orKeep(line.variable_pay_amount),
   }
 }
 
-// The exception, once it is complete; what is still missing otherwise.
+// The one country an override names, whose money its variable pay is in.
+export function oneCountry(draft: Pick<ExceptionDraft, 'country_ids'>, lists: Lists) {
+  return draft.country_ids.length === 1 ? lists.countries.find((c) => c.id === draft.country_ids[0]) : undefined
+}
+
+// The override, once it is complete; what is still missing otherwise.
 export function fromDraft(draft: ExceptionDraft, lists: Lists): { line?: ExceptionLine; missing?: string } {
   if (draft.rating_level_ids.length === 0) return { missing: 'Pick a rating' }
-  if (draft.raise === '') return { missing: 'Type the raise' }
   const promo = promotable(lists, draft.rating_level_ids)
-  if (promo && draft.promo === '') return { missing: 'Type what a promotion adds' }
-  if (draft.raise === 0 && orZero(draft.bonus) > 0) return { missing: 'A bonus needs a raise: there is none without one' }
+  const pay = oneCountry(draft, lists) ? draft.pay : ''
+  if ([draft.raise, promo ? draft.promo : '', draft.rsu, pay].every((v) => v === ''))
+    return { missing: 'Type at least one part: raise, promotion, variable pay or RSUs' }
   const order = (ids: number[], list: { id: number }[]) => list.map((x) => x.id).filter((id) => ids.includes(id))
   return {
     line: {
       rating_level_ids: order(draft.rating_level_ids, lists.rating_levels),
       country_ids: order(draft.country_ids, lists.countries),
       department_ids: order(draft.department_ids, lists.departments),
-      raise_percent: draft.raise,
-      promotion_extra_percent: promo ? (draft.promo as number) : null,
-      bonus_percent: orZero(draft.bonus),
+      raise_percent: orNull(draft.raise),
+      promotion_extra_percent: promo ? orNull(draft.promo) : null,
+      rsu_percent: orNull(draft.rsu),
+      variable_pay_amount: orNull(pay),
     },
   }
 }

@@ -3,8 +3,19 @@ import { useState } from 'react'
 
 import type { ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
 import type { ExceptionDraft } from './ruleSet'
-import { diff, emptyException, evaluate, fromDraft, needsPromotion, peopleLabel, toDraft } from './ruleSet'
-import { Dot, PercentInput } from './DefaultRow'
+import {
+  andList,
+  diff,
+  emptyException,
+  evaluate,
+  extrasWithoutRaise,
+  fromDraft,
+  needsPromotion,
+  oneCountry,
+  peopleLabel,
+  toDraft,
+} from './ruleSet'
+import { Dot, MoneyInput, PercentInput } from './DefaultRow'
 import classes from './DefaultRow.module.css'
 import { OpenCloseButton } from './OpenCloseButton'
 
@@ -32,14 +43,20 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
   const [opened, setOpened] = useState(editing !== null)
   const update = (patch: Partial<ExceptionDraft>) => setDraft((d) => ({ ...d, ...patch }))
 
-  const { line, missing } = fromDraft(draft, lists)
+  const { line, missing: notReady } = fromDraft(draft, lists)
   const promo = needsPromotion(draft, lists)
+  const country = oneCountry(draft, lists)
   const before = evaluate(set, lists)
   const without = editing === null ? set.exceptions : set.exceptions.filter((_, i) => i !== editing)
   const at = editing ?? without.length
-  const change = line
-    ? diff(before, evaluate({ ...set, exceptions: [...without.slice(0, at), line, ...without.slice(at)] }, lists), people)
-    : null
+  const after = line ? evaluate({ ...set, exceptions: [...without.slice(0, at), line, ...without.slice(at)] }, lists) : null
+  // RSUs or variable pay where the raise is 0%: refused.
+  const noRaise = after ? extrasWithoutRaise(after, lists) : []
+  const missing = noRaise.length
+    ? `Rating ${andList(noRaise.map(String))} gets no raise, so it can't get RSUs or variable pay`
+    : notReady
+  const change = after && !noRaise.length ? diff(before, after, people) : null
+  const num = (v: string | number) => (v === '' ? '' : Number(v))
   const idList = (ids: number[]) => ids.map(String)
   const toIds = (values: string[]) => values.map(Number)
   const options = <T extends { id: number }>(list: T[], label: (x: T) => string) =>
@@ -109,13 +126,13 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
           </Group>
           <Group gap={10} className={classes.sentence}>
             <span>gets</span>
-            <PercentInput label="Raise" value={draft.raise} onChange={(v) => update({ raise: v === '' ? '' : Number(v) })} bold />
+            <PercentInput label="Raise" placeholder="keep" value={draft.raise} onChange={(v) => update({ raise: num(v) })} bold />
             <span>raise</span>
             <Dot />
             <span className={classes.promo}>
               {promo ? (
                 <>
-                  <PercentInput label="Promotion adds" prefix="+" value={draft.promo} onChange={(v) => update({ promo: v === '' ? '' : Number(v) })} />
+                  <PercentInput label="Promotion adds" prefix="+" placeholder="keep" value={draft.promo} onChange={(v) => update({ promo: num(v) })} />
                   <span>more if promoted</span>
                 </>
               ) : (
@@ -125,12 +142,30 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
               )}
             </span>
             <Dot />
-            <span>bonus</span>
-            <PercentInput label="Bonus" placeholder="none" value={draft.bonus} onChange={(v) => update({ bonus: v === '' ? '' : Number(v) })} />
+            {country ? (
+              <MoneyInput
+                label="Variable pay"
+                placeholder="keep"
+                currency={country.currency}
+                value={draft.pay}
+                onChange={(v) => update({ pay: num(v) })}
+              />
+            ) : (
+              <Text component="span" size="sm" c="dimmed" data-testid="pay-needs-country">
+                variable pay: pick one country
+              </Text>
+            )}
+            {country && <span>variable pay</span>}
+            <Dot />
+            <span>RSUs</span>
+            <PercentInput label="RSUs" placeholder="keep" value={draft.rsu} onChange={(v) => update({ rsu: num(v) })} />
             <Text component="span" size="sm" c="dimmed">
-              of the yearly salary, paid once
+              of the yearly salary
             </Text>
           </Group>
+          <Text size="xs" c="dimmed">
+            An empty box keeps what the rules above give.
+          </Text>
         </Stack>
 
         {change === null ? (

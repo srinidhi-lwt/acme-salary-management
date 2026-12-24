@@ -3,6 +3,7 @@ import { Group, NumberInput, Text } from '@mantine/core'
 import type { RatingLevel } from '../../api/raiseRules'
 import classes from './DefaultRow.module.css'
 import { PercentWord } from './RuleWords'
+import { currencySymbol } from '../../lib/format'
 import { percent } from './ruleSet'
 
 // Light for the lowest rating, darker as it rises.
@@ -75,6 +76,42 @@ export function PercentInput({
   )
 }
 
+// A money box inside the sentence, in one country's money: "₹ [5,00,000]".
+export function MoneyInput({
+  label,
+  value,
+  onChange,
+  currency,
+  placeholder,
+}: {
+  label: string
+  value: number | ''
+  onChange: (v: string | number) => void
+  currency: string
+  placeholder?: string
+}) {
+  return (
+    <NumberInput
+      aria-label={label}
+      placeholder={placeholder}
+      min={0}
+      decimalScale={2}
+      thousandSeparator=","
+      hideControls
+      w={150}
+      value={value}
+      onChange={onChange}
+      leftSection={
+        <Text component="span" size="sm" c="dimmed">
+          {currencySymbol(currency).trim()}
+        </Text>
+      }
+      leftSectionPointerEvents="none"
+      styles={{ input: { textAlign: 'right', fontWeight: 700 } }}
+    />
+  )
+}
+
 // "(9) Everyone rated 9 · Beyond expectations", the left of a default row.
 export function RatingWho({ level, index }: { level: RatingLevel; index: number }) {
   return (
@@ -90,9 +127,9 @@ export function RatingWho({ level, index }: { level: RatingLevel; index: number 
   )
 }
 
-// "gets 14% raise · +5% more if promoted · bonus 10% of the yearly salary,
-// paid once", read only; no promotion part where there is none.
-export function GivenSentence({ raise, promo, bonus }: { raise: number; promo: number | null; bonus: number }) {
+// "gets 14% raise · +5% more if promoted · RSUs 10% of the yearly salary",
+// read only; no promotion or RSU part where there is none.
+export function GivenSentence({ raise, promo, rsu }: { raise: number; promo: number | null; rsu: number }) {
   return (
     <Group gap={10} className={classes.sentence}>
       <span>gets</span>
@@ -104,10 +141,10 @@ export function GivenSentence({ raise, promo, bonus }: { raise: number; promo: n
           <span>+{percent(promo)} more if promoted</span>
         </>
       )}
-      {!!bonus && (
+      {!!rsu && (
         <>
           <Dot />
-          <span>bonus {percent(bonus)} of the yearly salary, paid once</span>
+          <span>RSUs {percent(rsu)} of the yearly salary</span>
         </>
       )}
     </Group>

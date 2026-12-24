@@ -26,14 +26,18 @@ describe('EmployeePage', () => {
     expect(screen.getByText('India (INR)')).toBeInTheDocument()
   })
 
-  it('shows each bonus in the pay history, apart from pay', async () => {
+  it('shows variable pay and RSUs in the pay history, apart from pay', async () => {
     fakeApi(200, ben)
     renderWithProviders(<EmployeePage id={5936} />)
 
     const history = within(await screen.findByRole('table', { name: 'Pay history' })).getAllByRole('row')
+    expect(within(history[0]).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(
+      expect.arrayContaining(['Variable pay', 'RSUs']),
+    )
     expect(history[1]).toHaveTextContent('₹1,80,000')
+    expect(history[1]).toHaveTextContent('₹90,000')
     expect(history[14]).toHaveTextContent('₹1,00,000')
-    expect(screen.queryByText(/RSU/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/bonus/i)).not.toBeInTheDocument()
   })
 
   it('shows the pay summary and every history line, newest first', async () => {
@@ -81,7 +85,7 @@ describe('EmployeePage', () => {
   it('shows an upcoming line only in the pay history, with when it starts and when it was recorded', async () => {
     const upcoming = {
       ...ben.salary_history[13], id: 15, added_on: '2027-03-01', is_current: false, upcoming: true,
-      recorded_on: '2026-12-18', annual_salary: 2_932_500, recorded_by: 'Meera Iyer', bonus_amount: null,
+      recorded_on: '2026-12-18', annual_salary: 2_932_500, recorded_by: 'Meera Iyer', variable_pay_amount: null, rsu_amount: null,
     }
     fakeApi(200, { ...ben, salary_history: [...ben.salary_history, upcoming] })
     renderWithProviders(<EmployeePage id={5936} />)

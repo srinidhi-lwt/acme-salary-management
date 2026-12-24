@@ -1,7 +1,8 @@
 import { Badge, Text } from '@mantine/core'
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import type { ExceptionLine, RaiseRulesPage } from '../../api/raiseRules'
+import { formatMoney } from '../../lib/format'
 import { andList, percent } from './ruleSet'
 
 type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
@@ -41,12 +42,21 @@ function Joined({ items }: { items: React.ReactNode[] }) {
   ))
 }
 
-// "Everyone rated 9 and 10 in [India] and [Engineering] gets [16%], plus
-// [6%] if promoted, and a [12%] bonus."
+// "Everyone rated 10 in [India] and every department gets [16%] raise,
+// +[6%] more if promoted, [₹5,00,000] variable pay, RSUs [12%] of the
+// yearly salary." Only the parts the override sets; the rest stay.
 export function ExceptionSentence({ line, lists }: { line: ExceptionLine; lists: Lists }) {
   const levels = lists.rating_levels.filter((l) => line.rating_level_ids.includes(l.id))
   const countries = lists.countries.filter((c) => line.country_ids.includes(c.id))
   const departments = lists.departments.filter((d) => line.department_ids.includes(d.id))
+  const parts: ReactNode[] = []
+  if (line.raise_percent !== null) parts.push(<><PercentWord>{percent(line.raise_percent)}</PercentWord> raise</>)
+  if (line.promotion_extra_percent !== null)
+    parts.push(<>+<PercentWord>{percent(line.promotion_extra_percent)}</PercentWord> more if promoted</>)
+  if (line.variable_pay_amount !== null && countries.length === 1)
+    parts.push(<><PercentWord>{formatMoney(line.variable_pay_amount, countries[0].currency)}</PercentWord> variable pay</>)
+  if (line.rsu_percent !== null)
+    parts.push(<>RSUs <PercentWord>{percent(line.rsu_percent)}</PercentWord> of the yearly salary</>)
   return (
     <Text component="span" lh={2}>
       Everyone rated <b>{andList(levels.map((l) => String(l.score)))}</b> in{' '}
@@ -57,30 +67,14 @@ export function ExceptionSentence({ line, lists }: { line: ExceptionLine; lists:
       ) : (
         <Joined items={departments.map((d) => <DepartmentWord key={d.id}>{d.name}</DepartmentWord>)} />
       )}{' '}
-      gets <PercentWord>{percent(line.raise_percent)}</PercentWord>
-      {line.promotion_extra_percent !== null && (
-        <>
-          , plus <PercentWord>{percent(line.promotion_extra_percent)}</PercentWord> if promoted
-        </>
-      )}
-      {line.bonus_percent > 0 && (
-        <>
-          , and a <PercentWord>{percent(line.bonus_percent)}</PercentWord> bonus
-        </>
-      )}
+      gets{' '}
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && ', '}
+          {part}
+        </Fragment>
+      ))}
       .
     </Text>
-  )
-}
-
-// "· bonus 12%" after a raise; nothing when it is 0.
-export function BonusWord({ bonus }: { bonus: number | '' }) {
-  return (
-    !!bonus && (
-      <Text component="span" size="sm" c="grape.8" data-kind="bonus">
-        {' '}
-        · bonus {percent(bonus)}
-      </Text>
-    )
   )
 }

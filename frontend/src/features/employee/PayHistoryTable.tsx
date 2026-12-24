@@ -26,8 +26,8 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
           <Table.Thead>
             <Table.Tr>
               <Table.Th w="10%">Date</Table.Th>
-              <Table.Th w="17%">Change</Table.Th>
-              <Table.Th w="15%">Job title</Table.Th>
+              <Table.Th w="15%">Change</Table.Th>
+              <Table.Th w="13%">Job title</Table.Th>
               <Table.Th w="11%" ta="right">
                 Yearly pay
               </Table.Th>
@@ -35,9 +35,12 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                 Change
               </Table.Th>
               <Table.Th w="9%" ta="right">
-                Bonus
+                Variable pay
               </Table.Th>
-              <Table.Th w="14%">Recorded by</Table.Th>
+              <Table.Th w="9%" ta="right">
+                RSUs
+              </Table.Th>
+              <Table.Th w="12%">Recorded by</Table.Th>
               <Table.Th>Note</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -79,8 +82,11 @@ export function PayHistoryTable({ lines }: { lines: LineWithChange[] }) {
                 >
                   {line.changePct === null ? '—' : formatPercent(line.changePct)}
                 </Table.Td>
-                <Table.Td ta="right" c={line.bonus_amount ? undefined : 'dimmed'} style={NUM}>
-                  {line.bonus_amount ? formatMoney(line.bonus_amount, line.currency) : '—'}
+                <Table.Td ta="right" c={line.variable_pay_amount ? undefined : 'dimmed'} style={NUM}>
+                  {line.variable_pay_amount ? formatMoney(line.variable_pay_amount, line.currency) : '—'}
+                </Table.Td>
+                <Table.Td ta="right" c={line.rsu_amount ? undefined : 'dimmed'} style={NUM}>
+                  {line.rsu_amount ? formatMoney(line.rsu_amount, line.currency) : '—'}
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm">{line.recorded_by}</Text>
