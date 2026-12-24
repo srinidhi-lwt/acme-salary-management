@@ -36,7 +36,6 @@ import {
   evaluate,
   peopleByTile,
   peopleLabel,
-  peopleCovered,
   replacedBy,
   sameRuleSet,
 } from './ruleSet'
@@ -300,9 +299,6 @@ function CycleRules({ page }: { page: Page }) {
                         <Text fw={700}>Override {index + 1}</Text>
                         <Text>
                           <ExceptionSentence line={line} lists={page} />
-                        </Text>
-                        <Text size="xs" c="dimmed">
-                          {peopleLabel(peopleCovered(line, page, people))} rated
                         </Text>
                         {overlap.replaced > 0 && (
                           <Text size="xs" c="orange.8" fw={600}>

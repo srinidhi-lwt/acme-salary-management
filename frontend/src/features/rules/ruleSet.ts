@@ -111,16 +111,6 @@ export function peopleLabel(people: number): string {
   return people === 1 ? '1 person' : `${people.toLocaleString('en-IN')} people`
 }
 
-// The people rated where an exception applies.
-export function peopleCovered(line: ExceptionLine, lists: Lists, people: Map<string, number>): number {
-  let rated = 0
-  for (const c of lists.countries)
-    for (const d of lists.departments)
-      for (const l of lists.rating_levels)
-        if (covers(line, c.id, d.id, l.id)) rated += people.get(tileKey(c.id, d.id, l.id)) ?? 0
-  return rated
-}
-
 // For each exception, how many of its tiles later exceptions replace,
 // and by which ones.
 export function replacedBy(exceptions: ExceptionLine[], lists: Lists) {

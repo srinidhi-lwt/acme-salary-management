@@ -254,8 +254,8 @@ describe('Appraisal rules page', () => {
     renderWithProviders(<RaiseRulesPage />)
 
     expect(await screen.findByText('Rules')).toBeInTheDocument()
-    expect(screen.getByTestId('exception')).toHaveTextContent('52 people rated')
-    expect(screen.getByTestId('exception')).not.toHaveTextContent(/Added by|Arjun Rao/)
+    // Each override is its heading and sentence only: no who, no head count.
+    expect(screen.getByTestId('exception')).not.toHaveTextContent(/Added by|Arjun Rao|people rated/)
 
     // One row per rule in force: the default, then each override.
     const audit = screen.getByRole('table', { name: 'Audit' })
