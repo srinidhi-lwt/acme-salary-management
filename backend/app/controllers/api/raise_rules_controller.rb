@@ -48,7 +48,7 @@ module Api
     end
 
     def percents_json(line)
-      RaiseRuleLine::PERCENTS.to_h { |field| [ field, line[field]&.to_f ] }
+      RaiseRuleLine::VALUES.to_h { |field| [ field, line[field]&.to_f ] }
     end
 
     def batch_json(batch)

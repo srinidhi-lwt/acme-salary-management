@@ -25,9 +25,10 @@ class SalaryHistorySerializer
       recorded_by: @line.recorded_by.name,
       # The review cycle whose raise round added this line, e.g. "FY 2025–26".
       review_cycle: @line.review_cycle&.name,
-      # One-time cash bonus, in the line's currency; nil when none. Never
-      # part of annual_salary.
-      bonus_amount: SalaryHistory.money(@line.bonus_amount)
+      # One-time cash and the RSU grant's value, in the line's currency; nil
+      # when none. Never part of annual_salary.
+      variable_pay_amount: SalaryHistory.money(@line.variable_pay_amount),
+      rsu_amount: SalaryHistory.money(@line.rsu_amount)
     }
   end
 end

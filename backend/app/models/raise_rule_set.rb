@@ -1,20 +1,24 @@
-# Applies a rule set to a draft review cycle: the default (a raise for each
-# rating, what a promotion adds for 8 to 10, and the year-end bonus as a
-# percent of salary) and exceptions in order.
+# Applies a rule set to a draft review cycle: the default (for each rating:
+# a raise, what a promotion adds for 8 to 10, and RSUs as a % of salary) and
+# overrides in order. An override sets only the parts it names (raise,
+# promotion, RSUs, variable pay); the rest stay as the lines before it set
+# them. Variable pay is a fixed amount, so only an override for one country
+# can set it.
 # Saving adds one batch, its lines as given, and one raise_rules row for
 # each country, department and rating whose raise changes. Nothing else
 # happens: no pay changes.
 class RaiseRuleSet
   Result = Struct.new(:batch, :rules_changed)
   # What a rule sets for each country, department and rating.
-  VALUES = %i[raise_percent promotion_extra_percent bonus_percent].freeze
+  VALUES = RaiseRuleLine::VALUES
 
   attr_reader :errors, :lines
 
-  # default:    [{ rating_level_id:, raise_percent:, promotion_extra_percent:, bonus_percent: }, ...]
+  # default:    [{ rating_level_id:, raise_percent:, promotion_extra_percent:, rsu_percent: }, ...]
   # exceptions: [{ rating_level_ids:, country_ids:, department_ids:, raise_percent:, promotion_extra_percent:,
-  #                bonus_percent: }, ...]
-  # A bonus left out means none (0).
+  #                rsu_percent:, variable_pay_amount: }, ...]
+  # In the default, RSUs left out mean none (0). In an override, a part left
+  # out (or blank) means keep.
   def initialize(review_cycle:, user:, default:, exceptions:)
     @cycle = review_cycle
     @user = user
@@ -54,19 +58,20 @@ class RaiseRuleSet
     defaults = levels.map do |level|
       row = by_level[level.id] || {}
       @batch.lines.build(kind: "default", rating_level_ids: [ level.id ], country_ids: [], department_ids: [],
-                        **percents(row))
+                        **values(row, default: true))
     end
     exceptions = @exceptions.map do |row|
       @batch.lines.build(kind: "exception", rating_level_ids: ids(row[:rating_level_ids]),
                         country_ids: ids(row[:country_ids]), department_ids: ids(row[:department_ids]),
-                        **percents(row))
+                        **values(row, default: false))
     end
     @lines = (defaults + exceptions).each.with_index(1) { |line, position| line.position = position }
   end
 
-  def percents(row)
-    { raise_percent: row[:raise_percent], promotion_extra_percent: row[:promotion_extra_percent],
-      bonus_percent: row.fetch(:bonus_percent, 0) }
+  def values(row, default:)
+    out = VALUES.to_h { |field| [ field, row[field].presence ] }
+    out[:rsu_percent] ||= 0 if default
+    out
   end
 
   def ids(list) = Array(list).map { |id| Integer(id, exception: false) || id }.uniq
@@ -86,6 +91,7 @@ class RaiseRuleSet
       @errors[:exceptions][index] = line.errors.full_messages unless line.valid?
     end
     return false if @errors.values.any?(&:present?)
+    return false unless extras_come_with_a_raise
 
     if changed_tiles.empty? && same_lines_as_latest?
       @errors[:base] << "Nothing to apply: these rules are already in force"
@@ -94,8 +100,9 @@ class RaiseRuleSet
     true
   end
 
-  # Every country, department and rating, with the line that sets it: the
-  # last line that covers it.
+  # Every country, department and rating, with what it gets: each part from
+  # the last line that covers it and sets that part. The line kept with it
+  # is the last line that covers it at all.
   def tiles
     @tiles ||= begin
       out = {}
@@ -103,13 +110,25 @@ class RaiseRuleSet
       departments = Department.pluck(:id)
       promotable = levels.select(&:promotion_allowed?).map(&:id).to_set
       countries.product(departments, levels.map(&:id)).each do |country_id, department_id, level_id|
-        line = @lines.reverse_each.find { |l| l.covers?(country_id, department_id, level_id) }
-        promo = promotable.include?(level_id) ? line.promotion_extra_percent : nil
+        covering = @lines.select { |l| l.covers?(country_id, department_id, level_id) }
+        part = ->(field) { covering.reverse_each.find { |l| !l[field].nil? }&.[](field)&.to_d }
+        promo = promotable.include?(level_id) ? part[:promotion_extra_percent] : nil
         out[[ country_id, department_id, level_id ]] =
-          [ line, line.raise_percent.to_d, promo&.to_d, line.bonus_percent.to_d ]
+          [ covering.last, part[:raise_percent], promo, part[:rsu_percent] || 0, part[:variable_pay_amount] || 0 ]
       end
       out
     end
+  end
+
+  # RSUs and variable pay only come with a raise: a 0% raise adds no pay
+  # line for them to sit on.
+  def extras_come_with_a_raise
+    names = levels.to_h { |level| [ level.id, level.score ] }
+    bad = tiles.select { |_, (_, raise, _, rsu, variable)| raise.zero? && (rsu.positive? || variable.positive?) }
+    bad.map { |(_, _, level_id), _| names[level_id] }.uniq.sort.each do |score|
+      @errors[:base] << "Rating #{score} gets no raise, so it can't get RSUs or variable pay"
+    end
+    bad.empty?
   end
 
   def changed_tiles

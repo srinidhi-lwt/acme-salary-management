@@ -15,15 +15,15 @@ module PlayPeople
   ROUNDS_FROM = 2025
 
   # name, country, department, starting level, salary on joining, joined on,
-  # then: rating and promoted in FY 2026–27, contractor, last working day,
-  # joining bonus.
+  # then: rating and promoted in FY 2026–27, contractor, last working day.
   LIST = [
     { name: "Aarav Sharma", country: "IN", department: "Engineering", level: 1, salary: 900_000, joined_on: "2021-06-14", rating: 9 },
     { name: "Priya Nair", country: "IN", department: "Sales", level: 1, salary: 700_000, joined_on: "2022-02-07", rating: 8, promoted: true },
     { name: "Rohan Mehta", country: "IN", department: "Operations", level: 2, salary: 600_000, joined_on: "2019-09-02", rating: 7 },
     { name: "Kavya Iyer", country: "IN", department: "Product", level: 2, salary: 1_400_000, joined_on: "2018-04-16", rating: 10,
-      promoted: true, joining_bonus: 150_000 },
-    { name: "Arjun Das", country: "IN", department: "Engineering", level: 1, salary: 800_000, joined_on: "2026-07-01", rating: 6 },
+      promoted: true },
+    { name: "Arjun Das", country: "IN", department: "Engineering", level: 1, salary: 800_000, joined_on: "2026-07-01", rating: 10,
+      promoted: true },
     { name: "Emily Carter", country: "US", department: "Engineering", level: 2, salary: 105_000, joined_on: "2020-03-09", rating: 8 },
     { name: "Jacob Miller", country: "US", department: "Marketing", level: 1, salary: 72_000, joined_on: "2021-10-04", rating: 5 },
     { name: "Olivia Brown", country: "US", department: "Sales", level: 2, salary: 80_000, joined_on: "2022-05-16", rating: 9 },

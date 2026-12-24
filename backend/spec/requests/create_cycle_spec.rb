@@ -25,7 +25,7 @@ RSpec.describe "Create an appraisal cycle", type: :request do
 
     reviews = PerformanceReview.joins(:employee, :rating_level).pluck("employees.full_name", "rating_levels.score", :promoted)
     expect(reviews).to include([ "Jacob Miller", 5, false ], [ "Kavya Iyer", 10, true ])
-    expect(reviews.count { |*, promoted| promoted }).to eq(3)
+    expect(reviews.count { |*, promoted| promoted }).to eq(4)
 
     get "/api/review_cycles"
     expect(response.parsed_body["years_to_create"]).to eq([ 2027 ])

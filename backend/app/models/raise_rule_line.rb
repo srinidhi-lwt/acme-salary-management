@@ -2,13 +2,20 @@
 # rating, for every country and department; an exception names some
 # ratings, and some countries and departments (none named means every).
 # Lines apply in position order, so a later line wins where they overlap.
-# A line also sets the year-end bonus, as a percent of the yearly salary
-# before the raise; 0 means none, and it needs a raise.
+#
+# A line sets up to four parts: the raise %, what a promotion adds (ratings
+# 8 and up), RSUs as a % of the yearly salary before the raise, and variable
+# pay, a fixed amount in one country's money. The default sets the raise,
+# promotion and RSUs for every rating; it can't hold variable pay (no one
+# currency). An override sets only the parts it names (empty = keep what
+# comes before), and variable pay only when it names exactly one country.
 class RaiseRuleLine < ApplicationRecord
   include AppendOnly
 
   KINDS = %w[default exception].freeze
-  PERCENTS = %i[raise_percent promotion_extra_percent bonus_percent].freeze
+  PERCENTS = %i[raise_percent promotion_extra_percent rsu_percent].freeze
+  # Everything a line can set.
+  VALUES = [ *PERCENTS, :variable_pay_amount ].freeze
 
   belongs_to :raise_rule_batch
   has_many :raise_rules, dependent: :restrict_with_exception
@@ -19,14 +26,14 @@ class RaiseRuleLine < ApplicationRecord
 
   validates :kind, inclusion: { in: KINDS }
   validates :position, numericality: { only_integer: true, greater_than: 0 }
-  validates :raise_percent, presence: true
-  validates :raise_percent, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }, allow_nil: true
-  validates :promotion_extra_percent, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 },
-                                      allow_nil: true
-  validates :bonus_percent, presence: true
-  validates :bonus_percent, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }, allow_nil: true
+  validates :raise_percent, :rsu_percent, presence: true, if: :default?
+  PERCENTS.each do |field|
+    validates field, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }, allow_nil: true
+  end
+  validates :variable_pay_amount, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validate :whole_hundredths
-  validate :bonus_needs_a_raise
+  validate :variable_pay_in_one_country
+  validate :sets_something
   validate :lists_name_real_rows
   validate :promotion_matches_the_ratings
 
@@ -38,7 +45,7 @@ class RaiseRuleLine < ApplicationRecord
 
   # What makes two lines the same rule.
   def signature
-    [ kind, rating_level_ids, country_ids.sort, department_ids.sort ] + PERCENTS.map { |f| self[f]&.to_d }
+    [ kind, rating_level_ids, country_ids.sort, department_ids.sort ] + VALUES.map { |f| self[f]&.to_d }
   end
 
   def default? = kind == "default"
@@ -56,16 +63,26 @@ class RaiseRuleLine < ApplicationRecord
 
   # Checked on the value as typed: the column itself would round 12.345.
   def whole_hundredths
-    PERCENTS.each do |field|
+    VALUES.each do |field|
       typed = BigDecimal(read_attribute_before_type_cast(field).to_s, exception: false)
       errors.add(field, "can have at most 2 decimals") if typed && (typed * 100) % 1 != 0
     end
   end
 
-  def bonus_needs_a_raise
-    return unless raise_percent&.zero?
+  def variable_pay_in_one_country
+    return if variable_pay_amount.nil?
 
-    errors.add(:bonus_percent, "needs a raise: no bonus without one") if bonus_percent&.positive?
+    if default?
+      errors.add(:variable_pay_amount, "can't be in the default: an amount needs one country")
+    elsif country_ids.size != 1
+      errors.add(:variable_pay_amount, "needs exactly one country, for its money")
+    end
+  end
+
+  def sets_something
+    return if default? || VALUES.any? { |field| !self[field].nil? }
+
+    errors.add(:base, "Set at least one of raise, promotion, variable pay or RSUs")
   end
 
   def lists_name_real_rows
@@ -85,7 +102,7 @@ class RaiseRuleLine < ApplicationRecord
 
     scores = RatingLevel.where(id: rating_level_ids).pluck(:score)
     can_promote = scores.any? { |score| score >= RatingLevel::PROMOTION_FROM_SCORE }
-    if can_promote && promotion_extra_percent.nil?
+    if default? && can_promote && promotion_extra_percent.nil?
       errors.add(:promotion_extra_percent, "is needed for ratings #{RatingLevel::PROMOTION_FROM_SCORE} and above")
     elsif !can_promote && !promotion_extra_percent.nil?
       errors.add(:promotion_extra_percent, "isn't allowed: a promotion needs #{RatingLevel::PROMOTION_FROM_SCORE} or more")

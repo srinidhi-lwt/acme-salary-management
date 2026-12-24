@@ -53,15 +53,16 @@ RSpec.describe "Employee details API", type: :request do
     ])
   end
 
-  it "gives each line's bonus, empty when none" do
+  it "gives each line's variable pay and RSUs, empty when none" do
     cycle = create(:review_cycle, :raised)
     create(:salary_history, employee:, job_title: senior, annual_salary: 1_650_000, added_on: Date.new(2024, 4, 1),
-                            reason: "annual_raise", review_cycle: cycle, bonus_amount: 180_000)
+                            reason: "annual_raise", review_cycle: cycle, variable_pay_amount: 180_000,
+                            rsu_amount: 90_000.5)
 
     get "/api/employees/#{employee.id}"
 
-    expect(response.parsed_body["salary_history"].map { |l| [ l["annual_salary"], l["bonus_amount"] ] }).to eq(
-      [ [ 1_200_000, nil ], [ 1_500_000, nil ], [ 1_650_000, 180_000 ] ]
+    expect(response.parsed_body["salary_history"].map { |l| [ l["annual_salary"], l["variable_pay_amount"], l["rsu_amount"] ] }).to eq(
+      [ [ 1_200_000, nil, nil ], [ 1_500_000, nil, nil ], [ 1_650_000, 180_000, 90_000.5 ] ]
     )
   end
 

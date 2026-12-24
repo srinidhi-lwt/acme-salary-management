@@ -24,8 +24,9 @@ RSpec.describe RaiseRuleSet do
       department_ids: departments.map(&:id), raise_percent: raise, promotion_extra_percent: promo }
   end
 
-  def bonus(country, department, score)
-    RaiseRule.current.find_by!(review_cycle: cycle, country:, department:, rating_level: level[score]).bonus_percent.to_f
+  def parts(country, department, score)
+    rule = RaiseRule.current.find_by!(review_cycle: cycle, country:, department:, rating_level: level[score])
+    [ rule.raise_percent.to_f, rule.promotion_extra_percent&.to_f, rule.rsu_percent.to_f, rule.variable_pay_amount.to_f ]
   end
 
   def in_force(country, department, score)
@@ -43,22 +44,50 @@ RSpec.describe RaiseRuleSet do
     expect(in_force(india, engineering, 7)).to eq([ 7.0, nil ])
   end
 
-  it "sets the year-end bonus per tile, none when left out; a bonus-only change is saved" do
-    with_bonus = default.map { |row| row[:raise_percent].zero? ? row : row.merge(bonus_percent: 8) }
-    apply(default: with_bonus)
-    set = apply([ exception([ 9, 10 ], 14, 5, countries: [ india ]).merge(bonus_percent: 12) ], default: with_bonus)
+  it "sets RSUs per rating in the default, none when left out" do
+    apply(default: default.map { |row| level[10].id == row[:rating_level_id] ? row.merge(rsu_percent: 12) : row })
 
-    expect(set.result.rules_changed).to eq(16)
-    expect(bonus(india, engineering, 9)).to eq(12.0)
-    expect(bonus(germany, engineering, 9)).to eq(8.0)
-    expect(bonus(germany, engineering, 5)).to eq(0.0)
-    expect(in_force(india, engineering, 9)).to eq([ 14.0, 5.0 ])
+    expect(parts(germany, engineering, 10)).to eq([ 18.0, 5.0, 12.0, 0.0 ])
+    expect(parts(germany, engineering, 9)).to eq([ 14.0, 5.0, 0.0, 0.0 ])
   end
 
-  it "refuses a bonus without a raise" do
-    set = apply([ exception([ 7 ], 0).merge(bonus_percent: 5) ])
+  it "lets an override set only some parts: the rest stay as before" do
+    apply
+    set = apply([ { rating_level_ids: [ level[10].id ], country_ids: [ india.id ], department_ids: [], variable_pay_amount: 500_000 },
+                  { rating_level_ids: [ level[9].id, level[10].id ], country_ids: [], department_ids: [ engineering.id ],
+                    rsu_percent: 15, raise_percent: "" } ])
 
-    expect(set.errors[:exceptions]).to eq(0 => [ "Bonus % needs a raise: no bonus without one" ])
+    expect(set.errors.values).to all(be_empty)
+    expect(parts(india, engineering, 10)).to eq([ 18.0, 5.0, 15.0, 500_000.0 ])
+    expect(parts(india, Department.find_by!(name: "Sales"), 10)).to eq([ 18.0, 5.0, 0.0, 500_000.0 ])
+    expect(parts(germany, engineering, 9)).to eq([ 14.0, 5.0, 15.0, 0.0 ])
+    expect(parts(germany, Department.find_by!(name: "Sales"), 10)).to eq([ 18.0, 5.0, 0.0, 0.0 ])
+  end
+
+  it "takes variable pay only in an override for exactly one country" do
+    with_pay = default.map { |row| row.merge(variable_pay_amount: 100) }
+    two = { rating_level_ids: [ level[10].id ], country_ids: [ india.id, germany.id ], department_ids: [], variable_pay_amount: 100 }
+    anywhere = two.merge(country_ids: [])
+
+    expect(apply(default: with_pay).errors[:default][10]).to include("Variable pay amount can't be in the default: an amount needs one country")
+    expect(apply([ two, anywhere ]).errors[:exceptions]).to eq(
+      0 => [ "Variable pay amount needs exactly one country, for its money" ],
+      1 => [ "Variable pay amount needs exactly one country, for its money" ]
+    )
+    expect(RaiseRuleBatch.count).to eq(0)
+  end
+
+  it "refuses an override that sets nothing" do
+    set = apply([ { rating_level_ids: [ level[9].id ], country_ids: [], department_ids: [], raise_percent: "", rsu_percent: nil } ])
+
+    expect(set.errors[:exceptions]).to eq(0 => [ "Set at least one of raise, promotion, variable pay or RSUs" ])
+  end
+
+  it "refuses RSUs or variable pay where there is no raise" do
+    set = apply([ { rating_level_ids: [ level[5].id ], country_ids: [ india.id ], department_ids: [], variable_pay_amount: 1_000 },
+                  { rating_level_ids: [ level[5].id, level[6].id ], country_ids: [], department_ids: [], rsu_percent: 5 } ])
+
+    expect(set.errors[:base]).to eq([ "Rating 5 gets no raise, so it can't get RSUs or variable pay" ])
     expect(RaiseRuleBatch.count).to eq(0)
   end
 

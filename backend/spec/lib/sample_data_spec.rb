@@ -123,18 +123,18 @@ RSpec.describe SampleData do
       end
     end
 
-    it "gives a bonus only on joining and year-end lines" do
-      with_reward = lines.select { |l| l[:bonus_amount] }
-      expect(with_reward.all? { |l| l[:reason] == "joining" || l[:review_cycle_id] }).to be(true)
-      contractors = employees.values.select { |e| e[:employment_type] == "contractor" }.map { |e| e[:id] }
-      expect(with_reward.map { |l| l[:employee_id] } & contractors).to be_empty
+    it "gives variable pay and RSUs only on cycle lines, to the top rating, as its rules say" do
+      cycle_lines = lines.select { |l| l[:review_cycle_id] }
+      expect(lines.reject { |l| l[:review_cycle_id] }.none? { |l| l[:variable_pay_amount] || l[:rsu_amount] }).to be(true)
+      expect(lines.none? { |l| l.key?(:bonus_amount) }).to be(true)
 
-      joining = lines.select { |l| l[:reason] == "joining" }
-      expect(joining.count { |l| l[:bonus_amount] }).to be_between(1, joining.size / 5)
-
-      year_end = lines.select { |l| l[:review_cycle_id] }
-      expect(year_end.all? { |l| l[:bonus_amount].to_i.positive? }).to be(true)
-      expect(lines.none? { |l| l.key?(:rsu_grant_value) }).to be(true)
+      top = cycle_lines.select { |l| l[:variable_pay_amount] }
+      expect(top).not_to be_empty
+      expect(top.all? { |l| l[:rsu_amount].to_d.positive? }).to be(true)
+      expect(cycle_lines.count { |l| l[:rsu_amount] }).to eq(top.size)
+      india = Country.find_by!(code: "IN").id
+      full = top.select { |l| l[:country_id] == india }.map { |l| l[:variable_pay_amount] }.uniq
+      expect(full - [ 250_000 ]).to eq([ 500_000 ]) # half for the newly joined
     end
 
     it "gives no round raise to contractors or to anyone in the draft cycle" do
@@ -161,8 +161,8 @@ RSpec.describe SampleData do
       expect(in_running.size).to eq(17)
       by_name = in_running.to_h { |r| [ employees[r[:employee_id] - 1][:full_name], r ] }
       expect(RatingLevel.find(by_name["Jacob Miller"][:rating_level_id]).score).to eq(5)
-      expect(by_name.select { |_, r| r[:promoted] }.keys).to match_array([ "Priya Nair", "Kavya Iyer", "Anna Schmidt" ])
-      expect(built[2].count { |r| r[:promoted] }).to eq(3)
+      expect(by_name.select { |_, r| r[:promoted] }.keys).to match_array([ "Priya Nair", "Kavya Iyer", "Anna Schmidt", "Arjun Das" ])
+      expect(built[2].count { |r| r[:promoted] }).to eq(4)
     end
 
     it "keeps only the rounds from rounds_from, with their ratings and rules; earlier raises have no round" do
@@ -174,7 +174,7 @@ RSpec.describe SampleData do
       expect(PerformanceReview.distinct.pluck(:review_cycle_id)).to match_array(ReviewCycle.pluck(:id))
       expect(RaiseRuleBatch.joins(:review_cycle).pluck("review_cycles.name")).to eq([ "FY 2025–26" ])
       expect(SalaryHistory.where.not(review_cycle_id: nil).distinct.pluck(:review_cycle_id)).to eq([ ReviewCycle.find_by!(name: "FY 2025–26").id ])
-      expect(SalaryHistory.where(review_cycle_id: nil, reason: "annual_raise").where.not(bonus_amount: nil)).to be_empty
+      expect(SalaryHistory.where(review_cycle_id: nil).where.not(variable_pay_amount: nil)).to be_empty
       expect(SalaryHistory.where(review_cycle_id: nil, reason: "annual_raise").count).to be_positive
     end
 
@@ -184,7 +184,7 @@ RSpec.describe SampleData do
       expect(Employee.count).to eq(20)
       expect([ ReviewCycle, PerformanceReview, RaiseRuleBatch, RaiseRule ].map(&:count)).to eq([ 0, 0, 0, 0 ])
       expect(SalaryHistory.where.not(review_cycle_id: nil)).to be_empty
-      expect(SalaryHistory.where.not(bonus_amount: nil).where(reason: "annual_raise")).to be_empty
+      expect(SalaryHistory.where.not(variable_pay_amount: nil).or(SalaryHistory.where.not(rsu_amount: nil))).to be_empty
       expect(Employee.joins(:salary_histories).distinct.count).to eq(20)
     end
 
@@ -227,9 +227,14 @@ RSpec.describe SampleData do
       expect(RaiseRuleBatch.distinct.pluck(:review_cycle_id)).to match_array(raised.pluck(:id))
       expect(RaiseRule.where(review_cycle: raised.first).count).to eq(288)
       expect(RaiseRule.joins(:rating_level).where(rating_levels: { score: 9 })
-                      .distinct.pluck(:raise_percent, :promotion_extra_percent, :bonus_percent))
-        .to eq([ [ 14, 5, 12 ] ])
+                      .distinct.pluck(:raise_percent, :promotion_extra_percent, :rsu_percent, :variable_pay_amount))
+        .to eq([ [ 14, 5, 0, 0 ] ])
+      top = RaiseRule.joins(:rating_level, :country).where(rating_levels: { score: 10 }, review_cycle: raised.first)
+      expect(top.distinct.pluck("countries.code", :raise_percent, :rsu_percent, :variable_pay_amount))
+        .to contain_exactly([ "IN", 18, 10, 500_000 ], [ "US", 18, 10, 8_000 ], [ "GB", 18, 10, 6_000 ],
+                            [ "DE", 18, 10, 7_000 ], [ "CA", 18, 10, 10_000 ], [ "SG", 18, 10, 10_000 ])
       expect(RaiseRuleLine.where(kind: "default").count).to eq(raised.count * 6)
+      expect(RaiseRuleLine.where(kind: "exception").count).to eq(raised.count * 6)
       expect(RaiseRuleBatch.where(review_cycle: ReviewCycle.find_by!(status: "draft"))).to be_empty
     end
 

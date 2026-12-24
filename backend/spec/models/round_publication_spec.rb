@@ -11,7 +11,7 @@ RSpec.describe RoundPublication do
   let(:level) { RatingLevel.all.index_by(&:score) }
   let(:person) { ->(name) { Employee.find_by!(full_name: name) } }
 
-  # Last year's default: the raise, promotion and bonus % per rating.
+  # Last year's default: the raise, promotion and RSU % per rating.
   def apply_last_years_rules(exceptions: [])
     expect(RaiseRuleSet.new(review_cycle: cycle, user: hr, default: SampleData.past_default, exceptions:).save).to be(true)
   end
@@ -38,7 +38,7 @@ RSpec.describe RoundPublication do
     aarav = latest("Aarav Sharma")
     base = before("Aarav Sharma").annual_salary
     expect(aarav).to have_attributes(added_on: Date.new(2027, 4, 1), reason: "annual_raise", review_cycle: cycle, recorded_by: hr,
-                                     annual_salary: (base * 1.14).round(2), bonus_amount: (base * 0.12).round(2))
+                                     annual_salary: (base * 1.14).round(2), variable_pay_amount: nil, rsu_amount: nil)
 
     priya = latest("Priya Nair")
     expect(priya.reason).to eq("promotion")
@@ -51,7 +51,9 @@ RSpec.describe RoundPublication do
     publication.publish!
 
     base = before("Arjun Das").annual_salary
-    expect(latest("Arjun Das")).to have_attributes(annual_salary: (base * 1.025).round(2), bonus_amount: (base * 0.015).round(2))
+    # Rated 10 and promoted: half of (18% + 5%), and half of the 10% RSUs.
+    expect(latest("Arjun Das")).to have_attributes(annual_salary: (base * 1.115).round(2), rsu_amount: (base * 0.05).round(2),
+                                                   reason: "promotion")
     [ "Jacob Miller", "Harry Taylor", "Felix Wagner", "Noah Wilson", "Arjun Raj", "Ethan Martin" ].each do |name|
       expect(latest(name).added_on).to be < cycle.raise_effective_on
     end

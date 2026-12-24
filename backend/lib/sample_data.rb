@@ -51,11 +51,14 @@ module SampleData
   # for these raised cycles are not seeded: HR adds rules from the app.
   PAST_RAISE_PERCENT = { 5 => 0, 6 => 5, 7 => 7, 8 => 10, 9 => 14, 10 => 18 }.freeze
   PROMOTION_EXTRA_PERCENT = 5
-  # The year-end bonus past rounds gave for each rating, as a percent of the
-  # yearly salary before the raise. Only with a raise.
-  PAST_BONUS_PERCENT = { 5 => 0, 6 => 3, 7 => 5, 8 => 8, 9 => 12, 10 => 15 }.freeze
-  # A few full-time people joined with a joining bonus.
-  JOINING_BONUS_CHANCE = 0.06
+  # RSUs past rounds gave for each rating, as a percent of the yearly salary
+  # before the raise: only the top rating.
+  PAST_RSU_PERCENT = { 5 => 0, 6 => 0, 7 => 0, 8 => 0, 9 => 0, 10 => 10 }.freeze
+  # Variable pay past rounds gave the top rating: a fixed amount in each
+  # country's money (one rule override per country).
+  VARIABLE_PAY_RATING = 10
+  PAST_VARIABLE_PAY = { "IN" => 500_000, "US" => 8_000, "GB" => 6_000, "DE" => 7_000, "CA" => 10_000,
+                        "SG" => 10_000 }.freeze
   # Someone whose last working day is this close after the raise date is
   # on notice then, and left out of the round.
   NOTICE_DAYS = 60
@@ -66,12 +69,22 @@ module SampleData
   # random ones. rounds_from: keep only the review cycles starting in this
   # year or later (see Generator#kept_cycles).
   # The default past rounds used, as a rule set's default rows (for
-  # RaiseRuleSet): raise, promotion and bonus % per rating.
+  # RaiseRuleSet): raise, promotion and RSU % per rating.
   def self.past_default
     RatingLevel.by_score.map do |level|
       { rating_level_id: level.id, raise_percent: PAST_RAISE_PERCENT.fetch(level.score),
         promotion_extra_percent: level.promotion_allowed? ? PROMOTION_EXTRA_PERCENT : nil,
-        bonus_percent: PAST_BONUS_PERCENT.fetch(level.score) }
+        rsu_percent: PAST_RSU_PERCENT.fetch(level.score) }
+    end
+  end
+
+  # The overrides past rounds used: variable pay for the top rating, one
+  # per country (for RaiseRuleSet).
+  def self.past_overrides
+    top = RatingLevel.find_by!(score: VARIABLE_PAY_RATING)
+    Country.order(:id).map do |country|
+      { rating_level_ids: [ top.id ], country_ids: [ country.id ], department_ids: [],
+        variable_pay_amount: PAST_VARIABLE_PAY.fetch(country.code) }
     end
   end
 
@@ -98,8 +111,6 @@ module SampleData
       # Who recorded each line has its own random sequence, so adding the
       # audit trail left every person, date and salary exactly as before.
       @recorder_random = Random.new(random.seed + 1)
-      # Joining bonuses too, so everything else stays as it was.
-      @reward_random = Random.new(random.seed + 2)
       @rating_ids = RatingLevel.pluck(:score, :id).to_h.presence or raise "Load the rating levels first: ReferenceData.load!"
       @cycles = build_cycles
     end
@@ -109,7 +120,7 @@ module SampleData
     # The cycles written: all, those starting in rounds_from or later, or
     # none (cycles: false), for HR to start from scratch. Pay still grows
     # every year; a yearly raise outside the kept cycles is a plain annual
-    # raise, with no cycle, rating or bonus.
+    # raise, with no cycle, rating, variable pay or RSUs.
     def kept_cycles
       return [] unless @with_cycles
 
@@ -137,7 +148,7 @@ module SampleData
       lines.map! do |line|
         next line if line[:review_cycle_id].nil? || kept.include?(line[:review_cycle_id])
 
-        line.merge(review_cycle_id: nil, bonus_amount: nil)
+        line.merge(review_cycle_id: nil, variable_pay_amount: nil, rsu_amount: nil)
       end
       [ employees, lines, reviews ]
     end
@@ -280,8 +291,7 @@ module SampleData
       last_day = leaves_on || as_of
       last_promotion = joined_on
 
-      bonus = person ? person[:joining_bonus] : joining_bonus(salary, country.code, contractor)
-      events = [ [ joined_on, "joining", level, salary, nil, nil, bonus ] ]
+      events = [ [ joined_on, "joining", level, salary, nil, nil ] ]
       reviews = []
 
       cycles.each do |cycle|
@@ -297,7 +307,7 @@ module SampleData
         if contractor
           if raised && settled
             new_salary = exact(salary * @random.rand(1.03..1.11))
-            salary = add_raise(events, raise_on, level, salary, new_salary, country, last_day, nil, nil)
+            salary = add_raise(events, raise_on, level, salary, new_salary, country, last_day, nil, [])
           end
         else
           promoted = level < @max_level.fetch(department) && !on_notice &&
@@ -317,16 +327,16 @@ module SampleData
             share = raise_on < joined_on.next_year ? 0.5 : 1
             percent *= share
             if percent.positive?
-              bonus = reward(salary, PAST_BONUS_PERCENT.fetch(score) * share, country.code)
+              extras = [ past_variable_pay(score, share, country.code), reward(salary, PAST_RSU_PERCENT.fetch(score) * share) ]
               new_salary = exact(salary * (100 + percent) / 100.0)
               if promoted
                 new_salary = salary + ROUND_TO[country.code] if new_salary <= salary
                 level += 1
-                events << [ raise_on, "promotion", level, new_salary, nil, cycle[:id], bonus ]
+                events << [ raise_on, "promotion", level, new_salary, nil, cycle[:id], *extras ]
                 salary = new_salary
                 last_promotion = raise_on
               else
-                salary = add_raise(events, raise_on, level, salary, new_salary, country, last_day, cycle[:id], bonus)
+                salary = add_raise(events, raise_on, level, salary, new_salary, country, last_day, cycle[:id], extras)
               end
             end
           end
@@ -343,32 +353,30 @@ module SampleData
     end
 
     # An annual raise line (rarely mistyped with an extra zero and fixed by
-    # a correction two days later), with the year-end bonus, if any.
+    # a correction two days later), with its [variable pay, RSUs], if any.
     # Returns the new salary.
-    def add_raise(events, day, level, salary, new_salary, country, last_day, cycle_id, bonus)
+    def add_raise(events, day, level, salary, new_salary, country, last_day, cycle_id, extras)
       new_salary = salary + ROUND_TO[country.code] if new_salary <= salary
       if @random.rand < CORRECTION_CHANCE && day + 2 <= last_day
-        events << [ day, "annual_raise", level, new_salary * 10, nil, cycle_id, bonus ]
+        events << [ day, "annual_raise", level, new_salary * 10, nil, cycle_id, *extras ]
         events << [ day + 2, "correction", level, new_salary,
                     "Fixes the #{day.strftime('%-d %b %Y')} raise: an extra zero was typed", nil ]
       else
-        events << [ day, "annual_raise", level, new_salary, nil, cycle_id, bonus ]
+        events << [ day, "annual_raise", level, new_salary, nil, cycle_id, *extras ]
       end
       new_salary
     end
 
-    # A joining bonus (10–20% of salary) for a few full-time joiners; nil
-    # when none. Always draws the same numbers per person, so one person's
-    # luck doesn't shift the next.
-    def joining_bonus(salary, country_code, contractor)
-      draws = [ @reward_random.rand, @reward_random.rand(10..20) ]
-      return nil if contractor
+    # The variable pay past rounds gave: the country's amount for the top
+    # rating (half for the newly joined); nil for nothing.
+    def past_variable_pay(score, share, country_code)
+      return nil unless score == VARIABLE_PAY_RATING
 
-      draws[0] < JOINING_BONUS_CHANCE ? reward(salary, draws[1], country_code) : nil
+      exact(PAST_VARIABLE_PAY.fetch(country_code) * share)
     end
 
     # percent of salary, exact to 2 decimals; nil for nothing.
-    def reward(salary, percent, _country_code)
+    def reward(salary, percent)
       return nil unless percent.positive?
 
       exact(salary * percent / 100.0)
@@ -377,7 +385,7 @@ module SampleData
     def to_lines(employee, country, department, events)
       recorders = events.map { @recorder_ids.sample(random: @recorder_random) }
 
-      events.each_with_index.map do |(added_on, reason, level, salary, note, review_cycle_id, bonus_amount), i|
+      events.each_with_index.map do |(added_on, reason, level, salary, note, review_cycle_id, variable_pay_amount, rsu_amount), i|
         {
           employee_id: employee[:id],
           country_id: country.id,
@@ -389,7 +397,8 @@ module SampleData
           reason:,
           note:,
           review_cycle_id:,
-          bonus_amount:,
+          variable_pay_amount:,
+          rsu_amount:,
           # Recorded on the day it applies from, as if HR had kept up.
           created_at: added_on.to_time.change(hour: 10),
           updated_at: added_on.to_time.change(hour: 10)
@@ -402,7 +411,7 @@ module SampleData
       round(typical * @random.rand(0.88..1.12), country_code)
     end
 
-    # Raises and bonuses are exact, to 2 decimals: never rounded to
+    # Raises, variable pay and RSUs are exact, to 2 decimals: never rounded to
     # a whole unit. Only salaries offered on joining are round numbers.
     def exact(amount) = BigDecimal(amount.to_s).round(2)
 
@@ -429,11 +438,12 @@ module SampleData
     # Each raised cycle's rule set, as HR would have applied it a couple of
     # weeks before the cycle ended: the default that gave its raises
     # (PAST_RAISE_PERCENT, plus PROMOTION_EXTRA_PERCENT for 8 and above, with
-    # PAST_BONUS_PERCENT),
-    # one rule row per country, department and rating.
+    # PAST_RSU_PERCENT) and one override per country giving the top rating
+    # its PAST_VARIABLE_PAY; one rule row per country, department and rating.
     def build_past_rule_sets
       levels = RatingLevel.by_score.to_a
-      tiles = Country.order(:id).pluck(:id).product(Department.order(:id).pluck(:id))
+      countries = Country.order(:id).to_a
+      tiles = countries.map(&:id).product(Department.order(:id).pluck(:id))
       batches = []
       rule_lines = []
       rules = []
@@ -445,17 +455,33 @@ module SampleData
           line_id = rule_lines.size + 1
           promo = level.promotion_allowed? ? PROMOTION_EXTRA_PERCENT : nil
           percents = { raise_percent: PAST_RAISE_PERCENT.fetch(level.score), promotion_extra_percent: promo,
-                       bonus_percent: PAST_BONUS_PERCENT.fetch(level.score) }
+                       rsu_percent: PAST_RSU_PERCENT.fetch(level.score) }
           rule_lines << { id: line_id, raise_rule_batch_id: batch_id, position:, kind: "default",
                           rating_level_ids: [ level.id ], country_ids: [], department_ids: [], **percents,
-                          created_at: applied_at }
+                          variable_pay_amount: nil, created_at: applied_at }
+          top = level.score == VARIABLE_PAY_RATING
           tiles.each do |country_id, department_id|
             rules << { review_cycle_id: cycle[:id], country_id:, department_id:, rating_level_id: level.id, **percents,
-                       raise_rule_batch_id: batch_id, raise_rule_line_id: line_id, created_at: applied_at }
+                       variable_pay_amount: 0, raise_rule_batch_id: batch_id, raise_rule_line_id: line_id,
+                       created_at: applied_at, top: }
+          end
+        end
+        top_id = levels.find { |l| l.score == VARIABLE_PAY_RATING }.id
+        countries.each.with_index(levels.size + 1) do |country, position|
+          line_id = rule_lines.size + 1
+          amount = PAST_VARIABLE_PAY.fetch(country.code)
+          rule_lines << { id: line_id, raise_rule_batch_id: batch_id, position:, kind: "exception",
+                          rating_level_ids: [ top_id ], country_ids: [ country.id ], department_ids: [],
+                          raise_percent: nil, promotion_extra_percent: nil, rsu_percent: nil,
+                          variable_pay_amount: amount, created_at: applied_at }
+          rules.each do |rule|
+            next unless rule[:top] && rule[:raise_rule_batch_id] == batch_id && rule[:country_id] == country.id
+
+            rule.merge!(variable_pay_amount: amount, raise_rule_line_id: line_id)
           end
         end
       end
-      [ batches, rule_lines, rules ]
+      [ batches, rule_lines, rules.each { |rule| rule.delete(:top) } ]
     end
   end
 end

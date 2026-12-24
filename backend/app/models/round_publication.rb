@@ -5,11 +5,12 @@
 #
 # For each person, from their latest line (the base) and the rule for their
 # country, department (from the base's title) and rating:
-#   - raise % (+ what a promotion adds, if promoted); bonus % of the base
-#     salary. Joined 6 to 12 months before the raise
-#     date: half of each. Amounts are exact, to 2 decimals.
+#   - raise % (+ what a promotion adds, only if promoted); variable pay, the
+#     rule's fixed amount; RSUs, the rule's % of the base salary. Joined 6
+#     to 12 months before the raise date: half of each. Amounts are exact,
+#     to 2 decimals.
 #   - a promotion moves to the next title up in the same department;
-#   - a 0% raise adds no line (and so no bonus);
+#   - a 0% raise adds no line (and so no variable pay or RSUs);
 #   - no rating from the manager: rated RaiseRound::DEFAULT_SCORE, not promoted.
 #
 # Nothing is saved if any check fails; problems says why. Today this runs
@@ -19,7 +20,8 @@ class RoundPublication
                     keyword_init: true) do
     def promoted? = promoted
     def salary = (base.annual_salary * (100 + percent) / 100).round(2)
-    def bonus = some((base.annual_salary * rule.bonus_percent * share / 100).round(2))
+    def variable_pay = some((rule.variable_pay_amount * share).round(2))
+    def rsu = some((base.annual_salary * rule.rsu_percent * share / 100).round(2))
 
     def some(amount) = amount.positive? ? amount : nil
   end
@@ -137,7 +139,7 @@ class RoundPublication
       employee_id: line.employee.id, country_id: line.employee.country_id, job_title_id: line.job_title.id,
       annual_salary: line.salary, currency: line.base.currency, added_on: raise_on,
       reason: line.promoted? ? "promotion" : "annual_raise", review_cycle_id: @cycle.id, recorded_by_id: @user.id,
-      bonus_amount: line.bonus, created_at: now, updated_at: now
+      variable_pay_amount: line.variable_pay, rsu_amount: line.rsu, created_at: now, updated_at: now
     }
   end
 end
