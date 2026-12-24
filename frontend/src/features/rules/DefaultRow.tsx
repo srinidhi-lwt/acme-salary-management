@@ -1,6 +1,6 @@
-import { Group, NumberInput, Stack, Text } from '@mantine/core'
+import { Group, NumberInput, Text } from '@mantine/core'
 
-import type { DefaultLine, RaiseRulesPage, RatingLevel } from '../../api/raiseRules'
+import type { RatingLevel } from '../../api/raiseRules'
 import classes from './DefaultRow.module.css'
 import { PercentWord } from './RuleWords'
 import { percent } from './ruleSet'
@@ -111,26 +111,5 @@ export function GivenSentence({ raise, promo, bonus }: { raise: number; promo: n
         </>
       )}
     </Group>
-  )
-}
-
-// An applied default, one sentence per rating: the same rows as the
-// editor, without the boxes.
-export function DefaultSentences({ lines, lists }: { lines: DefaultLine[]; lists: Pick<RaiseRulesPage, 'rating_levels'> }) {
-  const byLevel = new Map(lines.map((d) => [d.rating_level_id, d]))
-  return (
-    <Stack gap={0} aria-label="Default">
-      {lists.rating_levels.map((level, index) => {
-        const line = byLevel.get(level.id)
-        return (
-          line && (
-            <div key={level.id} className={classes.row}>
-              <RatingWho level={level} index={index} />
-              <GivenSentence raise={line.raise_percent} promo={line.promotion_extra_percent} bonus={line.bonus_percent} />
-            </div>
-          )
-        )
-      })}
-    </Stack>
   )
 }

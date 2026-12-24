@@ -16,12 +16,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { ApiError } from '../../api/client'
-import type { Added, ExceptionLine, RaiseRulesPage as Page, RuleSet } from '../../api/raiseRules'
+import type { ExceptionLine, RaiseRulesPage as Page, RuleSet } from '../../api/raiseRules'
 import { applyRuleSet, fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
-import { formatDate } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { ExceptionComposer } from './ExceptionComposer'
-import { RuleHistory } from './RuleHistory'
+import { RuleAudit } from './RuleAudit'
 import { CycleNotes } from './CycleNotes'
 import { ExceptionSentence } from './RuleWords'
 import { Dot, GivenSentence, PercentInput, RatingWho } from './DefaultRow'
@@ -39,7 +38,6 @@ import {
   peopleLabel,
   peopleCovered,
   replacedBy,
-  sameDefault,
   sameRuleSet,
 } from './ruleSet'
 
@@ -115,6 +113,13 @@ function CycleRules({ page }: { page: Page }) {
   const [defaults, setDefaults] = useState<DefaultDraft>(() => defaultDraft(page.rule_set, page.rating_levels))
   const [exceptions, setExceptions] = useState<ExceptionLine[]>(() => page.rule_set?.exceptions ?? [])
   const [editing, setEditing] = useState<number | null>(null)
+  // A rule picked in the audit: scrolled to and lit up for a moment.
+  const [flash, setFlash] = useState<string | null>(null)
+  const pick = (id: string) => {
+    document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    setFlash(id)
+    window.setTimeout(() => setFlash((current) => (current === id ? null : current)), 1600)
+  }
   // The default opens with its + button on a new draft; once rules are
   // applied (or on a published cycle) it is always shown.
   const [defaultOpen, setDefaultOpen] = useState(() => !draft || page.rule_set !== null)
@@ -179,14 +184,19 @@ function CycleRules({ page }: { page: Page }) {
               </Title>
             </Group>
 
-            <Group justify="space-between" align="center" mb="xs" wrap="nowrap">
+            <Group
+              id="rule-default"
+              justify="space-between"
+              align="center"
+              mb="xs"
+              wrap="nowrap"
+              bg={flash === 'rule-default' ? 'grape.0' : undefined}
+              style={{ borderRadius: 6, transition: 'background-color 300ms' }}
+            >
               <Text fw={700}>
                 Default · for <b>every country</b> and <b>every department</b>
               </Text>
               <Group gap="sm" wrap="nowrap">
-                {defaultOpen && (
-                  <AddedBy added={sameDefault(page.rule_set?.default, lines) ? page.rule_set?.default_added : undefined} />
-                )}
                 {draft && !page.rule_set && (
                   <OpenCloseButton
                     open={defaultOpen}
@@ -277,12 +287,13 @@ function CycleRules({ page }: { page: Page }) {
                   return (
                     <Group
                       key={index}
+                      id={`rule-override-${index + 1}`}
                       justify="space-between"
                       wrap="nowrap"
                       py="sm"
                       px="sm"
-                      bg={editing === index ? 'yellow.0' : undefined}
-                      style={{ borderTop: '1px solid var(--mantine-color-gray-2)' }}
+                      bg={editing === index ? 'yellow.0' : flash === `rule-override-${index + 1}` ? 'grape.0' : undefined}
+                      style={{ borderTop: '1px solid var(--mantine-color-gray-2)', transition: 'background-color 300ms' }}
                       data-testid="exception"
                     >
                       <div>
@@ -290,12 +301,9 @@ function CycleRules({ page }: { page: Page }) {
                         <Text>
                           <ExceptionSentence line={line} lists={page} />
                         </Text>
-                        <Group gap="xs">
-                          <AddedBy added={line.added} />
-                          <Text size="xs" c="dimmed">
-                            · {peopleLabel(peopleCovered(line, page, people))} rated
-                          </Text>
-                        </Group>
+                        <Text size="xs" c="dimmed">
+                          {peopleLabel(peopleCovered(line, page, people))} rated
+                        </Text>
                         {overlap.replaced > 0 && (
                           <Text size="xs" c="orange.8" fw={600}>
                             {overlap.replaced === overlap.total
@@ -404,20 +412,7 @@ function CycleRules({ page }: { page: Page }) {
         </>
       )}
 
-      <RuleHistory page={page} />
+      <RuleAudit page={page} onPick={pick} />
     </>
   )
 }
-
-// "Added by Meera Iyer · 23 Dec 2026"; nothing while it's new.
-function AddedBy({ added }: { added?: Added }) {
-  if (!added) return null
-  return (
-    <Text size="xs" c="dimmed">
-      Added by <b>{added.by}</b> · {formatDate(added.at.slice(0, 10))}
-    </Text>
-  )
-}
-
-
-

@@ -249,18 +249,27 @@ describe('Appraisal rules page', () => {
     expect(screen.getByTestId('exception')).toHaveTextContent('gets 11%')
   })
 
-  it('says who added each rule, marks new ones, and never shows tile counts', async () => {
+  it('lists who set each rule in the audit, not beside the rules, and never shows tile counts', async () => {
     fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [germanyNine] })]) })
     renderWithProviders(<RaiseRulesPage />)
 
     expect(await screen.findByText('Rules')).toBeInTheDocument()
-    expect(screen.getByTestId('exception')).toHaveTextContent(/Added by Arjun Rao · 20 Dec 2026\s*· 52 people rated/)
-    expect(screen.getByText('Meera Iyer', { selector: 'b' })).toBeInTheDocument()
+    expect(screen.getByTestId('exception')).toHaveTextContent('52 people rated')
+    expect(screen.getByTestId('exception')).not.toHaveTextContent(/Added by|Arjun Rao/)
+
+    // One row per rule in force: the default, then each override.
+    const audit = screen.getByRole('table', { name: 'Audit' })
+    const rows = within(audit).getAllByRole('row').slice(1)
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual(['Default', 'Override 1'])
+    expect(rows[0]).toHaveTextContent(/Meera Iyer\s*1 Dec 2026/)
+    expect(rows[1]).toHaveTextContent(/Arjun Rao\s*20 Dec 2026/)
 
     await pickOverride({ ratings: [9], countries: ['India'], raise: '12', promo: '5' })
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
     // A new override says nothing about who added it until it is applied.
     expect(screen.getAllByTestId('exception')[1]).not.toHaveTextContent(/Added by|Not applied yet/)
+    // Until it is applied, the audit lists only the rules in force.
+    expect(within(screen.getByRole('table', { name: 'Audit' })).getAllByRole('row')).toHaveLength(3)
     expect(document.body).not.toHaveTextContent(/\btiles?\b|288|Rules changed/)
   })
 
@@ -313,30 +322,23 @@ describe('Appraisal rules page', () => {
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
     expect(screen.getByTestId('default-9')).toHaveTextContent('Everyone rated 9 · Beyond expectationsgets14%raise·+5% more if promoted')
 
-    const history = screen.getByRole('table', { name: 'Rule sets applied' })
-    expect(history).toHaveTextContent('Default + Override 1Meera Iyer17 Mar 2026In force')
-    expect(history).not.toHaveTextContent('Shown above')
-    await userEvent.click(within(history).getByRole('button', { name: '▸ Default + Override 1' }))
-    expect(within(history).getByLabelText('Default')).toHaveTextContent('Everyone rated 9 · Beyond expectationsgets14%raise')
+    // The audit says who set each rule; it never repeats the rules.
+    const audit = screen.getByRole('table', { name: 'Audit' })
+    expect(within(audit).getAllByRole('row')).toHaveLength(3)
+    expect(audit).not.toHaveTextContent(/14%|Germany/)
+    expect(screen.queryByRole('table', { name: 'Rule sets applied' })).not.toBeInTheDocument()
   })
 
-  it('opens any rule set, older ones too, as one sentence per rating, with its overrides below', async () => {
-    const older = batch(6, { default: lastYear.default.map((d) => (d.rating_level_id === 5 ? { ...d, bonus_percent: 10 } : d)), exceptions: [germanyNine] })
-    fakeApi({ 15: page(draft, [batch(7, lastYear), older]) })
+  it('takes you from an audit row to that rule above, lit up', async () => {
+    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [germanyNine] })]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    const history = await screen.findByRole('table', { name: 'Rule sets applied' })
-    await userEvent.click(within(history).getByRole('button', { name: '▸ Default + Override 1' }))
-
-    // The default reads as one sentence per rating, like the editor.
-    const rows = Array.from(within(history).getByLabelText('Default').children).map((row) => row.textContent)
-    expect(rows).toEqual([
-      '5Everyone rated 5 · Did not meet expectationsgets0%raise',
-      '7Everyone rated 7 · Met some expectationsgets7%raise',
-      '9Everyone rated 9 · Beyond expectationsgets14%raise·+5% more if promoted·bonus 10% of the yearly salary, paid once',
-    ])
-    expect(within(history).queryByRole('table', { name: 'Default' })).not.toBeInTheDocument()
-    expect(within(history).getByText('Germany').closest('[data-kind]')).toHaveAttribute('data-kind', 'country')
-    expect(history).not.toHaveTextContent(/DEFAULT|→/)
+    const audit = await screen.findByRole('table', { name: 'Audit' })
+    const override = screen.getByTestId('exception')
+    expect(override).toHaveAttribute('id', 'rule-override-1')
+    const before = override.getAttribute('style')
+    await userEvent.click(within(audit).getByRole('button', { name: 'Override 1' }))
+    expect(override.getAttribute('style')).not.toEqual(before)
+    expect(document.getElementById('rule-default')).toBeInTheDocument()
   })
 })
