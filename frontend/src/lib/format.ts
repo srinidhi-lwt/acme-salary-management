@@ -32,6 +32,17 @@ export function formatMoney(amount: number, currency: string): string {
 const SYMBOL: Record<string, string> = { INR: '₹', USD: '$', GBP: '£', EUR: '€', CAD: 'C$', SGD: 'S$' }
 export const currencySymbol = (currency: string) => SYMBOL[currency] ?? `${currency} `
 
+// A moment, always in India time: "24 Dec 2026, 00:24 IST".
+const IST = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+export const formatDateTime = (at: string) => `${IST.format(new Date(at))} IST`
+
 export function formatDate(isoDate: string): string {
   return parseDate(isoDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }

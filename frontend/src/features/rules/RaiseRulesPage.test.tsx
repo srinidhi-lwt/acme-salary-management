@@ -261,8 +261,9 @@ describe('Appraisal rules page', () => {
     const audit = screen.getByRole('table', { name: 'Audit' })
     const rows = within(audit).getAllByRole('row').slice(1)
     expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual(['Default', 'Override 1'])
-    expect(rows[0]).toHaveTextContent(/Meera Iyer\s*1 Dec 2026/)
-    expect(rows[1]).toHaveTextContent(/Arjun Rao\s*20 Dec 2026/)
+    // Times are India time, said so: 10:00 UTC is 15:30 IST.
+    expect(rows[0]).toHaveTextContent('Meera Iyer1 Dec 2026, 15:30 IST')
+    expect(rows[1]).toHaveTextContent('Arjun Rao20 Dec 2026, 15:30 IST')
 
     await pickOverride({ ratings: [9], countries: ['India'], raise: '12', promo: '5' })
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))

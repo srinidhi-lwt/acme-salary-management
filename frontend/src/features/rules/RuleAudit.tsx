@@ -1,10 +1,8 @@
 import { Paper, Table, Text, Title, UnstyledButton } from '@mantine/core'
 
 import type { Added, RaiseRulesPage } from '../../api/raiseRules'
+import { formatDateTime } from '../../lib/format'
 
-// "23 Dec 2026, 18:54" in the viewer's own time.
-const when = (at: string) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(at))
 
 // The audit: one row per rule in force (the default, then each override),
 // with who set it and when. Clicking a row shows that rule above.
@@ -44,7 +42,7 @@ export function RuleAudit({ page, onPick }: { page: RaiseRulesPage; onPick: (id:
                   </UnstyledButton>
                 </Table.Td>
                 <Table.Td>{row.added?.by ?? '—'}</Table.Td>
-                <Table.Td>{row.added ? when(row.added.at) : '—'}</Table.Td>
+                <Table.Td>{row.added ? formatDateTime(row.added.at) : '—'}</Table.Td>
               </Table.Tr>
             ))}
           </Table.Tbody>

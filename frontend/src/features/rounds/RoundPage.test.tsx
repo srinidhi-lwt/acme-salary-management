@@ -151,6 +151,8 @@ describe('Publishing a cycle', () => {
     const fetchMock = fakePublishApi()
     renderWithProviders(<RoundPage id={15} />)
 
+    // When the rules were applied, in India time: 10:00 UTC is 15:30 IST.
+    expect(await screen.findByText(/last applied 23 Dec 2026, 15:30 IST/)).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: 'Publish cycle' }))
     const lines = await screen.findByRole('table', { name: 'New pay lines' })
     expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('Aarav Sharma')

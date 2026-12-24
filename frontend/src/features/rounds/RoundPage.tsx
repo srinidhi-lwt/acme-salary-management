@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import type { RoundPage as Page } from '../../api/rounds'
 import { fetchRound, NOT_RATED_SCORE } from '../../api/rounds'
-import { formatDate } from '../../lib/format'
+import { formatDateTime } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { navigate } from '../../lib/router'
 import { CountryWord, DepartmentWord } from '../rules/RuleWords'
@@ -74,7 +74,7 @@ function RoundDetails({ page }: { page: Page }) {
         </Title>
         {page.rules ? (
           <Text>
-            Set by <b>{page.rules.applied_by}</b> · last applied {formatDate(page.rules.applied_at.slice(0, 10))}
+            Set by <b>{page.rules.applied_by}</b> · last applied {formatDateTime(page.rules.applied_at)}
           </Text>
         ) : (
           <Text c="dimmed">No appraisal rules set for {cycle.name} yet.</Text>
