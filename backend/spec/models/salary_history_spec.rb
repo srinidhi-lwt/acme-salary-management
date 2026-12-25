@@ -15,11 +15,11 @@ RSpec.describe SalaryHistory do
     expect(build(:salary_history, reason: "bonus")).not_to be_valid
   end
 
-  it "needs a note for an adjustment or a correction" do
-    line = build(:salary_history, reason: "adjustment", note: "")
+  it "needs a note for a correction" do
+    line = build(:salary_history, reason: "correction", note: "")
 
     expect(line).not_to be_valid
-    expect(line.errors[:note]).to include("is needed for an adjustment or a correction")
+    expect(line.errors[:note]).to include("is needed for a correction")
     expect(build(:salary_history, reason: "correction", note: "A zero was missing")).to be_valid
   end
 

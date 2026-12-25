@@ -4,7 +4,7 @@ module Api
   class PayChangesController < ApplicationController
     HEADINGS = [ "Code", "Person", "Country", "Department", "Reason", "From", "Job before", "Job", "Currency", "Pay before",
                  "Pay after", "Change %", "Appraisal cycle", "Recorded by", "Note" ].freeze
-    REASONS = { "annual_raise" => "Annual raise", "promotion" => "Promotion", "adjustment" => "Adjustment",
+    REASONS = { "annual_raise" => "Annual raise", "promotion" => "Promotion",
                 "correction" => "Correction" }.freeze
 
     def index

@@ -1,7 +1,7 @@
 import type { EmployeeDetails, SalaryLine, SalaryReason } from '../api/employeeDetails'
 
 // Ben Harris (ACM-05936) from the 10,000-person seed: a promotion, a
-// retention adjustment, and a typo (an extra zero) corrected two days later.
+// raise to keep them, and a typo (an extra zero) corrected two days later.
 const RECORDERS = ['Meera Iyer', 'Daniel Brooks', 'Sara Lim']
 // Variable pay on his joining line and cycle lines; RSUs on the latest.
 const VARIABLE_PAY: Record<number, number> = { 1: 100_000, 10: 170_000, 11: 140_000, 12: 150_000, 13: 170_000, 14: 180_000 }
@@ -54,7 +54,7 @@ export const ben: EmployeeDetails = {
     line(5, '2018-04-01', 'annual_raise', 'Operations Manager', 970_000),
     line(6, '2019-04-01', 'annual_raise', 'Operations Manager', 1_060_000),
     line(7, '2020-04-01', 'annual_raise', 'Operations Manager', 1_100_000),
-    line(8, '2020-10-01', 'adjustment', 'Operations Manager', 1_260_000, 'Retention: critical to a key project'),
+    line(8, '2020-10-01', 'correction', 'Operations Manager', 1_260_000, 'Retention: critical to a key project'),
     line(9, '2021-04-01', 'annual_raise', 'Operations Manager', 1_390_000),
     line(10, '2022-04-01', 'promotion', 'Operations Head', 1_730_000),
     line(11, '2023-04-01', 'annual_raise', 'Operations Head', 1_910_000),

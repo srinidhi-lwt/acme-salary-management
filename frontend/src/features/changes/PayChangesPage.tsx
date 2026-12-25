@@ -15,7 +15,6 @@ import { sinceChoices } from './sinceChoices'
 const REASONS: Record<PayChangeReason, { label: string; color: string }> = {
   annual_raise: { label: 'Annual raise', color: 'teal' },
   promotion: { label: 'Promotion', color: 'grape' },
-  adjustment: { label: 'Adjustment', color: 'blue' },
   correction: { label: 'Correction', color: 'orange' },
 }
 

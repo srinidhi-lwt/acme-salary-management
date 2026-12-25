@@ -281,13 +281,13 @@ RSpec.describe SalaryChange do
     it "needs a note" do
       change = record(reason: "correction", annual_salary: 1_200_000, added_on: Date.new(2023, 1, 1))
 
-      expect(change.errors[:note]).to include("is needed for an adjustment or a correction")
+      expect(change.errors[:note]).to include("is needed for a correction")
     end
 
-    it "is the reason to use now: adjustment is no longer offered" do
+    it "covers a raise to keep someone: there is no adjustment" do
       change = record(reason: "adjustment", annual_salary: 1_200_000, added_on: Date.new(2023, 1, 1), note: "Retention")
 
-      expect(change.errors[:reason]).to include("adjustment is no longer used: record a correction instead")
+      expect(change.errors[:reason]).to include("is not included in the list")
     end
 
     it "lets a correction fix a salary that was typed wrong, keeping the wrong line visible" do

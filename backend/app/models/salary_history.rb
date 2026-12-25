@@ -13,8 +13,8 @@
 class SalaryHistory < ApplicationRecord
   include AppendOnly
 
-  REASONS = %w[joining annual_raise promotion adjustment correction].freeze
-  REASONS_NEEDING_NOTE = %w[adjustment correction].freeze
+  REASONS = %w[joining annual_raise promotion correction].freeze
+  REASONS_NEEDING_NOTE = %w[correction].freeze
 
   belongs_to :employee
   belongs_to :country
@@ -27,7 +27,7 @@ class SalaryHistory < ApplicationRecord
   validates :currency, format: { with: /\A[A-Z]{3}\z/ }
   validates :added_on, presence: true
   validates :reason, inclusion: { in: REASONS }
-  validates :note, presence: { message: "is needed for an adjustment or a correction" },
+  validates :note, presence: { message: "is needed for a correction" },
                    if: -> { reason.in?(REASONS_NEEDING_NOTE) }
 
   validates :variable_pay_amount, :rsu_amount, numericality: { greater_than: 0 }, allow_nil: true

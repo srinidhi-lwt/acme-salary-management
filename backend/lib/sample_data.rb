@@ -34,9 +34,9 @@ module SampleData
   EXIT_SHARE = 0.12
   PROMOTION_CHANCE = 0.22
   YEARS_BETWEEN_PROMOTIONS = 2
-  ADJUSTMENT_CHANCE = 0.03
+  EXTRA_RAISE_CHANCE = 0.03
   CORRECTION_CHANCE = 0.01
-  ADJUSTMENT_NOTES = [
+  EXTRA_RAISE_NOTES = [
     "Matched a competing offer",
     "Brought in line with peers in the same role",
     "Retention: critical to a key project",
@@ -282,8 +282,8 @@ module SampleData
     #     notice), as a raise or promotion line linked to the cycle;
     #   - contractors are not in the round: their yearly renewal is an
     #     annual raise with no cycle;
-    #   - now and then a mid-year adjustment, and a rare typing mistake fixed
-    #     by a correction two days later.
+    #   - now and then a mid-year raise to keep someone, and a rare typing
+    #     mistake fixed two days later; both are corrections.
     # Returns [salary history rows, performance review rows].
     def build_history(employee)
       country = @countries.values.find { |c| c.id == employee[:country_id] }
@@ -348,10 +348,10 @@ module SampleData
           end
         end
 
-        adjustment_day = raise_on >> 6
-        if raised && settled && @random.rand < ADJUSTMENT_CHANCE && adjustment_day <= last_day
+        extra_raise_day = raise_on >> 6
+        if raised && settled && @random.rand < EXTRA_RAISE_CHANCE && extra_raise_day <= last_day
           salary = exact(salary * @random.rand(1.06..1.15))
-          events << [ adjustment_day, "adjustment", level, salary, ADJUSTMENT_NOTES.sample(random: @random), nil ]
+          events << [ extra_raise_day, "correction", level, salary, EXTRA_RAISE_NOTES.sample(random: @random), nil ]
         end
       end
 

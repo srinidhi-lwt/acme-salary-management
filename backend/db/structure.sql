@@ -104,7 +104,7 @@ CREATE TABLE public.salary_histories (
     variable_pay_amount numeric(14,2),
     rsu_amount numeric(14,2),
     CONSTRAINT annual_salary_positive CHECK ((annual_salary > (0)::numeric)),
-    CONSTRAINT reason_allowed CHECK (((reason)::text = ANY ((ARRAY['joining'::character varying, 'annual_raise'::character varying, 'promotion'::character varying, 'adjustment'::character varying, 'correction'::character varying])::text[]))),
+    CONSTRAINT reason_allowed CHECK (((reason)::text = ANY ((ARRAY['joining'::character varying, 'annual_raise'::character varying, 'promotion'::character varying, 'correction'::character varying])::text[]))),
     CONSTRAINT rsu_on_year_end CHECK (((rsu_amount IS NULL) OR ((rsu_amount > (0)::numeric) AND (review_cycle_id IS NOT NULL)))),
     CONSTRAINT variable_pay_on_joining_or_year_end CHECK (((variable_pay_amount IS NULL) OR ((variable_pay_amount > (0)::numeric) AND (((reason)::text = 'joining'::text) OR (review_cycle_id IS NOT NULL)))))
 );
@@ -1173,6 +1173,7 @@ ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225160000'),
 ('20261225150000'),
 ('20261225140000');
 

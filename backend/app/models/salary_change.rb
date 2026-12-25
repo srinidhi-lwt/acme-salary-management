@@ -15,8 +15,7 @@ class SalaryChange
   include ActiveModel::Model
   include ActiveModel::Attributes
 
-  # What HR can record after joining. Adjustment is no longer offered; old
-  # adjustment lines stay in the history as saved.
+  # What HR can record after joining.
   CHANGE_REASONS = %w[annual_raise promotion correction].freeze
   MAX_CHANGE_PERCENT = 30
   # The 30% covers every raise recorded by hand in this many months.
@@ -72,7 +71,7 @@ class SalaryChange
     end
   end
 
-  def self.by_hand?(line) = line.review_cycle_id.nil? && line.reason.in?(%w[annual_raise promotion adjustment])
+  def self.by_hand?(line) = line.review_cycle_id.nil? && line.reason.in?(%w[annual_raise promotion])
 
   # The most a raise or promotion can be from each month the form offers.
   def self.highest_by_month(employee, today: Date.current)
@@ -95,7 +94,7 @@ class SalaryChange
   validates :employee, :added_on, :recorded_by, presence: true
   validates :reason, inclusion: { in: SalaryHistory::REASONS }
   validates :annual_salary, numericality: { only_integer: true, greater_than: 0 }
-  validates :note, presence: { message: "is needed for an adjustment or a correction" },
+  validates :note, presence: { message: "is needed for a correction" },
                    if: -> { reason.in?(SalaryHistory::REASONS_NEEDING_NOTE) }
   validate :follows_the_rules, if: -> { employee && added_on && reason.in?(SalaryHistory::REASONS) }
 
@@ -142,10 +141,6 @@ class SalaryChange
   end
 
   def change_rules
-    unless reason.in?(CHANGE_REASONS)
-      errors.add(:reason, "adjustment is no longer used: record a correction instead")
-      return
-    end
     date_rules
 
     case reason

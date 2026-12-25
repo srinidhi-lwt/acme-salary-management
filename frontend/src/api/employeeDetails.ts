@@ -1,7 +1,7 @@
 import type { Employee } from './employees'
 import { getJson } from './client'
 
-export type SalaryReason = 'joining' | 'annual_raise' | 'promotion' | 'adjustment' | 'correction'
+export type SalaryReason = 'joining' | 'annual_raise' | 'promotion' | 'correction'
 
 export type SalaryLine = {
   id: number
