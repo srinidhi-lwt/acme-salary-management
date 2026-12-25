@@ -32,8 +32,11 @@ export function defaultCycle(cycles: ReviewCycleSummary[] | undefined): ReviewCy
 const promotable = (lists: Lists, levelIds: number[]) =>
   lists.rating_levels.some((l) => l.promotion_allowed && levelIds.includes(l.id))
 
+// Who an override is for: ratings, and countries and departments (none = every).
+export type Who = Pick<ExceptionLine, 'rating_level_ids' | 'country_ids' | 'department_ids'>
+
 // Does this exception set the raise for this country, department and rating?
-export function covers(line: ExceptionLine, countryId: number, departmentId: number, levelId: number): boolean {
+export function covers(line: Who, countryId: number, departmentId: number, levelId: number): boolean {
   return (
     line.rating_level_ids.includes(levelId) &&
     (line.country_ids.length === 0 || line.country_ids.includes(countryId)) &&
@@ -87,6 +90,39 @@ export const raiseLabel = ({ raise, promo, rsu, pay }: Raise, currency?: string)
   ]
     .filter(Boolean)
     .join(' · ')
+
+// Lowest and highest value of one part over a group of tiles; null when
+// no tile has it (promotion where no picked rating can be promoted).
+export type Range = { low: number; high: number } | null
+export type Summary = { raise: Range; promo: Range; rsu: Range; pay: Range; currencies: string[] }
+
+const widen = (r: Range, v: number | null): Range =>
+  v === null ? r : r ? { low: Math.min(r.low, v), high: Math.max(r.high, v) } : { low: v, high: v }
+
+// What everyone a draft override picks gets, part by part, from these tiles.
+export function summarize(tiles: Map<string, Tile>, who: Who, lists: Lists): Summary {
+  const out: Summary = { raise: null, promo: null, rsu: null, pay: null, currencies: [] }
+  for (const c of lists.countries)
+    for (const d of lists.departments)
+      for (const l of lists.rating_levels) {
+        if (!covers(who, c.id, d.id, l.id)) continue
+        const t = tiles.get(tileKey(c.id, d.id, l.id))
+        if (!t) continue
+        out.raise = widen(out.raise, t.raise)
+        out.promo = widen(out.promo, t.promo)
+        out.rsu = widen(out.rsu, t.rsu)
+        out.pay = widen(out.pay, t.pay)
+        if (!out.currencies.includes(t.currency)) out.currencies.push(t.currency)
+      }
+  return out
+}
+
+export const sameRange = (a: Range, b: Range) => a?.low === b?.low && a?.high === b?.high
+
+// "12%", "5–8%"
+export function rangeLabel(r: NonNullable<Range>, format: (v: number) => string): string {
+  return r.low === r.high ? format(r.low) : `${format(r.low).replace(/%$/, '')}–${format(r.high)}`
+}
 
 // The ratings that would get RSUs or variable pay with no raise: refused,
 // as a 0% raise adds no pay line for them to sit on.

@@ -10,8 +10,10 @@ import {
   fromDraft,
   peopleByTile,
   percent,
+  rangeLabel,
   replacedBy,
   sameRuleSet,
+  summarize,
   tileKey,
 } from './ruleSet'
 import type { ExceptionDraft } from './ruleSet'
@@ -167,5 +169,34 @@ describe('formatting and picking', () => {
     const cycles = [{ id: 2, status: 'raised' }, { id: 3, status: 'draft' }] as ReviewCycleSummary[]
     expect(defaultCycle(cycles)?.id).toBe(3)
     expect(defaultCycle([])).toBeUndefined()
+  })
+})
+
+describe('summarize', () => {
+  it('gives what everyone picked gets, part by part, as a range where they differ', () => {
+    const set = {
+      ...base,
+      exceptions: [
+        ex({ rating_level_ids: [4], country_ids: [1], raise_percent: null, promotion_extra_percent: null, variable_pay_amount: 500000 }),
+        ex({ rating_level_ids: [2, 3, 4], department_ids: [1], raise_percent: 12, promotion_extra_percent: null }),
+        ex({ rating_level_ids: [4], department_ids: [1], raise_percent: null, promotion_extra_percent: 8 }),
+      ],
+    }
+    const tiles = evaluate(set, lists)
+    // Rated 10 in India, Engineering: 12% from override 2, +8% from 3, pay from 1.
+    expect(summarize(tiles, { rating_level_ids: [4], country_ids: [1], department_ids: [1] }, lists)).toEqual({
+      raise: { low: 12, high: 12 }, promo: { low: 8, high: 8 }, rsu: { low: 0, high: 0 }, pay: { low: 500000, high: 500000 }, currencies: ['INR'],
+    })
+    // Rated 7 to 10 in every country: promotion only where it can apply.
+    const all = summarize(tiles, { rating_level_ids: [1, 2, 3, 4], country_ids: [], department_ids: [] }, lists)
+    expect(all.raise).toEqual({ low: 7, high: 18 })
+    expect(all.promo).toEqual({ low: 5, high: 8 })
+    expect(all.currencies).toEqual(['INR', 'EUR', 'GBP'])
+    expect(rangeLabel(all.raise!, percent)).toBe('7–18%')
+    expect(rangeLabel({ low: 12, high: 12 }, percent)).toBe('12%')
+  })
+
+  it('has no promotion when no picked rating can be promoted', () => {
+    expect(summarize(evaluate(base, lists), { rating_level_ids: [1], country_ids: [], department_ids: [] }, lists).promo).toBeNull()
   })
 })
