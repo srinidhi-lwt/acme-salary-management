@@ -64,6 +64,9 @@ module SampleData
   NOTICE_DAYS = 60
 
   BATCH_SIZE = 5_000
+  # The full set keeps the review cycles from FY 2021–22 on; earlier years'
+  # raises stay in the pay history as plain annual raises, with no cycle.
+  ROUNDS_FROM = 2021
 
   # people: a fixed list of people (PlayPeople::LIST) instead of count
   # random ones. rounds_from: keep only the review cycles starting in this

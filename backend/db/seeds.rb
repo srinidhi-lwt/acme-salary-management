@@ -1,5 +1,6 @@
 # Fills the database with the lists HR picks from and 10,000 sample
-# employees with full salary histories, review cycles and ratings.
+# employees with full salary histories, and review cycles and ratings from
+# FY 2021–22 on (SampleData::ROUNDS_FROM).
 # Safe to run again: it replaces
 # all employees and salary history.
 #
@@ -13,7 +14,7 @@
 count = Integer(ENV.fetch("SEED_EMPLOYEES", 10_000))
 play = ENV["SEED_SET"] == "play"
 people = PlayPeople::LIST if play
-rounds_from = PlayPeople::ROUNDS_FROM if play
+rounds_from = play ? PlayPeople::ROUNDS_FROM : SampleData::ROUNDS_FROM
 cycles = ENV["SEED_CYCLES"] != "none"
 started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
