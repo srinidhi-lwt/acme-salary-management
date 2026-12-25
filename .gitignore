@@ -18,3 +18,5 @@ artifacts/
 !/backend/log/.keep
 !/backend/tmp/.keep
 !/backend/storage/.keep
+.vercel
+.env*
