@@ -60,7 +60,7 @@ module Api
     def publication
       cycle = find_cycle or return
       source = cycle.draft? ? RoundPublication.new(cycle:, user: current_user) : PublishedRound.new(cycle)
-      render json: publication_json(source)
+      render json: publication_json(source, cycle)
     end
 
     def publish
@@ -76,7 +76,7 @@ module Api
 
     private
 
-    PREVIEW_LINES = 200
+    PAGE_SIZE = 50
 
     def find_cycle
       cycle = ReviewCycle.find_by(id: params[:id])
@@ -84,40 +84,67 @@ module Api
       cycle
     end
 
-    def publication_json(publication)
+    # The review page, one country and one department at a time: the biggest
+    # country first, then its departments A to Z, unless the page names them.
+    # Figures, totals and lines are for that pair; the whole cycle's counts
+    # come too, and publishing always adds every line.
+    def publication_json(publication, cycle)
       lines = publication.lines
-      picked = lambda do |employee, department|
-        (params[:country_id].blank? || employee.country_id == params[:country_id].to_i) &&
-          (params[:department_id].blank? || department.id == params[:department_id].to_i)
-      end
-      shown = lines.select { |l| picked[l.employee, l.job_title.department] }
+      department_of = ->(line) { line.job_title.department }
+      countries = tally(lines) { |l| l.employee.country }.sort_by { |c| [ -c[:people], c[:name] ] }
+      country_id = picked_id(:country_id, countries)
+      in_country = lines.select { |l| l.employee.country_id == country_id }
+      departments = tally(in_country, &department_of).sort_by { |d| d[:name] }
+      department_id = picked_id(:department_id, departments)
+      shown = in_country.select { |l| department_of[l].id == department_id }.sort_by { |l| l.employee.full_name }
+      rsu_before = last_cycle_rsus(shown.map { |l| l.employee.id }, cycle)
+      page = [ params[:page].to_i, 1 ].max
       money = ->(amount) { SalaryHistory.money(amount) }
-      count = ->(key) { lines.group_by(&key).map { |thing, group| { id: thing.id, name: thing.name, people: group.size } }.sort_by { |x| x[:name] } }
       {
         published: publication.is_a?(PublishedRound) ? { by: publication.published_by, at: publication.published_at } : nil,
         problems: publication.problems,
         all_people: lines.size,
+        all_promotions: lines.count(&:promoted?),
+        country_id:, department_id:, countries:, departments:,
         people: shown.size,
         promotions: shown.count(&:promoted?),
         not_rated: shown.count { |l| !l.rated },
-        unchanged: publication.unchanged_people.count { |employee, department| picked[employee, department] },
+        unchanged: publication.unchanged_people.count { |employee, department| employee.country_id == country_id && department.id == department_id },
         by_currency: shown.group_by { |l| l.base.currency }.sort.map do |currency, group|
           { currency:, people: group.size, salary_before: money[group.sum { |l| l.base.annual_salary }],
             salary_after: money[group.sum(&:salary)],
-            variable_pay: money[group.sum { |l| l.variable_pay.to_d }], rsu: money[group.sum { |l| l.rsu.to_d }] }
+            variable_pay: money[group.sum { |l| l.variable_pay.to_d }], rsu: money[group.sum { |l| l.rsu.to_d }],
+            rsu_before: money[group.sum { |l| rsu_before[l.employee.id].to_d }] }
         end,
-        # Who is in the round by country and by department, to filter by.
-        countries: count[->(l) { l.employee.country }],
-        departments: count[->(l) { l.job_title.department }],
-        # The first PREVIEW_LINES of the lines shown.
-        lines: shown.first(PREVIEW_LINES).map do |l|
+        page:, per_page: PAGE_SIZE,
+        lines: shown.drop((page - 1) * PAGE_SIZE).first(PAGE_SIZE).map do |l|
           { employee_id: l.employee.id, full_name: l.employee.full_name, country: l.employee.country.name,
-            department: l.job_title.department.name,
+            department: department_of[l].name,
             score: l.rating_level.score, rated: l.rated, promoted: l.promoted?, half: l.share != 1, percent: l.percent.to_f,
-            job_title: l.job_title.title, currency: l.base.currency, salary_before: money[l.base.annual_salary],
-            salary_after: money[l.salary], variable_pay: money[l.variable_pay], rsu: money[l.rsu] }
+            job_title: l.job_title.title, title_before: l.base.job_title.title, currency: l.base.currency,
+            salary_before: money[l.base.annual_salary], salary_after: money[l.salary], variable_pay: money[l.variable_pay],
+            rsu: money[l.rsu], rsu_before: money[rsu_before[l.employee.id]] }
         end
       }
+    end
+
+    # [{ id:, name:, people: }] for each thing the block gives, by line.
+    def tally(lines, &thing)
+      lines.group_by(&thing).map { |it, group| { id: it.id, name: it.name, people: group.size } }
+    end
+
+    # The id the page asked for, if it is one of the choices; else the first.
+    def picked_id(key, choices)
+      asked = params[key].presence&.to_i
+      choices.any? { |c| c[:id] == asked } ? asked : choices.first&.dig(:id)
+    end
+
+    # The RSUs each person got in the cycle before this one: the latest line
+    # from an earlier cycle, before the raise date. Missing: none.
+    def last_cycle_rsus(employee_ids, cycle)
+      SalaryHistory.where(employee_id: employee_ids, added_on: ...cycle.raise_effective_on)
+                   .where.not(review_cycle_id: [ nil, cycle.id ]).chronological
+                   .group_by(&:employee_id).transform_values { |history| history.last.rsu_amount }
     end
   end
 end

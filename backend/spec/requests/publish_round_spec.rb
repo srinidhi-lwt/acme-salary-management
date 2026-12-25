@@ -9,37 +9,65 @@ RSpec.describe "Publish a raise round", type: :request do
 
   let(:cycle) { ReviewCycle.find_by!(status: "draft") }
 
-  it "previews who gets what, by currency, without saving anything" do
-    expect { get "/api/review_cycles/#{cycle.id}/publication" }.not_to change(SalaryHistory, :count)
+  let(:india) { Country.find_by!(code: "IN") }
+  let(:engineering) { Department.find_by!(name: "Engineering") }
 
-    body = response.parsed_body
-    expect(body).to include("problems" => [], "people" => 14, "promotions" => 4, "unchanged" => 1)
-    expect(body["by_currency"].map { |c| [ c["currency"], c["people"] ] }).to eq(
-      [ [ "INR", 9 ], [ "USD", 5 ] ]
-    )
-    arjun = body["lines"].find { |l| l["full_name"] == "Arjun Das" }
-    expect(arjun).to include("score" => 10, "half" => true, "percent" => 11.5, "promoted" => true)
-    expect(arjun["rsu"]).to eq((arjun["salary_before"] * 0.05).round(2))
-    expect(arjun["salary_after"]).to be_a(Float).or be_a(Integer)
+  def review(params = {})
+    get "/api/review_cycles/#{cycle.id}/publication", params: params
+    response.parsed_body
   end
 
-  it "narrows the figures, totals and lines to a country and a department; publishing stays whole" do
-    india = Country.find_by!(code: "IN")
-    engineering = Department.find_by!(name: "Engineering")
+  it "opens on the biggest country and its first department, A to Z, without saving anything" do
+    body = nil
+    expect { body = review }.not_to change(SalaryHistory, :count)
 
-    get "/api/review_cycles/#{cycle.id}/publication", params: { country_id: india.id, department_id: engineering.id }
+    expect(body["countries"].map { |c| [ c["name"], c["people"] ] }).to eq([ [ "India", 9 ], [ "United States", 5 ] ])
+    expect(body["departments"].map { |d| d["name"] }).to eq(%w[Design Engineering Product Sales])
+    expect(body["departments"].sum { |d| d["people"] }).to eq(9)
+    expect(body).to include("country_id" => india.id, "department_id" => Department.find_by!(name: "Design").id,
+                            "problems" => [], "all_people" => 14, "all_promotions" => 4)
+    expect(body["lines"].map { |l| l["department"] }.uniq).to eq([ "Design" ])
+  end
 
-    body = response.parsed_body
-    expect(body["lines"].map { |l| [ l["full_name"], l["department"] ] }).to contain_exactly([ "Aarav Sharma", "Engineering" ],
-                                                                                           [ "Arjun Das", "Engineering" ],
-                                                                                           [ "Sneha Reddy", "Engineering" ])
+  it "shows one country and department: who gets what, title before and after, RSUs last cycle and now" do
+    body = review(country_id: india.id, department_id: engineering.id)
+
+    expect(body["lines"].map { |l| l["full_name"] }).to eq([ "Aarav Sharma", "Arjun Das", "Sneha Reddy" ])
     expect(body).to include("all_people" => 14, "people" => 3, "promotions" => 1, "unchanged" => 0)
     expect(body["by_currency"].map { |c| [ c["currency"], c["people"] ] }).to eq([ [ "INR", 3 ] ])
 
-    get "/api/review_cycles/#{cycle.id}/publication", params: { country_id: Country.find_by!(code: "US").id }
-    expect(response.parsed_body).to include("people" => 5, "unchanged" => 1) # Jacob Miller, rated 5
-    expect(body["countries"]).to include("id" => india.id, "name" => "India", "people" => 9)
-    expect(body["departments"].sum { |d| d["people"] }).to eq(14)
+    arjun = body["lines"].find { |l| l["full_name"] == "Arjun Das" }
+    expect(arjun).to include("score" => 10, "half" => true, "percent" => 11.5, "promoted" => true,
+                             "title_before" => "Software Engineer", "job_title" => "Senior Software Engineer")
+    expect(arjun["rsu"]).to eq((arjun["salary_before"] * 0.05).round(2))
+
+    sneha = body["lines"].find { |l| l["full_name"] == "Sneha Reddy" }
+    last = SalaryHistory.where(employee: Employee.find_by!(full_name: "Sneha Reddy")).where.not(review_cycle_id: [ nil, cycle.id ])
+                        .chronological.last
+    expect(sneha["rsu_before"]).to eq(last&.rsu_amount&.to_f)
+    expect(body["by_currency"].first["rsu_before"]).to eq(body["lines"].sum { |l| l["rsu_before"].to_f }.round(2))
+
+    us = review(country_id: Country.find_by!(code: "US").id, department_id: Department.find_by!(name: "Sales").id)
+    expect(us).to include("people" => 1, "unchanged" => 1) # Olivia Brown; Jacob Miller, rated 5, gets no line
+  end
+
+  it "pages the lines, 50 at a time" do
+    stub_const("Api::ReviewCyclesController::PAGE_SIZE", 2)
+
+    first = review(country_id: india.id, department_id: engineering.id)
+    second = review(country_id: india.id, department_id: engineering.id, page: 2)
+
+    expect(first.slice("page", "per_page", "people")).to eq("page" => 1, "per_page" => 2, "people" => 3)
+    expect(first["lines"].map { |l| l["full_name"] }).to eq([ "Aarav Sharma", "Arjun Das" ])
+    expect(second["lines"].map { |l| l["full_name"] }).to eq([ "Sneha Reddy" ])
+  end
+
+  it "falls back to the first department when the one asked for isn't in that country" do
+    product = Department.find_by!(name: "Product")
+    body = review(country_id: Country.find_by!(code: "US").id, department_id: 9_999)
+
+    expect(body["department_id"]).to eq(body["departments"].first["id"])
+    expect(body["departments"].map { |d| d["id"] }).to include(product.id)
   end
 
   it "gives someone with no rating the rating 6 rule, not promoted" do
@@ -47,13 +75,13 @@ RSpec.describe "Publish a raise round", type: :request do
                                            joined_on: Date.new(2020, 1, 1), job_title: JobTitle.order(:id).first)
     base = ravi.salary_histories.last
 
-    get "/api/review_cycles/#{cycle.id}/publication"
+    body = review(country_id: india.id, department_id: ravi.salary_histories.last.job_title.department_id)
 
-    line = response.parsed_body["lines"].find { |l| l["full_name"] == "Ravi Kumar" }
+    line = body["lines"].find { |l| l["full_name"] == "Ravi Kumar" }
     six = SampleData.past_default.find { |d| d[:rating_level_id] == RatingLevel.find_by!(score: 6).id }
     expect(line).to include("score" => 6, "rated" => false, "promoted" => false, "percent" => six[:raise_percent].to_f)
     expect(line["salary_after"]).to eq((base.annual_salary * (100 + six[:raise_percent]) / 100).round(2).to_f)
-    expect(response.parsed_body).to include("not_rated" => 1, "all_people" => 15)
+    expect(body).to include("not_rated" => 1, "all_people" => 15)
   end
 
   it "publishes: adds the lines and marks the cycle raised; a second try is refused" do
@@ -67,20 +95,14 @@ RSpec.describe "Publish a raise round", type: :request do
   end
 
   it "shows a published cycle's pay changes from the saved lines: the same as the review before publishing" do
-    india = Country.find_by!(code: "IN").id
-    reviewed = [ {}, { country_id: india } ].map do |params|
-      get "/api/review_cycles/#{cycle.id}/publication", params: params
-      response.parsed_body
-    end
+    pairs = [ {}, { country_id: india.id, department_id: engineering.id }, { country_id: india.id, department_id: engineering.id, page: 2 } ]
+    reviewed = pairs.map { |params| review(params) }
     expect(reviewed.first["published"]).to be_nil
 
     post "/api/review_cycles/#{cycle.id}/publish"
     cycle.update_column(:updated_at, 1.day.from_now) # rules move on; the saved lines don't
 
-    published = [ {}, { country_id: india } ].map do |params|
-      get "/api/review_cycles/#{cycle.id}/publication", params: params
-      response.parsed_body
-    end
+    published = pairs.map { |params| review(params) }
     expect(published.map { |body| body.except("published") }).to eq(reviewed.map { |body| body.except("published") })
     expect(published.first["published"]).to include("by" => User.first.name)
     expect(Time.zone.parse(published.first.dig("published", "at"))).to be_within(1.minute).of(Time.current)
@@ -91,9 +113,10 @@ RSpec.describe "Publish a raise round", type: :request do
     kavya = SalaryHistory.find_by!(review_cycle: cycle, employee: Employee.find_by!(full_name: "Kavya Iyer"))
     RaiseRule.without_guard { RaiseRule.where(review_cycle: cycle).delete_all }
 
-    get "/api/review_cycles/#{cycle.id}/publication"
-    line = response.parsed_body["lines"].find { |l| l["full_name"] == "Kavya Iyer" }
-    expect(line).to include("salary_after" => kavya.annual_salary.to_f, "promoted" => true, "score" => 10)
-    expect(response.parsed_body["problems"]).to eq([])
+    body = review(country_id: india.id, department_id: Department.find_by!(name: "Product").id)
+    line = body["lines"].find { |l| l["full_name"] == "Kavya Iyer" }
+    expect(line).to include("salary_after" => kavya.annual_salary.to_f, "promoted" => true, "score" => 10,
+                            "title_before" => "Product Manager", "job_title" => "Senior Product Manager")
+    expect(body["problems"]).to eq([])
   end
 end
