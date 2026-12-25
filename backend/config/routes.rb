@@ -7,6 +7,7 @@ Rails.application.routes.draw do
       resources :salary_changes, only: %i[create]
     end
     resource :filter_options, only: %i[show]
+    resource :me, only: %i[show], controller: :me
     resources :review_cycles, only: %i[index show create] do
       member do
         get :publication
