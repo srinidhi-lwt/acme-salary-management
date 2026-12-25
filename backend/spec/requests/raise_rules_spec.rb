@@ -15,7 +15,7 @@ RSpec.describe "Raise rules", type: :request do
     end
   end
   let(:exception) do
-    { rating_level_ids: [ level[9].id, level[10].id ], country_ids: [ india.id ], department_ids: [ engineering.id ],
+    { rating_level_ids: [ level[10].id ], country_ids: [ india.id ], department_ids: [ engineering.id ],
       raise_percent: 16, promotion_extra_percent: 6, rsu_percent: 12 }
   end
 

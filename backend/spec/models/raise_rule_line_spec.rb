@@ -20,6 +20,15 @@ RSpec.describe RaiseRuleLine do
     expect(line.errors[:base]).to include("A default line is one rating for every country and department")
   end
 
+  it "keeps an override to one rating, in as many countries and departments as it names" do
+    ten = create(:rating_level, score: 10, label: "Needle mover")
+    two = build(:raise_rule_line, kind: "exception", rating_level_ids: [ nine.id, ten.id ], country_ids: [ india.id ], raise_percent: 12)
+
+    expect(two).not_to be_valid
+    expect(two.errors[:base]).to include("An override is for one rating")
+    expect(build(:raise_rule_line, kind: "exception", rating_level_ids: [ nine.id ], country_ids: [ india.id, create(:country, name: "Germany", code: "DE", currency: "EUR").id ], raise_percent: 12).errors[:base]).to be_empty
+  end
+
   it "stores its lists as JSON" do
     line = create(:raise_rule_line, kind: "exception", rating_level_ids: [ nine.id ], country_ids: [ india.id ], department_ids: [ engineering.id ])
 

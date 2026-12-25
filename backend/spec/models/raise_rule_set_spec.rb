@@ -54,8 +54,8 @@ RSpec.describe RaiseRuleSet do
   it "lets an override set only some parts: the rest stay as before" do
     apply
     set = apply([ { rating_level_ids: [ level[10].id ], country_ids: [ india.id ], department_ids: [], variable_pay_amount: 500_000 },
-                  { rating_level_ids: [ level[9].id, level[10].id ], country_ids: [], department_ids: [ engineering.id ],
-                    rsu_percent: 15, raise_percent: "" } ])
+                  { rating_level_ids: [ level[9].id ], country_ids: [], department_ids: [ engineering.id ], rsu_percent: 15, raise_percent: "" },
+                  { rating_level_ids: [ level[10].id ], country_ids: [], department_ids: [ engineering.id ], rsu_percent: 15, raise_percent: "" } ])
 
     expect(set.errors.values).to all(be_empty)
     expect(parts(india, engineering, 10)).to eq([ 18.0, 5.0, 15.0, 500_000.0 ])
@@ -85,7 +85,7 @@ RSpec.describe RaiseRuleSet do
 
   it "refuses RSUs or variable pay where there is no raise" do
     set = apply([ { rating_level_ids: [ level[5].id ], country_ids: [ india.id ], department_ids: [], variable_pay_amount: 1_000 },
-                  { rating_level_ids: [ level[5].id, level[6].id ], country_ids: [], department_ids: [], rsu_percent: 5 } ])
+                  { rating_level_ids: [ level[5].id ], country_ids: [], department_ids: [], rsu_percent: 5 } ])
 
     expect(set.errors[:base]).to eq([ "Rating 5 gets no raise, so it can't get RSUs or variable pay" ])
     expect(RaiseRuleBatch.count).to eq(0)
@@ -93,13 +93,15 @@ RSpec.describe RaiseRuleSet do
 
   it "lets a later exception win, and saves only the rules that change" do
     apply
-    set = apply([ exception([ 9 ], 12, 5, countries: [ germany ]), exception([ 9, 10 ], 16, 6, countries: [ india, germany ], departments: [ engineering ]) ])
+    set = apply([ exception([ 9 ], 12, 5, countries: [ germany ]),
+                  exception([ 9 ], 16, 6, countries: [ india, germany ], departments: [ engineering ]),
+                  exception([ 10 ], 16, 6, countries: [ india, germany ], departments: [ engineering ]) ])
 
     expect(set.result.rules_changed).to eq(8 + 2 + 1) # Germany 9 in 8 departments, India Eng 9 and 10, Germany Eng 10
     expect(in_force(germany, engineering, 9)).to eq([ 16.0, 6.0 ])
     expect(in_force(germany, Department.find_by!(name: "Sales"), 9)).to eq([ 12.0, 5.0 ])
     expect(in_force(india, Department.find_by!(name: "Sales"), 9)).to eq([ 14.0, 5.0 ])
-    expect(RaiseRule.current.find_by!(country: india, department: engineering, rating_level: level[10]).raise_rule_line.position).to eq(8)
+    expect(RaiseRule.current.find_by!(country: india, department: engineering, rating_level: level[10]).raise_rule_line.position).to eq(9)
     expect(RaiseRule.count).to eq(288 + 11)
   end
 
