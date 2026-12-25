@@ -84,7 +84,7 @@ async function pickOverride({ ratings, countries = [], departments = [], raise, 
     if (!screen.queryByRole('option', { name: option })) await userEvent.click(input)
     await userEvent.click(await screen.findByRole('option', { name: option }))
   }
-  for (const score of ratings) await choose('Ratings', new RegExp(`^${score} ·`))
+  for (const score of ratings) await choose('Rating', new RegExp(`^${score} ·`))
   for (const name of countries) await choose('Countries', name)
   for (const name of departments) await choose('Departments', name)
   if (raise) await userEvent.type(screen.getByRole('textbox', { name: 'Raise' }), raise)
@@ -242,14 +242,22 @@ describe('Appraisal rules page', () => {
     expect(willGet.querySelector('[data-part="pay"]')).toHaveAttribute('data-changed', 'false')
   })
 
-  it('shows a range where the picked ratings get different raises', async () => {
+  it('shows a range where the picked countries get different raises', async () => {
+    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [germanyNine] })]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await pickOverride({ ratings: [9], countries: ['Germany', 'India'] })
+    expect(screen.getByTestId('will-get')).toHaveTextContent(
+      'Rated 9 in Germany and India · every department will get 12–14% raise · +5% more if promoted · no variable pay · no RSUs',
+    )
+  })
+
+  it('picks one rating per override: a second pick replaces the first', async () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await pickOverride({ ratings: [7, 9], countries: ['Germany', 'India'] })
-    expect(screen.getByTestId('will-get')).toHaveTextContent(
-      'Rated 7 and 9 in Germany and India · every department will get 7–14% raise · +5% more if promoted · no variable pay · no RSUs',
-    )
+    await pickOverride({ ratings: [7, 9] })
+    expect(screen.getByTestId('will-get')).toHaveTextContent(/^Rated 9 in every country/)
   })
 
   it('offers variable pay only once exactly one country is picked', async () => {

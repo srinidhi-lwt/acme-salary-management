@@ -1,4 +1,4 @@
-import { Alert, Button, Group, MultiSelect, Paper, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, MultiSelect, Paper, Select, Stack, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 
 import type { ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
@@ -99,13 +99,14 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
           {draft.rating_level_ids.length > 0 && <WillGet who={draft} was={was} now={now} lists={lists} />}
           <Group gap={10} className={classes.sentence}>
             <span>Everyone rated</span>
-            <MultiSelect
-              aria-label="Ratings"
-              placeholder="pick ratings"
-              w={200}
+            {/* One rating per override; countries and departments can be several. */}
+            <Select
+              aria-label="Rating"
+              placeholder="pick a rating"
+              w={230}
               data={options(lists.rating_levels, (l) => `${l.score} · ${l.label}`)}
-              value={idList(draft.rating_level_ids)}
-              onChange={(v) => update({ rating_level_ids: toIds(v) })}
+              value={draft.rating_level_ids.length ? String(draft.rating_level_ids[0]) : null}
+              onChange={(v) => update({ rating_level_ids: v ? [Number(v)] : [] })}
             />
             <span>in</span>
             <MultiSelect
@@ -141,7 +142,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
                 </>
               ) : (
                 <Text component="span" size="sm" c="dimmed">
-                  {draft.rating_level_ids.length ? 'no promotion at these ratings' : 'promotion: pick ratings first'}
+                  {draft.rating_level_ids.length ? 'no promotion at this rating' : 'promotion: pick a rating first'}
                 </Text>
               )}
             </span>

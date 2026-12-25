@@ -308,6 +308,11 @@ export function sameRuleSet(a: RuleSet | null, b: RuleSet): boolean {
   )
 }
 
+// Older overrides could name several ratings; now each is for one. The
+// same override once per rating, in the same place, gives the same raises.
+export const oneRatingEach = (lines: ExceptionLine[]): ExceptionLine[] =>
+  lines.flatMap((line) => line.rating_level_ids.map((id) => ({ ...line, rating_level_ids: [id] })))
+
 // "9 and 10", "8, 9 and 10"
 export function andList(items: string[]): string {
   if (items.length <= 1) return items.join('')

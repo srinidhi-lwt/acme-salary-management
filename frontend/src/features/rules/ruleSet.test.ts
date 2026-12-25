@@ -8,6 +8,7 @@ import {
   evaluate,
   extrasWithoutRaise,
   fromDraft,
+  oneRatingEach,
   peopleByTile,
   percent,
   rangeLabel,
@@ -198,5 +199,15 @@ describe('summarize', () => {
 
   it('has no promotion when no picked rating can be promoted', () => {
     expect(summarize(evaluate(base, lists), { rating_level_ids: [1], country_ids: [], department_ids: [] }, lists).promo).toBeNull()
+  })
+})
+
+describe('oneRatingEach', () => {
+  it('splits an older override for several ratings into one per rating, with the same raises', () => {
+    const old = ex({ rating_level_ids: [3, 4], department_ids: [1], raise_percent: 16 })
+    const split = oneRatingEach([old])
+    expect(split.map((l) => l.rating_level_ids)).toEqual([[3], [4]])
+    const raises = (set: RuleSet) => [...evaluate(set, lists).values()].map(({ from: _from, ...rest }) => rest)
+    expect(raises({ ...base, exceptions: split })).toEqual(raises({ ...base, exceptions: [old] }))
   })
 })

@@ -34,6 +34,7 @@ import {
   defaultLines,
   diff,
   evaluate,
+  oneRatingEach,
   peopleByTile,
   peopleLabel,
   replacedBy,
@@ -135,7 +136,7 @@ function CycleRules({ page }: { page: Page }) {
   const startFrom = (from: RuleSet) => {
     setDefaultOpen(true)
     setDefaults(defaultDraft(from, page.rating_levels))
-    setExceptions(from.exceptions)
+    setExceptions(oneRatingEach(from.exceptions))
     setEditing(null)
   }
 
