@@ -96,6 +96,7 @@ class RaiseRuleLine < ApplicationRecord
       errors.add(:base, "A default line is one rating for every country and department")
     end
     errors.add(:base, "An override is for one rating") if !default? && rating_level_ids.size > 1
+    errors.add(:base, "An override is for one country, or every country") if !default? && country_ids.size > 1
   end
 
   def promotion_matches_the_ratings

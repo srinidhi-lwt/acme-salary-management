@@ -71,7 +71,7 @@ RSpec.describe RaiseRuleSet do
 
     expect(apply(default: with_pay).errors[:default][10]).to include("Variable pay amount can't be in the default: an amount needs one country")
     expect(apply([ two, anywhere ]).errors[:exceptions]).to eq(
-      0 => [ "Variable pay amount needs exactly one country, for its money" ],
+      0 => [ "Variable pay amount needs exactly one country, for its money", "An override is for one country, or every country" ],
       1 => [ "Variable pay amount needs exactly one country, for its money" ]
     )
     expect(RaiseRuleBatch.count).to eq(0)
@@ -94,14 +94,16 @@ RSpec.describe RaiseRuleSet do
   it "lets a later exception win, and saves only the rules that change" do
     apply
     set = apply([ exception([ 9 ], 12, 5, countries: [ germany ]),
-                  exception([ 9 ], 16, 6, countries: [ india, germany ], departments: [ engineering ]),
-                  exception([ 10 ], 16, 6, countries: [ india, germany ], departments: [ engineering ]) ])
+                  exception([ 9 ], 16, 6, countries: [ india ], departments: [ engineering ]),
+                  exception([ 9 ], 16, 6, countries: [ germany ], departments: [ engineering ]),
+                  exception([ 10 ], 16, 6, countries: [ india ], departments: [ engineering ]),
+                  exception([ 10 ], 16, 6, countries: [ germany ], departments: [ engineering ]) ])
 
     expect(set.result.rules_changed).to eq(8 + 2 + 1) # Germany 9 in 8 departments, India Eng 9 and 10, Germany Eng 10
     expect(in_force(germany, engineering, 9)).to eq([ 16.0, 6.0 ])
     expect(in_force(germany, Department.find_by!(name: "Sales"), 9)).to eq([ 12.0, 5.0 ])
     expect(in_force(india, Department.find_by!(name: "Sales"), 9)).to eq([ 14.0, 5.0 ])
-    expect(RaiseRule.current.find_by!(country: india, department: engineering, rating_level: level[10]).raise_rule_line.position).to eq(9)
+    expect(RaiseRule.current.find_by!(country: india, department: engineering, rating_level: level[10]).raise_rule_line.position).to eq(10)
     expect(RaiseRule.count).to eq(288 + 11)
   end
 
