@@ -60,7 +60,7 @@ export function WillGet({ who, was, now, lists }: { who: Who; was: Summary; now:
                 <Text
                   component="s"
                   c="gray.7"
-                  style={{ textDecorationColor: 'var(--mantine-color-red-7)', textDecorationThickness: 2 }}
+                  td="line-through 2px var(--mantine-color-red-7)"
                   data-testid={`was-${p.key}`}
                 >
                   {p.value(p.was)}
