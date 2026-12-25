@@ -64,4 +64,35 @@ RSpec.describe "Publish a raise round", type: :request do
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.parsed_body["errors"]).to eq([ "FY 2026–27 is already published" ])
   end
+
+  it "shows a published cycle's pay changes from the saved lines: the same as the review before publishing" do
+    india = Country.find_by!(code: "IN").id
+    reviewed = [ {}, { country_id: india } ].map do |params|
+      get "/api/review_cycles/#{cycle.id}/publication", params: params
+      response.parsed_body
+    end
+    expect(reviewed.first["published"]).to be_nil
+
+    post "/api/review_cycles/#{cycle.id}/publish"
+    cycle.update_column(:updated_at, 1.day.from_now) # rules move on; the saved lines don't
+
+    published = [ {}, { country_id: india } ].map do |params|
+      get "/api/review_cycles/#{cycle.id}/publication", params: params
+      response.parsed_body
+    end
+    expect(published.map { |body| body.except("published") }).to eq(reviewed.map { |body| body.except("published") })
+    expect(published.first["published"]).to include("by" => User.first.name)
+    expect(Time.zone.parse(published.first.dig("published", "at"))).to be_within(1.minute).of(Time.current)
+  end
+
+  it "keeps a published cycle's pay changes as saved, even if its rules could change" do
+    post "/api/review_cycles/#{cycle.id}/publish"
+    kavya = SalaryHistory.find_by!(review_cycle: cycle, employee: Employee.find_by!(full_name: "Kavya Iyer"))
+    RaiseRule.without_guard { RaiseRule.where(review_cycle: cycle).delete_all }
+
+    get "/api/review_cycles/#{cycle.id}/publication"
+    line = response.parsed_body["lines"].find { |l| l["full_name"] == "Kavya Iyer" }
+    expect(line).to include("salary_after" => kavya.annual_salary.to_f, "promoted" => true, "score" => 10)
+    expect(response.parsed_body["problems"]).to eq([])
+  end
 end

@@ -55,9 +55,12 @@ module Api
     # What publishing would add. A country and a department (of the
     # person's title) narrow everything shown: figures, totals and lines.
     # Publishing itself is always the whole round (all_people).
+    # A draft: what publishing would add, worked out from its rules. A
+    # published cycle: what it added, read from the pay lines it saved.
     def publication
       cycle = find_cycle or return
-      render json: publication_json(RoundPublication.new(cycle:, user: current_user))
+      source = cycle.draft? ? RoundPublication.new(cycle:, user: current_user) : PublishedRound.new(cycle)
+      render json: publication_json(source)
     end
 
     def publish
@@ -91,6 +94,7 @@ module Api
       money = ->(amount) { SalaryHistory.money(amount) }
       count = ->(key) { lines.group_by(&key).map { |thing, group| { id: thing.id, name: thing.name, people: group.size } }.sort_by { |x| x[:name] } }
       {
+        published: publication.is_a?(PublishedRound) ? { by: publication.published_by, at: publication.published_at } : nil,
         problems: publication.problems,
         all_people: lines.size,
         people: shown.size,
