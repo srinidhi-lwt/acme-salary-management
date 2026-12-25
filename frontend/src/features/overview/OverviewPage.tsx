@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import type { PeopleStats } from '../../api/employees'
 import { fetchPeopleStats } from '../../api/employees'
 import { DEFAULT_QUERY } from '../employees/listQuery'
-import { formatMoney } from '../../lib/format'
+import { formatMoney, formatMoneyWords } from '../../lib/format'
 import { Link } from '../../lib/Link'
 
 const count = (n: number) => n.toLocaleString('en-IN')
@@ -69,21 +69,23 @@ function Stats({ data }: { data: PeopleStats }) {
       </SimpleGrid>
 
       <Group align="flex-start" gap="md" wrap="wrap">
-        <Paper withBorder radius="md" style={{ flex: '999 1 560px', minWidth: 0 }}>
+        <Paper withBorder radius="md" style={{ flex: '999 1 640px', minWidth: 0 }}>
           <Group gap={6} px="lg" pt="md" pb="xs" align="baseline">
             <Title order={3} fz={17}>
               Pay by country
             </Title>
             <Text size="sm" c="dimmed">
-              · current pay, in each country’s currency
+              · current yearly pay, in each country’s currency. Middle: half earn less, half more
             </Text>
           </Group>
-          <Table.ScrollContainer minWidth={560}>
+          <Table.ScrollContainer minWidth={820}>
             <Table verticalSpacing="xs" horizontalSpacing="lg" aria-label="Pay by country">
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Country</Table.Th>
                   <Table.Th ta="right">Employees</Table.Th>
+                  <Table.Th ta="right">Total a year</Table.Th>
+                  <Table.Th ta="right">Middle pay</Table.Th>
                   <Table.Th ta="right">Average pay</Table.Th>
                   <Table.Th ta="right">Lowest</Table.Th>
                   <Table.Th ta="right">Highest</Table.Th>
@@ -99,10 +101,14 @@ function Stats({ data }: { data: PeopleStats }) {
                     </Table.Th>
                     <Table.Td ta="right">{count(row.people)}</Table.Td>
                     <Table.Td ta="right" fw={700}>
-                      {formatMoney(row.average_salary, row.currency)}
+                      {formatMoneyWords(row.total_salary, row.currency)}
                     </Table.Td>
-                    <Table.Td ta="right">{formatMoney(row.lowest_salary, row.currency)}</Table.Td>
-                    <Table.Td ta="right">{formatMoney(row.highest_salary, row.currency)}</Table.Td>
+                    {[row.median_salary, row.average_salary, row.lowest_salary, row.highest_salary].map((pay, i) => (
+                      // Whole amounts: decimals say nothing at this size.
+                      <Table.Td key={i} ta="right" fw={i === 0 ? 700 : undefined}>
+                        {formatMoney(Math.round(pay), row.currency)}
+                      </Table.Td>
+                    ))}
                   </Table.Tr>
                 ))}
               </Table.Tbody>

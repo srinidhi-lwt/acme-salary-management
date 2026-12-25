@@ -12,7 +12,8 @@ const stats: PeopleStats = {
   joined_last_year: 1607,
   left_last_year: 458,
   by_country: [
-    { code: 'IN', name: 'India', currency: 'INR', people: 3638, average_salary: 1402870, lowest_salary: 530000, highest_salary: 8090000 },
+    { code: 'IN', name: 'India', currency: 'INR', people: 3638, total_salary: 5_090_118_262, median_salary: 1_170_000,
+      average_salary: 1402870, lowest_salary: 530000, highest_salary: 8056514.51 },
   ],
   by_department: [{ id: 1, name: 'Engineering', people: 3532 }, { id: 4, name: 'Sales', people: 1345 }],
 }
@@ -30,7 +31,8 @@ describe('OverviewPage', () => {
     expect(screen.getByTestId('stat-Left · last 12 months')).toHaveTextContent(/from Joining & Leaving$/)
     expect(screen.queryByText(/opens everyone/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('table', { name: 'Pay by country' })).getAllByRole('row')[1]).toHaveTextContent(
-      'India3,638₹14,02,870₹5,30,000₹80,90,000',
+      // Whole amounts, however exact the pay is.
+      'India3,638₹509 crore₹11,70,000₹14,02,870₹5,30,000₹80,56,515',
     )
     expect(screen.getByRole('list', { name: 'Active employees by department' })).toHaveTextContent('Engineering3,532Sales1,345')
     expect(fetchMock).toHaveBeenCalledTimes(1)
