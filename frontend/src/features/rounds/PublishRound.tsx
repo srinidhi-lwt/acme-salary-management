@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Group, Modal, Select, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Modal, Select, SimpleGrid, Skeleton, Stack, Table, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -52,7 +52,13 @@ function PublishModal({ cycle, onClose }: { cycle: ReviewCycle; onClose: () => v
   const blocked = !data || data.problems.length > 0 || data.all_people === 0
 
   return (
-    <Modal opened onClose={onClose} size="80rem" title={<Title order={3}>Publish {cycle.name}?</Title>}>
+    <Modal
+      opened
+      onClose={onClose}
+      size="80rem"
+      title={`Review ${cycle.name} before publishing`}
+      styles={{ title: { fontSize: 'var(--mantine-h3-font-size)', fontWeight: 700 } }}
+    >
       <Stack gap="md">
         {preview.isError ? (
           <Alert color="red">Couldn't work out the cycle. Please try again.</Alert>
