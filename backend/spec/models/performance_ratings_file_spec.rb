@@ -16,8 +16,8 @@ RSpec.describe PerformanceRatingsFile do
     rows = described_class.new.rows
     expect(rows.group_by(&:cycle).transform_values(&:size)).to eq("FY 2023–24" => 16, "FY 2024–25" => 15, "FY 2025–26" => 16,
                                                                   "FY 2026–27" => 17)
-    # Liam Tremblay has no FY 2024–25 rating: he counts as 6.
-    expect(rows.select { |r| r.cycle == "FY 2024–25" }.map(&:full_name)).not_to include("Liam Tremblay")
+    # Ava Thompson has no FY 2024–25 rating: he counts as 6.
+    expect(rows.select { |r| r.cycle == "FY 2024–25" }.map(&:full_name)).not_to include("Ava Thompson")
     expect(rows.select(&:promoted).map(&:rating)).to all(be >= 8)
     joined = PlayPeople::LIST.to_h { |p| [ p[:name], p[:joined_on] ] }
     rows.each { |r| expect(joined.fetch(r.full_name)).to be < Date.new(Integer(r.cycle[3, 4]) + 1, 3, 31) }

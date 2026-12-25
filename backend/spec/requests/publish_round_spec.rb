@@ -15,7 +15,7 @@ RSpec.describe "Publish a raise round", type: :request do
     body = response.parsed_body
     expect(body).to include("problems" => [], "people" => 14, "promotions" => 4, "unchanged" => 1)
     expect(body["by_currency"].map { |c| [ c["currency"], c["people"] ] }).to eq(
-      [ [ "CAD", 2 ], [ "EUR", 2 ], [ "GBP", 2 ], [ "INR", 5 ], [ "SGD", 1 ], [ "USD", 2 ] ]
+      [ [ "INR", 9 ], [ "USD", 5 ] ]
     )
     arjun = body["lines"].find { |l| l["full_name"] == "Arjun Das" }
     expect(arjun).to include("score" => 10, "half" => true, "percent" => 11.5, "promoted" => true)
@@ -31,13 +31,14 @@ RSpec.describe "Publish a raise round", type: :request do
 
     body = response.parsed_body
     expect(body["lines"].map { |l| [ l["full_name"], l["department"] ] }).to contain_exactly([ "Aarav Sharma", "Engineering" ],
-                                                                                           [ "Arjun Das", "Engineering" ])
-    expect(body).to include("all_people" => 14, "people" => 2, "promotions" => 1, "unchanged" => 0)
-    expect(body["by_currency"].map { |c| [ c["currency"], c["people"] ] }).to eq([ [ "INR", 2 ] ])
+                                                                                           [ "Arjun Das", "Engineering" ],
+                                                                                           [ "Sneha Reddy", "Engineering" ])
+    expect(body).to include("all_people" => 14, "people" => 3, "promotions" => 1, "unchanged" => 0)
+    expect(body["by_currency"].map { |c| [ c["currency"], c["people"] ] }).to eq([ [ "INR", 3 ] ])
 
     get "/api/review_cycles/#{cycle.id}/publication", params: { country_id: Country.find_by!(code: "US").id }
-    expect(response.parsed_body).to include("people" => 2, "unchanged" => 1) # Jacob Miller, rated 5
-    expect(body["countries"]).to include("id" => india.id, "name" => "India", "people" => 5)
+    expect(response.parsed_body).to include("people" => 5, "unchanged" => 1) # Jacob Miller, rated 5
+    expect(body["countries"]).to include("id" => india.id, "name" => "India", "people" => 9)
     expect(body["departments"].sum { |d| d["people"] }).to eq(14)
   end
 

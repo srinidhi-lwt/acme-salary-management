@@ -5,7 +5,8 @@
 #
 #   bin/rails db:seed                        # 10,000 employees
 #   SEED_EMPLOYEES=500 bin/rails db:seed     # a smaller set
-#   SEED_SET=play bin/rails db:seed          # 20 hand-picked people, 2 rounds (PlayPeople)
+#   SEED_SET=play bin/rails db:seed          # 20 hand-picked people in India and the US,
+#                                            # 4 departments, 2 rounds (PlayPeople)
 #   SEED_SET=play SEED_CYCLES=none bin/rails db:seed
 #                                            # the same 20 and their pay, no cycles,
 #                                            # ratings or rules: start from scratch
@@ -16,7 +17,7 @@ rounds_from = PlayPeople::ROUNDS_FROM if play
 cycles = ENV["SEED_CYCLES"] != "none"
 started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
-ReferenceData.load!
+ReferenceData.load!(**(play ? { countries: PlayPeople::COUNTRIES, departments: PlayPeople::DEPARTMENTS } : {}))
 result = SampleData.generate!(count:, people:, rounds_from:, cycles:)
 
 seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started

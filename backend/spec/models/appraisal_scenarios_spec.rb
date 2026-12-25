@@ -8,14 +8,13 @@ require "rails_helper"
 #            9 → 16% (+6% if promoted) · 10 → 22% (+6% if promoted), RSUs 12%
 #   Override 1: rated 10 in India gets ₹4,00,000 variable pay
 #   Override 2: rated 10 in the United States gets $9,000 variable pay
-#   Override 3: rated 10 in the United Kingdom gets £7,000 variable pay
 RSpec.describe "Appraisal scenarios" do
   before do
     ReferenceData.load!
     SampleData::Generator.new(count: 20, as_of: Date.new(2026, 12, 23), random: Random.new(42), people: PlayPeople::LIST).write!
     default = { 5 => [ 0, nil, 0 ], 6 => [ 4, nil, 0 ], 7 => [ 6, nil, 0 ], 8 => [ 11, 6, 0 ], 9 => [ 16, 6, 0 ], 10 => [ 22, 6, 12 ] }
               .map { |score, (raise, promo, rsu)| { rating_level_id: level[score].id, raise_percent: raise, promotion_extra_percent: promo, rsu_percent: rsu } }
-    overrides = { "IN" => 400_000, "US" => 9_000, "GB" => 7_000 }.map do |code, amount|
+    overrides = { "IN" => 400_000, "US" => 9_000 }.map do |code, amount|
       { rating_level_ids: [ level[10].id ], country_ids: [ Country.find_by!(code:).id ], department_ids: [], variable_pay_amount: amount }
     end
     expect(RaiseRuleSet.new(review_cycle: cycle, user: User.first, default:, exceptions: overrides).save).to be(true)
@@ -42,7 +41,7 @@ RSpec.describe "Appraisal scenarios" do
   end
 
   it "B · rated 6: the raise only" do
-    expect(got("Chloé Roy")).to eq([ 4.0, nil, nil ])
+    expect(got("Ishaan Patel")).to eq([ 4.0, nil, nil ])
   end
 
   it "C · rated 7: the raise only" do
@@ -64,8 +63,8 @@ RSpec.describe "Appraisal scenarios" do
   end
 
   it "E · rated 9, promoted: raise + promotion %" do
-    expect(got("Anna Schmidt")).to eq([ 22.0, nil, nil ])
-    expect(new_line("Anna Schmidt").reason).to eq("promotion")
+    expect(got("Neha Gupta")).to eq([ 22.0, nil, nil ])
+    expect(new_line("Neha Gupta").reason).to eq("promotion")
   end
 
   it "F · rated 10, promoted, India: raise + promotion %, RSUs, variable pay in rupees" do
@@ -73,9 +72,9 @@ RSpec.describe "Appraisal scenarios" do
     expect(new_line("Kavya Iyer").currency).to eq("INR")
   end
 
-  it "F · rated 10, not promoted, United Kingdom: raise, RSUs, variable pay in pounds; no promotion %" do
-    expect(got("Amelia Jones")).to eq([ 22.0, 7_000.0, pct("Amelia Jones", 12).to_f ])
-    expect(new_line("Amelia Jones").currency).to eq("GBP")
+  it "F · rated 10, not promoted, United States: raise, RSUs, variable pay in dollars; no promotion %" do
+    expect(got("Sophia Davis")).to eq([ 22.0, 9_000.0, pct("Sophia Davis", 12).to_f ])
+    expect(new_line("Sophia Davis").currency).to eq("USD")
   end
 
   it "G · rated 10, promoted, joined 6 to 12 months before: half of every part" do
@@ -83,10 +82,10 @@ RSpec.describe "Appraisal scenarios" do
   end
 
   it "H · on notice (leaving within 60 days of the raise date): not in the cycle" do
-    expect(new_line("Harry Taylor")).to be_nil
+    expect(new_line("Vikram Singh")).to be_nil
   end
 
   it "joined less than 6 months before, left, or a contractor: nothing" do
-    [ "Felix Wagner", "Ethan Martin", "Noah Wilson", "Arjun Raj" ].each { |name| expect(new_line(name)).to be_nil }
+    [ "Daniel Garcia", "James Anderson", "Noah Wilson", "Rahul Verma" ].each { |name| expect(new_line(name)).to be_nil }
   end
 end

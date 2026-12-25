@@ -54,7 +54,7 @@ RSpec.describe RoundPublication do
     # Rated 10 and promoted: half of (18% + 5%), and half of the 10% RSUs.
     expect(latest("Arjun Das")).to have_attributes(annual_salary: (base * 1.115).round(2), rsu_amount: (base * 0.05).round(2),
                                                    reason: "promotion")
-    [ "Jacob Miller", "Harry Taylor", "Felix Wagner", "Noah Wilson", "Arjun Raj", "Ethan Martin" ].each do |name|
+    [ "Jacob Miller", "Vikram Singh", "Daniel Garcia", "Noah Wilson", "Rahul Verma", "James Anderson" ].each do |name|
       expect(latest(name).added_on).to be < cycle.raise_effective_on
     end
   end
