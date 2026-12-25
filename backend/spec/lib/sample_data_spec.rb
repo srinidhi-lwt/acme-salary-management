@@ -219,7 +219,7 @@ RSpec.describe SampleData do
       generator(count: 150).write!
       generator(count: 150).write!
 
-      expect { SalaryHistory.update_all(note: "x") }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
+      expect { in_savepoint { SalaryHistory.update_all(note: "x") } }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
     end
 
     it "gives each raised cycle the rule set behind its raises, and the draft cycle none" do
@@ -251,8 +251,8 @@ RSpec.describe SampleData do
       generator(count: 150).write!
 
       expect(RaiseRuleBatch.where(review_cycle: ReviewCycle.find_by!(status: "draft"))).to be_empty
-      expect { PerformanceReview.delete_all }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
-      expect { RaiseRule.delete_all }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
+      expect { in_savepoint { PerformanceReview.delete_all } }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
+      expect { in_savepoint { RaiseRule.delete_all } }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
     end
   end
 end

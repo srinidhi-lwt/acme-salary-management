@@ -9,11 +9,11 @@ RSpec.describe "Today" do
   end
 
   it "is the same date in the database view of today's salaries" do
-    view = ActiveRecord::Base.connection.select_value("SELECT sql FROM sqlite_master WHERE name = 'current_salaries'")
-    today = ActiveRecord::Base.connection.select_value("SELECT date('now', '+330 minutes')")
+    view = ActiveRecord::Base.connection.select_value("SELECT pg_get_viewdef('current_salaries')")
+    today = ActiveRecord::Base.connection.select_value("SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date")
 
-    expect(view.scan("date('now', '+330 minutes')").size).to eq(2)
-    expect(view).not_to match(/date\('now'\)/)
-    expect(today).to eq(Date.current.iso8601)
+    expect(view.scan("AT TIME ZONE 'Asia/Kolkata'").size).to eq(2)
+    expect(view).not_to match(/CURRENT_DATE/i)
+    expect(today.to_date).to eq(Date.current)
   end
 end

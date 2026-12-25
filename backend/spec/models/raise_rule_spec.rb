@@ -14,9 +14,12 @@ RSpec.describe RaiseRule do
     rule = create(:raise_rule)
 
     expect(rule).to be_readonly
-    expect { described_class.update_all(raise_percent: 1) }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
-    expect { described_class.delete_all }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
-    expect { RaiseRuleLine.delete_all }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
-    expect { RaiseRuleBatch.update_all(created_at: Time.current) }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
+    expect { in_savepoint { described_class.update_all(raise_percent: 1) } }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
+    expect { in_savepoint { described_class.delete_all } }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
+    expect { in_savepoint { RaiseRuleLine.delete_all } }.to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
+    expect { in_savepoint { RaiseRuleBatch.update_all(created_at: Time.current) } }.to raise_error(ActiveRecord::StatementInvalid, /cannot be changed/)
+    # Nor wiped in one go, which skips row-by-row checks.
+    expect { in_savepoint { described_class.connection.execute("TRUNCATE raise_rules") } }
+      .to raise_error(ActiveRecord::StatementInvalid, /cannot be deleted/)
   end
 end
