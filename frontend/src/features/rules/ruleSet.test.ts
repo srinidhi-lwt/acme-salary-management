@@ -108,14 +108,14 @@ describe('fromDraft', () => {
 })
 
 describe('diff', () => {
-  it('counts the tiles and people that change, grouped', () => {
+  it('counts the people where anything changes', () => {
     const before = evaluate(base, lists)
     const after = evaluate({ ...base, exceptions: [ex({ country_ids: [2] })] }, lists)
     const people = peopleByTile([{ country_id: 2, department_id: 1, rating_level_id: 3, people: 40 }])
 
-    expect(diff(before, after, people)).toEqual({ any: true, people: 40, changes: ['14% +5% → 12% +5%'] })
+    expect(diff(before, after, people)).toEqual({ any: true, people: 40 })
     const pay = evaluate({ ...base, exceptions: [ex({ rating_level_ids: [4], country_ids: [1], raise_percent: null, promotion_extra_percent: null, variable_pay_amount: 500_000, rsu_percent: 10 })] }, lists)
-    expect(diff(before, pay, people).changes).toEqual(['18% +5% → 18% +5% · variable pay ₹5,00,000 · RSUs 10%'])
+    expect(diff(before, pay, people).any).toBe(true)
     expect(diff(after, after, people).any).toBe(false)
   })
 })

@@ -190,7 +190,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
           </Alert>
         ) : (
           <Text size="sm" data-testid="impact">
-            Changes the rules for <b>{peopleLabel(change.people)}</b> rated · {change.changes.join(' · ')}
+            Changes the rules for <b>{peopleLabel(change.people)}</b>
           </Text>
         )}
 

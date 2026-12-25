@@ -175,7 +175,7 @@ describe('Appraisal rules page', () => {
 
     expect(await screen.findByTestId('pending')).toHaveTextContent('✓ All applied')
     await pickOverride({ ratings: [9], countries: ['Germany'], departments: ['Sales'], raise: '12', promo: '6' })
-    expect(screen.getByTestId('impact')).toHaveTextContent('Changes the rules for 12 people rated · 14% +5% → 12% +6%')
+    expect(screen.getByTestId('impact')).toHaveTextContent(/^Changes the rules for 12 people$/)
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
 
     const row = screen.getByTestId('exception')
@@ -203,7 +203,7 @@ describe('Appraisal rules page', () => {
 
     await pickOverride({ ratings: [9], countries: ['Germany'], pay: '7000', rsu: '12' })
     expect(screen.getByTestId('impact')).toHaveTextContent(
-      'Changes the rules for 52 people rated · 14% +5% → 14% +5% · variable pay 7.000 € · RSUs 12%',
+      /^Changes the rules for 52 people$/,
     )
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
     expect(screen.getByTestId('exception')).toHaveTextContent(

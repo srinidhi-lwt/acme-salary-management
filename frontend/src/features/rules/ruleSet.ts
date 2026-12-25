@@ -1,4 +1,3 @@
-import { formatMoney } from '../../lib/format'
 import type {
   DefaultLine,
   ExceptionLine,
@@ -82,15 +81,6 @@ export function evaluate(set: RuleSet, lists: Lists): Map<string, Tile> {
 const same = (a: Raise | undefined, b: Raise | undefined) =>
   a?.raise === b?.raise && a?.promo === b?.promo && a?.rsu === b?.rsu && a?.pay === b?.pay
 
-export const raiseLabel = ({ raise, promo, rsu, pay }: Raise, currency?: string) =>
-  [
-    promo === null ? percent(raise) : `${percent(raise)} +${percent(promo)}`,
-    pay ? `variable pay ${currency ? formatMoney(pay, currency) : pay}` : '',
-    rsu ? `RSUs ${percent(rsu)}` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
 // Lowest and highest value of one part over a group of tiles; null when
 // no tile has it (promotion where no picked rating can be promoted).
 export type Range = { low: number; high: number } | null
@@ -137,26 +127,17 @@ export function extrasWithoutRaise(tiles: Map<string, Tile>, lists: Lists): numb
   return [...scores].sort((a, b) => a - b)
 }
 
-// What changes between two evaluations: whether anything does, the
-// people rated where it does, and each change, most common first
-// ("12% +5% → 13% +5%"). Tile counts stay internal: never shown.
+// What changes between two evaluations: whether anything does, and the
+// people rated where it does. Tile counts stay internal: never shown.
 export function diff(before: Map<string, Tile>, after: Map<string, Tile>, people: Map<string, number>) {
-  const groups = new Map<string, number>()
   let tiles = 0
   let rated = 0
   for (const [key, now] of after) {
-    const was = before.get(key)
-    if (same(was, now)) continue
+    if (same(before.get(key), now)) continue
     tiles += 1
     rated += people.get(key) ?? 0
-    const label = `${was ? raiseLabel(was, was.currency) : 'not set'} → ${raiseLabel(now, now.currency)}`
-    groups.set(label, (groups.get(label) ?? 0) + 1)
   }
-  return {
-    any: tiles > 0,
-    people: rated,
-    changes: [...groups].sort((a, b) => b[1] - a[1]).map(([label]) => label),
-  }
+  return { any: tiles > 0, people: rated }
 }
 
 export function peopleByTile(rated: RaiseRulesPage['rated']): Map<string, number> {
