@@ -13,13 +13,19 @@ export class ApiError extends Error {
   }
 }
 
-export async function getJson<T>(path: string, params: Record<string, string | number | undefined> = {}): Promise<T> {
+type Params = Record<string, string | number | undefined>
+
+// The address with the values that are set.
+export function withParams(path: string, params: Params): string {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== '') query.set(key, String(value))
   }
-  const url = query.size > 0 ? `${path}?${query}` : path
-  const response = await fetch(url, { headers: { Accept: 'application/json' } })
+  return query.size > 0 ? `${path}?${query}` : path
+}
+
+export async function getJson<T>(path: string, params: Params = {}): Promise<T> {
+  const response = await fetch(withParams(path, params), { headers: { Accept: 'application/json' } })
   if (!response.ok) throw new ApiError(response.status, `Request failed: ${response.status}`)
   return response.json() as Promise<T>
 }

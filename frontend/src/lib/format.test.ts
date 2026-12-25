@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDate, formatMoney, formatMoneyShort, formatYears, parseDate, yearsAtAcme } from './format'
+import { formatDate, formatMoney, formatMoneyShort, formatMoneyWords, formatYears, parseDate, yearsAtAcme } from './format'
 
 // Intl uses non-breaking spaces in some locales; compare with plain spaces.
 const plain = (text: string) => text.replace(/\s/g, ' ')
@@ -64,5 +64,21 @@ describe('formatMoneyShort', () => {
     expect(formatMoneyShort(2_000_000, 'INR')).toBe('₹20L')
     expect(formatMoneyShort(120_000, 'USD')).toBe('$120K')
     expect(formatMoneyShort(85_000, 'EUR')).toBe('€85K')
+  })
+})
+
+describe('formatMoneyWords', () => {
+  it('says large amounts the way people do', () => {
+    expect(formatMoneyWords(5_090_118_262, 'INR')).toBe('₹509 crore')
+    expect(formatMoneyWords(1_170_000, 'INR')).toBe('₹11.7 lakh')
+    expect(formatMoneyWords(530_000, 'INR')).toBe('₹5.3 lakh')
+    expect(formatMoneyWords(346_966_018, 'USD')).toBe('$347M')
+    expect(formatMoneyWords(94_919_250, 'GBP')).toBe('£94.9M')
+    expect(formatMoneyWords(101_111, 'CAD')).toBe('C$101K')
+  })
+
+  it('moves from lakh to crore without ever saying 100 lakh', () => {
+    expect(formatMoneyWords(9_994_999, 'INR')).toBe('₹99.9 lakh')
+    expect(formatMoneyWords(9_995_000, 'INR')).toBe('₹1 crore')
   })
 })

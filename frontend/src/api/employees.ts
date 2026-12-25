@@ -1,7 +1,7 @@
 import type { SalaryReason } from './employeeDetails'
 import type { ListQuery } from '../features/employees/listQuery'
 import { toApiParams, toFilterParams } from '../features/employees/listQuery'
-import { getJson } from './client'
+import { getJson, withParams } from './client'
 
 export type Employee = {
   id: number
@@ -33,6 +33,9 @@ export function fetchEmployees(query: ListQuery) {
   return getJson<Page<Employee>>('/api/employees', toApiParams(query))
 }
 
+// Everyone the list's filters find, as a file for Excel.
+export const peopleDownload = (query: ListQuery) => withParams('/api/employees/export', toApiParams(query))
+
 // Figures for everyone the list's filters find.
 export type PeopleStats = {
   people: number
@@ -47,6 +50,8 @@ export type PeopleStats = {
     name: string
     currency: string
     people: number
+    total_salary: number
+    median_salary: number
     average_salary: number
     lowest_salary: number
     highest_salary: number

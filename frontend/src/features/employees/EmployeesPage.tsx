@@ -1,8 +1,9 @@
 import { Alert, Button, Group, Pagination, Paper, Stack, Text, Title } from '@mantine/core'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
-import { fetchEmployees } from '../../api/employees'
+import { fetchEmployees, peopleDownload } from '../../api/employees'
 import { fetchFilterOptions } from '../../api/filterOptions'
+import { DownloadButton } from '../../components/DownloadButton'
 import { EmployeeTable } from './EmployeeTable'
 import { FilterBar } from './FilterBar'
 import { DEFAULT_QUERY, PER_PAGE } from './listQuery'
@@ -34,6 +35,8 @@ export function EmployeesPage() {
             Everyone&apos;s current salary, by country, team and role
           </Text>
         </div>
+        {/* Everyone the filters find, not only this page. */}
+        <DownloadButton href={peopleDownload(query)} disabled={total === 0} />
       </Group>
 
       <FilterBar query={query} update={update} options={options} />

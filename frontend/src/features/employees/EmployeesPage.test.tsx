@@ -85,6 +85,16 @@ describe('EmployeesPage', () => {
     expect(screen.getByRole('button', { name: 'Remove People who left' })).toBeInTheDocument()
   })
 
+  it('downloads everyone the filters find', async () => {
+    window.history.replaceState(null, '', '/?country=IN')
+    fakeApi()
+    renderWithProviders(<EmployeesPage />)
+
+    await screen.findByText('Ananya Rao')
+    const link = screen.getByRole('link', { name: 'Download to Excel' })
+    expect(link.getAttribute('href')).toMatch(/^\/api\/employees\/export\?status=active&country=IN/)
+  })
+
   it('lists the people on notice', async () => {
     const fetchMock = fakeApi()
     renderWithProviders(<EmployeesPage />)

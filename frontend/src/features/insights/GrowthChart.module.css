@@ -1,0 +1,28 @@
+.scroll {
+  overflow-x: auto;
+}
+
+.columns {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 520px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.columns li {
+  flex: 1;
+  text-align: center;
+}
+
+.column {
+  margin: 4px 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--mantine-color-grape-3);
+}
+
+.columns li:last-child .column {
+  background: var(--mantine-color-grape-7);
+}

@@ -1,0 +1,24 @@
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 112px;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.track {
+  height: 12px;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--mantine-color-grape-4);
+}

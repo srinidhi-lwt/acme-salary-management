@@ -78,6 +78,17 @@ export function formatMoneyShort(amount: number, currency: string): string {
   }).format(amount)
 }
 
+// Large amounts as people say them: ₹509 crore, ₹11.7 lakh, $347M, £94.9M.
+export function formatMoneyWords(amount: number, currency: string): string {
+  if (currency === 'INR' && amount >= 100_000) {
+    const [unit, word] = amount >= 9_995_000 ? [10_000_000, 'crore'] : [100_000, 'lakh']
+    const value = amount / unit
+    return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: value >= 99.95 ? 0 : 1 })} ${word}`
+  }
+  const symbol = currencySymbol(currency)
+  return symbol + new Intl.NumberFormat('en-US', { notation: 'compact', maximumSignificantDigits: 3 }).format(amount)
+}
+
 // "Meera Iyer" → "MI".
 export const initials = (name: string) =>
   name

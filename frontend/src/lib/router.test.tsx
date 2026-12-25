@@ -23,6 +23,11 @@ describe('matchRoute', () => {
     expect(matchRoute('/appraisal-rules')).toEqual({ name: 'raise_rules' })
   })
 
+  it('knows the pay insights and pay changes pages', () => {
+    expect(matchRoute('/pay-insights')).toEqual({ name: 'pay_insights' })
+    expect(matchRoute('/pay-changes/')).toEqual({ name: 'pay_changes' })
+  })
+
   it('treats anything else as not found', () => {
     expect(matchRoute('/employees/abc')).toEqual({ name: 'not_found' })
     expect(matchRoute('/payroll')).toEqual({ name: 'not_found' })
