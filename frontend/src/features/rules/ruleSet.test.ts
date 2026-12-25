@@ -42,16 +42,16 @@ const lists: Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 
 const base: RuleSet = {
   default: [
-    { rating_level_id: 1, raise_percent: 7, promotion_extra_percent: null, rsu_percent: 0 },
-    { rating_level_id: 2, raise_percent: 10, promotion_extra_percent: 5, rsu_percent: 0 },
-    { rating_level_id: 3, raise_percent: 14, promotion_extra_percent: 5, rsu_percent: 0 },
-    { rating_level_id: 4, raise_percent: 18, promotion_extra_percent: 5, rsu_percent: 0 },
+    { rating_level_id: 1, raise_percent: 7, promotion_extra_percent: null },
+    { rating_level_id: 2, raise_percent: 10, promotion_extra_percent: 5 },
+    { rating_level_id: 3, raise_percent: 14, promotion_extra_percent: 5 },
+    { rating_level_id: 4, raise_percent: 18, promotion_extra_percent: 5 },
   ],
   exceptions: [],
 }
 
 const ex = (over: Partial<ExceptionLine>): ExceptionLine => ({
-  rating_level_ids: [3], country_ids: [], department_ids: [], raise_percent: 12, promotion_extra_percent: 5, rsu_percent: null, variable_pay_amount: null, ...over,
+  rating_level_ids: [3], country_ids: [], department_ids: [], raise_percent: 12, promotion_extra_percent: 5, rsu_amount: null, variable_pay_amount: null, ...over,
 })
 
 describe('evaluate', () => {
@@ -72,22 +72,21 @@ describe('evaluate', () => {
   })
 
   it('takes from an override only the parts it sets; the rest stay', () => {
-    const withRsu = { ...base, default: base.default.map((d) => (d.rating_level_id === 4 ? { ...d, rsu_percent: 10 } : d)) }
     const pay = ex({ rating_level_ids: [4], country_ids: [1], raise_percent: null, promotion_extra_percent: null, variable_pay_amount: 500_000 })
-    const rsu = ex({ rating_level_ids: [3, 4], department_ids: [1], raise_percent: null, promotion_extra_percent: null, rsu_percent: 15 })
-    const tiles = evaluate({ ...withRsu, exceptions: [pay, rsu] }, lists)
+    const rsu = ex({ rating_level_ids: [3, 4], country_ids: [1], department_ids: [1], raise_percent: null, promotion_extra_percent: null, rsu_amount: 200_000 })
+    const tiles = evaluate({ ...base, exceptions: [pay, rsu] }, lists)
 
-    expect(tiles.get(tileKey(1, 1, 4))).toMatchObject({ raise: 18, promo: 5, rsu: 15, pay: 500_000, from: 1, currency: 'INR' })
-    expect(tiles.get(tileKey(1, 2, 4))).toMatchObject({ raise: 18, promo: 5, rsu: 10, pay: 500_000, from: 0 })
-    expect(tiles.get(tileKey(2, 2, 4))).toMatchObject({ raise: 18, promo: 5, rsu: 10, pay: 0, from: -1 })
-    expect(tiles.get(tileKey(2, 1, 3))).toMatchObject({ raise: 14, promo: 5, rsu: 15, pay: 0 })
+    expect(tiles.get(tileKey(1, 1, 4))).toMatchObject({ raise: 18, promo: 5, rsu: 200_000, pay: 500_000, from: 1, currency: 'INR' })
+    expect(tiles.get(tileKey(1, 2, 4))).toMatchObject({ raise: 18, promo: 5, rsu: 0, pay: 500_000, from: 0 })
+    expect(tiles.get(tileKey(2, 2, 4))).toMatchObject({ raise: 18, promo: 5, rsu: 0, pay: 0, from: -1 })
+    expect(tiles.get(tileKey(1, 1, 3))).toMatchObject({ raise: 14, promo: 5, rsu: 200_000, pay: 0 })
   })
 })
 
 describe('extrasWithoutRaise', () => {
   it('names ratings that would get RSUs or variable pay with no raise', () => {
     const zero = { ...base, default: base.default.map((d) => (d.rating_level_id === 1 ? { ...d, raise_percent: 0 } : d)) }
-    const tiles = evaluate({ ...zero, exceptions: [ex({ rating_level_ids: [1, 2], raise_percent: null, promotion_extra_percent: null, rsu_percent: 5 })] }, lists)
+    const tiles = evaluate({ ...zero, exceptions: [ex({ rating_level_ids: [1, 2], country_ids: [1], raise_percent: null, promotion_extra_percent: null, rsu_amount: 5_000 })] }, lists)
     expect(extrasWithoutRaise(tiles, lists)).toEqual([7])
     expect(extrasWithoutRaise(evaluate(zero, lists), lists)).toEqual([])
   })
@@ -98,16 +97,19 @@ describe('fromDraft', () => {
 
   it('needs at least one part; an empty box is keep', () => {
     expect(fromDraft({ ...draft }, lists).missing).toBe('Type at least one part: raise, promotion, variable pay or RSUs')
-    expect(fromDraft({ ...draft, rsu: 12 }, lists).line).toMatchObject({
-      raise_percent: null, promotion_extra_percent: null, rsu_percent: 12, variable_pay_amount: null,
+    expect(fromDraft({ ...draft, raise: 12 }, lists).line).toMatchObject({
+      raise_percent: 12, promotion_extra_percent: null, rsu_amount: null, variable_pay_amount: null,
     })
   })
 
-  it('keeps variable pay only with exactly one country', () => {
-    expect(fromDraft({ ...draft, country_ids: [1], pay: 500_000 }, lists).line?.variable_pay_amount).toBe(500_000)
-    expect(fromDraft({ ...draft, country_ids: [1, 2], pay: 500_000 }, lists).missing).toBe(
-      'Type at least one part: raise, promotion, variable pay or RSUs',
-    )
+  it('keeps variable pay and RSUs, amounts, only with exactly one country', () => {
+    expect(fromDraft({ ...draft, country_ids: [1], pay: 500_000, rsu: 200_000 }, lists).line).toMatchObject({
+      variable_pay_amount: 500_000, rsu_amount: 200_000,
+    })
+    for (const country_ids of [[1, 2], []])
+      expect(fromDraft({ ...draft, country_ids, pay: 500_000, rsu: 200_000 }, lists).missing).toBe(
+        'Type at least one part: raise, promotion, variable pay or RSUs',
+      )
   })
 })
 
@@ -118,7 +120,7 @@ describe('diff', () => {
     const people = peopleByTile([{ country_id: 2, department_id: 1, rating_level_id: 3, people: 40 }])
 
     expect(diff(before, after, people)).toEqual({ any: true, people: 40 })
-    const pay = evaluate({ ...base, exceptions: [ex({ rating_level_ids: [4], country_ids: [1], raise_percent: null, promotion_extra_percent: null, variable_pay_amount: 500_000, rsu_percent: 10 })] }, lists)
+    const pay = evaluate({ ...base, exceptions: [ex({ rating_level_ids: [4], country_ids: [1], raise_percent: null, promotion_extra_percent: null, variable_pay_amount: 500_000, rsu_amount: 10_000 })] }, lists)
     expect(diff(before, pay, people).any).toBe(true)
     expect(diff(after, after, people).any).toBe(false)
   })
@@ -137,12 +139,11 @@ describe('replacedBy', () => {
 
 describe('the default and rule sets', () => {
   it('says which ratings still need a raise or a promotion', () => {
-    const empty = { rsu: '' } as const
     const { lines, missing } = defaultLines(
-      { 1: { raise: 7, promo: '', rsu: 3 }, 2: { raise: 10, promo: '', ...empty }, 3: { raise: '', promo: 5, ...empty } },
+      { 1: { raise: 7, promo: '' }, 2: { raise: 10, promo: '' }, 3: { raise: '', promo: 5 } },
       lists.rating_levels,
     )
-    expect(lines).toEqual([{ rating_level_id: 1, raise_percent: 7, promotion_extra_percent: null, rsu_percent: 3 }])
+    expect(lines).toEqual([{ rating_level_id: 1, raise_percent: 7, promotion_extra_percent: null }])
     expect(missing).toEqual([8, 9, 10])
   })
 
@@ -152,10 +153,10 @@ describe('the default and rule sets', () => {
     expect(sameRuleSet({ ...base, exceptions: [ex({})] }, base)).toBe(false)
   })
 
-  it('compares default lines by their parts: the empty variable pay the server sends is no change', () => {
-    const fromServer = { ...base, default: base.default.map((d) => ({ ...d, variable_pay_amount: null })) }
+  it('compares default lines by their parts: the empty amounts the server sends are no change', () => {
+    const fromServer = { ...base, default: base.default.map((d) => ({ ...d, rsu_amount: null, variable_pay_amount: null })) }
     expect(sameRuleSet(fromServer, base)).toBe(true)
-    expect(sameRuleSet(fromServer, { ...base, default: base.default.map((d) => ({ ...d, rsu_percent: 1 })) })).toBe(false)
+    expect(sameRuleSet(fromServer, { ...base, default: base.default.map((d) => ({ ...d, raise_percent: d.raise_percent + 1 })) })).toBe(false)
   })
 
   it('compares rules without who added them', () => {

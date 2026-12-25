@@ -27,7 +27,7 @@ export function CycleNotes({ cycle }: { cycle: Pick<ReviewCycle, 'starts_on' | '
     { text: 'The promotion % is added only for people who are promoted.' },
     { text: 'People who joined 6 to 12 months before the raise get half of everything: raise, promotion, variable pay and RSUs.' },
     { text: 'Variable pay is a fixed amount in one country\'s money, so only an override for one country can set it. It is paid once and never added to the salary.' },
-    { text: 'RSUs are a % of the yearly salary before the raise, granted once and never added to the salary.' },
+    { text: 'RSUs are also a fixed amount in one country\'s money, set only by an override for one country. Each grant is added to the RSUs the person already holds, and never to the salary.' },
     { text: 'Apply saves the rules; pay changes only when you publish the cycle.', draftOnly: true },
   ]
   const title = draft ? 'Read before you set rules' : 'Notes'

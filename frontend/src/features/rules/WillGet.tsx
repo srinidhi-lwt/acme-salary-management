@@ -12,7 +12,7 @@ type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 type Part = { key: string; was: Range; now: Range; value: (r: NonNullable<Range>) => string; words: (value: string, r: NonNullable<Range>) => string }
 
 // "Rated 10 in India · Engineering will get ~~12%~~ 15% raise · +8% more if
-// promoted · ₹5,00,000 variable pay · RSUs 10% of the yearly salary".
+// promoted · ₹5,00,000 variable pay · ₹2,00,000 more RSUs".
 // What the picked people get with every rule above and this override:
 // grey where it stays the same; where it changes, the old value crossed
 // out and the new one in purple.
@@ -39,8 +39,9 @@ export function WillGet({ who, was, now, lists }: { who: Who; was: Summary; now:
       key: 'rsu',
       was: was.rsu,
       now: now.rsu,
-      value: (r) => (r.high === 0 ? 'none' : rangeLabel(r, percent)),
-      words: (v, r) => (r.high === 0 ? 'no RSUs' : `RSUs ${v} of the yearly salary`),
+      value: (r) => (r.high === 0 ? 'none' : money ? rangeLabel(r, (v) => formatMoney(v, money)) : 'differs'),
+      // A grant added to the RSUs they hold.
+      words: (v, r) => (r.high === 0 ? 'no new RSUs' : money ? `${v} more RSUs` : 'RSUs differ by country'),
     },
   ]
   const parts = every.filter((p) => p.now !== null)

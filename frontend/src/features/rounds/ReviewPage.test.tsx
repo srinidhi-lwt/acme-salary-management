@@ -15,7 +15,7 @@ const cycle: ReviewCycleSummary = {
 const line = (over: Partial<PublicationLine>): PublicationLine => ({
   employee_id: 1, full_name: 'Aarav Sharma', country: 'India', department: 'Engineering', score: 9, rated: true,
   promoted: false, half: false, percent: 15, job_title: 'Software Engineer', title_before: 'Software Engineer',
-  currency: 'INR', salary_before: 1_000_000, salary_after: 1_150_000, variable_pay: null, rsu: null, rsu_before: null, ...over,
+  currency: 'INR', salary_before: 1_000_000, salary_after: 1_150_000, variable_pay: null, rsu: null, rsu_held: null, ...over,
 })
 
 const india: Publication = {
@@ -24,13 +24,13 @@ const india: Publication = {
   countries: [{ id: 2, name: 'India', people: 3026 }, { id: 3, name: 'United States', people: 1696 }],
   departments: [{ id: 1, name: 'Engineering', people: 120 }, { id: 4, name: 'Sales', people: 80 }],
   people: 120, promotions: 14, not_rated: 1, unchanged: 3,
-  by_currency: [{ currency: 'INR', people: 120, salary_before: 2_000_000, salary_after: 2_215_000.5, variable_pay: 500_000, rsu: 90_000, rsu_before: 60_000 }],
+  by_currency: [{ currency: 'INR', people: 120, salary_before: 2_000_000, salary_after: 2_215_000.5, variable_pay: 500_000, rsu: 90_000, rsu_held: 60_000 }],
   page: 1, per_page: 50,
   lines: [
     line({ promoted: true, percent: 25, job_title: 'Senior Software Engineer', salary_before: 900_000, salary_after: 1_125_000,
-      rsu: 90_000, variable_pay: 500_000 }),
+      rsu: 90_000, rsu_held: 40_000, variable_pay: 500_000 }),
     line({ employee_id: 5, full_name: 'Arjun Das', rated: false, half: true, percent: 2.5, salary_before: 800_000,
-      salary_after: 820_000, rsu_before: 60_000 }),
+      salary_after: 820_000, rsu_held: 60_000 }),
   ],
 }
 
@@ -70,11 +70,12 @@ describe('Review page', () => {
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
 
     expect(screen.getByTestId('review-summary')).toHaveTextContent(
-      '120 people14 promotedpay ₹20,00,000 → ₹22,15,000.50RSUs ₹60,000 → ₹90,0001 not rated: counted as 63 with a 0% raise: no change',
+      '120 people14 promotedpay ₹20,00,000 → ₹22,15,000.50RSUs held ₹60,000 → ₹1,50,0001 not rated: counted as 63 with a 0% raise: no change',
     )
-    expect(rows()[0]).toHaveTextContent('PersonRatingPromotionSalary nowRaiseNew salaryRSUs last cycleNew RSUsVariable pay')
+    expect(rows()[0]).toHaveTextContent('PersonRatingPromotionSalary nowRaiseNew salaryRSUs heldNew RSUsVariable pay')
     // Promoted: title before under the name, the new title in Promotion.
-    expect(rows()[1]).toHaveTextContent('Aarav SharmaSoftware Engineer9→ Senior Software Engineer₹9,00,000+25%₹11,25,000—₹90,000₹5,00,000')
+    // RSUs carry forward: held before, then the grant and what they hold after.
+    expect(rows()[1]).toHaveTextContent('Aarav SharmaSoftware Engineer9→ Senior Software Engineer₹9,00,000+25%₹11,25,000₹40,000+₹90,000₹1,30,000 held₹5,00,000')
     expect(rows()[2]).toHaveTextContent('Not rated: counted as 6')
     expect(rows()[2]).toHaveTextContent('Half: joined 6–12 months before')
     expect(rows()[2]).toHaveTextContent('—₹8,00,000+2.5%₹8,20,000₹60,000——')

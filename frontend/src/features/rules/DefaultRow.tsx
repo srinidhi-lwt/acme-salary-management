@@ -127,9 +127,9 @@ export function RatingWho({ level, index }: { level: RatingLevel; index: number 
   )
 }
 
-// "gets 14% raise · +5% more if promoted · RSUs 10% of the yearly salary",
-// read only; no promotion or RSU part where there is none.
-export function GivenSentence({ raise, promo, rsu }: { raise: number; promo: number | null; rsu: number }) {
+// "gets 14% raise · +5% more if promoted", read only; no promotion part
+// where there is none. RSUs and variable pay are amounts: overrides only.
+export function GivenSentence({ raise, promo }: { raise: number; promo: number | null }) {
   return (
     <Group gap={10} className={classes.sentence}>
       <span>gets</span>
@@ -139,12 +139,6 @@ export function GivenSentence({ raise, promo, rsu }: { raise: number; promo: num
         <>
           <Dot />
           <span>+{percent(promo)} more if promoted</span>
-        </>
-      )}
-      {!!rsu && (
-        <>
-          <Dot />
-          <span>RSUs {percent(rsu)} of the yearly salary</span>
         </>
       )}
     </Group>

@@ -66,8 +66,9 @@ export type PublicationLine = {
   // One-time cash and the RSU grant's value, in the line's money; null for none.
   variable_pay: number | null
   rsu: number | null
-  // The RSUs from the cycle before; null for none.
-  rsu_before: number | null
+  // The RSUs held before this cycle: every earlier grant added up (RSUs are
+  // carried forward); null for none.
+  rsu_held: number | null
 }
 
 // The review page: one country and one department at a time. Figures,
@@ -99,7 +100,7 @@ export type Publication = {
     salary_after: number
     variable_pay: number
     rsu: number
-    rsu_before: number
+    rsu_held: number
   }[]
   page: number
   per_page: number

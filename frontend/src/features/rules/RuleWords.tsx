@@ -43,8 +43,8 @@ function Joined({ items }: { items: React.ReactNode[] }) {
 }
 
 // "Everyone rated 10 in [India] and every department gets [16%] raise,
-// +[6%] more if promoted, [₹5,00,000] variable pay, RSUs [12%] of the
-// yearly salary." Only the parts the override sets; the rest stay.
+// +[6%] more if promoted, [₹5,00,000] variable pay, [₹2,00,000] more RSUs."
+// Only the parts the override sets; the rest stay.
 export function ExceptionSentence({ line, lists }: { line: ExceptionLine; lists: Lists }) {
   const levels = lists.rating_levels.filter((l) => line.rating_level_ids.includes(l.id))
   const countries = lists.countries.filter((c) => line.country_ids.includes(c.id))
@@ -55,8 +55,8 @@ export function ExceptionSentence({ line, lists }: { line: ExceptionLine; lists:
     parts.push(<>+<PercentWord>{percent(line.promotion_extra_percent)}</PercentWord> more if promoted</>)
   if (line.variable_pay_amount !== null && countries.length === 1)
     parts.push(<><PercentWord>{formatMoney(line.variable_pay_amount, countries[0].currency)}</PercentWord> variable pay</>)
-  if (line.rsu_percent !== null)
-    parts.push(<>RSUs <PercentWord>{percent(line.rsu_percent)}</PercentWord> of the yearly salary</>)
+  if (line.rsu_amount !== null && countries.length === 1)
+    parts.push(<><PercentWord>{formatMoney(line.rsu_amount, countries[0].currency)}</PercentWord> more RSUs</>)
   return (
     <Text component="span" lh={2}>
       Everyone rated <b>{andList(levels.map((l) => String(l.score)))}</b> in{' '}

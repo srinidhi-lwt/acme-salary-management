@@ -36,24 +36,23 @@ export type DefaultLine = {
   // What a promotion adds on top, only for those promoted; null for
   // ratings that can't be promoted.
   promotion_extra_percent: number | null
-  // RSUs, as % of the yearly salary before the raise; 0 = none. Only with
-  // a raise.
-  rsu_percent: number
   // Never in the default: an amount needs one country.
+  rsu_amount?: null
   variable_pay_amount?: null
 }
 
 // An override of the default. An empty country or department list means
 // every one. It sets only the parts it names (null = keep what comes
-// before); a later override wins where they overlap. Variable pay is a
-// fixed amount in one country's money: only with exactly one country.
+// before); a later override wins where they overlap. RSUs and variable pay
+// are fixed amounts in one country's money: only with exactly one country.
+// RSUs are a grant added to what the person holds; variable pay is paid once.
 export type ExceptionLine = {
   rating_level_ids: number[]
   country_ids: number[]
   department_ids: number[]
   raise_percent: number | null
   promotion_extra_percent: number | null
-  rsu_percent: number | null
+  rsu_amount: number | null
   variable_pay_amount: number | null
   // Who applied it and when (rules in force only; absent until applied).
   added?: Added

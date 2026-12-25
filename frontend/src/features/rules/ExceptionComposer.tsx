@@ -168,7 +168,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
                 </Text>
               )}
             </span>
-            {/* Variable pay is an amount in one country's money. */}
+            {/* Variable pay and RSUs are amounts in one country's money. */}
             {country && (
               <>
                 <Dot />
@@ -180,18 +180,15 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
                   onChange={(v) => update({ pay: num(v) })}
                 />
                 <span>variable pay</span>
+                <Dot />
+                <MoneyInput label="RSUs" placeholder="keep" currency={country.currency} value={draft.rsu} onChange={(v) => update({ rsu: num(v) })} />
+                <span>more RSUs</span>
               </>
             )}
-            <Dot />
-            <span>RSUs</span>
-            <PercentInput label="RSUs" placeholder="keep" value={draft.rsu} onChange={(v) => update({ rsu: num(v) })} />
-            <Text component="span" size="sm" c="dimmed">
-              of the yearly salary
-            </Text>
           </Group>
           {!country && (
             <Text size="sm" c="dimmed" data-testid="pay-needs-country">
-              Variable pay is applicable only for a single country.
+              Variable pay and RSUs are applicable only for a single country.
             </Text>
           )}
         </Stack>

@@ -222,7 +222,7 @@ function CycleRules({ page }: { page: Page }) {
                 {page.rating_levels.map((level, index) => {
                   const value = defaults[level.id]
                   const problems = errors.default[String(level.score)]
-                  const set = (key: 'raise' | 'promo' | 'rsu') => (v: string | number) =>
+                  const set = (key: 'raise' | 'promo') => (v: string | number) =>
                     setDefaults({ ...defaults, [level.id]: { ...value, [key]: v === '' ? '' : Number(v) } })
                   return (
                     <div key={level.id} data-testid={`default-${level.score}`} className={classes.row}>
@@ -245,19 +245,12 @@ function CycleRules({ page }: { page: Page }) {
                               </Text>
                             )}
                           </span>
-                          <Dot />
-                          <span>RSUs</span>
-                          <PercentInput label={`Rating ${level.score} RSUs`} placeholder="none" value={value.rsu} onChange={set('rsu')} />
-                          <Text component="span" size="sm" c="dimmed">
-                            of the yearly salary
-                          </Text>
                         </Group>
                       ) : (
                         value.raise !== '' && (
                           <GivenSentence
                             raise={value.raise}
                             promo={value.promo === '' ? null : value.promo}
-                            rsu={value.rsu === '' ? 0 : value.rsu}
                           />
                         )
                       )}

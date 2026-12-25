@@ -194,14 +194,15 @@ function Body({ data, pick, onPick, loading, draft }: BodyProps) {
                 <b>{formatMoney(totals.salary_after, totals.currency)}</b>
               </Text>
               <Text style={NUM}>
+                {/* RSUs are carried forward: held after = held before + the new grants. */}
                 <Text span c="dimmed">
-                  RSUs{' '}
+                  RSUs held{' '}
                 </Text>
-                {formatMoney(totals.rsu_before, totals.currency)}{' '}
+                {formatMoney(totals.rsu_held, totals.currency)}{' '}
                 <Text span c="dimmed">
                   →
                 </Text>{' '}
-                <b>{formatMoney(totals.rsu, totals.currency)}</b>
+                <b>{formatMoney(totals.rsu_held + totals.rsu, totals.currency)}</b>
               </Text>
             </>
           )}
@@ -234,7 +235,7 @@ function Body({ data, pick, onPick, loading, draft }: BodyProps) {
                   New salary
                 </Table.Th>
                 <Table.Th w="9%" ta="right" c="dimmed">
-                  RSUs last cycle
+                  RSUs held
                 </Table.Th>
                 <Table.Th w="9%" ta="right">
                   New RSUs
@@ -290,10 +291,19 @@ function Body({ data, pick, onPick, loading, draft }: BodyProps) {
                     {formatMoney(line.salary_after, line.currency)}
                   </Table.Td>
                   <Table.Td ta="right" c="dimmed" style={NUM}>
-                    {line.rsu_before ? formatMoney(line.rsu_before, line.currency) : <Dash />}
+                    {line.rsu_held ? formatMoney(line.rsu_held, line.currency) : <Dash />}
                   </Table.Td>
                   <Table.Td ta="right" fw={700} style={NUM}>
-                    {line.rsu ? formatMoney(line.rsu, line.currency) : <Dash />}
+                    {line.rsu ? (
+                      <>
+                        +{formatMoney(line.rsu, line.currency)}
+                        <Text size="xs" c="dimmed" fw={400}>
+                          {formatMoney((line.rsu_held ?? 0) + line.rsu, line.currency)} held
+                        </Text>
+                      </>
+                    ) : (
+                      <Dash />
+                    )}
                   </Table.Td>
                   <Table.Td ta="right" fw={700} style={NUM}>
                     {line.variable_pay ? formatMoney(line.variable_pay, line.currency) : <Dash />}

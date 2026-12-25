@@ -10,7 +10,7 @@ import type {
 type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 
 // A raise, what a promotion adds (null where a rating can't be promoted),
-// RSUs (% of salary; 0 = none) and variable pay (an amount; 0 = none).
+// RSUs and variable pay (amounts in the country's money; 0 = none).
 export type Raise = { raise: number; promo: number | null; rsu: number; pay: number }
 // What one country, department and rating gets, in which money, and the
 // last line that covers it: -1 for the default, else the override's index.
@@ -58,7 +58,7 @@ export function evaluate(set: RuleSet, lists: Lists): Map<string, Tile> {
         const tile: Tile = {
           raise: base.raise_percent,
           promo: level.promotion_allowed ? (base.promotion_extra_percent ?? 0) : null,
-          rsu: base.rsu_percent ?? 0,
+          rsu: 0,
           pay: 0,
           from: -1,
           currency: country.currency,
@@ -68,7 +68,7 @@ export function evaluate(set: RuleSet, lists: Lists): Map<string, Tile> {
           tile.from = index
           if (ex.raise_percent !== null) tile.raise = ex.raise_percent
           if (level.promotion_allowed && ex.promotion_extra_percent !== null) tile.promo = ex.promotion_extra_percent
-          if (ex.rsu_percent !== null) tile.rsu = ex.rsu_percent
+          if (ex.rsu_amount !== null) tile.rsu = ex.rsu_amount
           if (ex.variable_pay_amount !== null) tile.pay = ex.variable_pay_amount
         })
         out.set(tileKey(country.id, department.id, level.id), tile)
@@ -196,13 +196,8 @@ export function replacedBy(exceptions: ExceptionLine[], lists: Lists) {
 
 // ---- Editing ----
 
-// The default as typed: raise, promotion and RSU boxes per rating. An
-// empty RSU box means none.
-export type DefaultDraft = Record<number, { raise: number | ''; promo: number | ''; rsu: number | '' }>
-
-// An empty box is none (0); 0 shows as an empty box.
-const orZero = (value: number | '') => (value === '' ? 0 : value)
-const orEmpty = (value: number | undefined) => (value ? value : '')
+// The default as typed: raise and promotion boxes per rating.
+export type DefaultDraft = Record<number, { raise: number | ''; promo: number | '' }>
 
 
 export function defaultDraft(set: RuleSet | null, levels: RatingLevel[]): DefaultDraft {
@@ -215,7 +210,6 @@ export function defaultDraft(set: RuleSet | null, levels: RatingLevel[]): Defaul
         {
           raise: line?.raise_percent ?? '',
           promo: line?.promotion_extra_percent ?? '',
-          rsu: orEmpty(line?.rsu_percent),
         },
       ]
     }),
@@ -227,7 +221,7 @@ export function defaultLines(draft: DefaultDraft, levels: RatingLevel[]) {
   const lines: DefaultLine[] = []
   const missing: number[] = []
   for (const level of levels) {
-    const { raise, promo, rsu } = draft[level.id] ?? { raise: '', promo: '', rsu: '' }
+    const { raise, promo } = draft[level.id] ?? { raise: '', promo: '' }
     if (raise === '' || (level.promotion_allowed && promo === '')) {
       missing.push(level.score)
       continue
@@ -236,7 +230,6 @@ export function defaultLines(draft: DefaultDraft, levels: RatingLevel[]) {
       rating_level_id: level.id,
       raise_percent: raise,
       promotion_extra_percent: level.promotion_allowed ? (promo as number) : null,
-      rsu_percent: orZero(rsu),
     })
   }
   return { lines, missing }
@@ -273,12 +266,12 @@ export function toDraft(line: ExceptionLine): ExceptionDraft {
     department_ids: line.department_ids,
     raise: orKeep(line.raise_percent),
     promo: orKeep(line.promotion_extra_percent),
-    rsu: orKeep(line.rsu_percent),
+    rsu: orKeep(line.rsu_amount),
     pay: orKeep(line.variable_pay_amount),
   }
 }
 
-// The one country an override names, whose money its variable pay is in.
+// The one country an override names, whose money its RSUs and variable pay are in.
 export function oneCountry(draft: Pick<ExceptionDraft, 'country_ids'>, lists: Lists) {
   return draft.country_ids.length === 1 ? lists.countries.find((c) => c.id === draft.country_ids[0]) : undefined
 }
@@ -287,8 +280,10 @@ export function oneCountry(draft: Pick<ExceptionDraft, 'country_ids'>, lists: Li
 export function fromDraft(draft: ExceptionDraft, lists: Lists): { line?: ExceptionLine; missing?: string } {
   if (draft.rating_level_ids.length === 0) return { missing: 'Pick a rating' }
   const promo = promotable(lists, draft.rating_level_ids)
-  const pay = oneCountry(draft, lists) ? draft.pay : ''
-  if ([draft.raise, promo ? draft.promo : '', draft.rsu, pay].every((v) => v === ''))
+  const country = oneCountry(draft, lists)
+  const pay = country ? draft.pay : ''
+  const rsu = country ? draft.rsu : ''
+  if ([draft.raise, promo ? draft.promo : '', rsu, pay].every((v) => v === ''))
     return { missing: 'Type at least one part: raise, promotion, variable pay or RSUs' }
   const order = (ids: number[], list: { id: number }[]) => list.map((x) => x.id).filter((id) => ids.includes(id))
   return {
@@ -298,7 +293,7 @@ export function fromDraft(draft: ExceptionDraft, lists: Lists): { line?: Excepti
       department_ids: order(draft.department_ids, lists.departments),
       raise_percent: orNull(draft.raise),
       promotion_extra_percent: promo ? orNull(draft.promo) : null,
-      rsu_percent: orNull(draft.rsu),
+      rsu_amount: orNull(rsu),
       variable_pay_amount: orNull(pay),
     },
   }
@@ -314,7 +309,7 @@ export const sameLine = (a: ExceptionLine, b: ExceptionLine) => JSON.stringify(p
 // Only the parts a default line sets: the server also sends an empty
 // variable_pay_amount, which a typed default never has.
 const plainDefault = (lines: RuleSet['default']) =>
-  lines.map((l) => [l.rating_level_id, l.raise_percent, l.promotion_extra_percent ?? null, l.rsu_percent ?? 0])
+  lines.map((l) => [l.rating_level_id, l.raise_percent, l.promotion_extra_percent ?? null])
 
 export const sameDefault = (a: RuleSet['default'] | undefined, b: RuleSet['default']) =>
   !!a && JSON.stringify(plainDefault(a)) === JSON.stringify(plainDefault(b))

@@ -26,7 +26,7 @@ const cells = (t: Tile) => [
   percent(t.raise),
   t.promo === null ? '–' : `+${percent(t.promo)}`,
   t.pay ? formatMoney(t.pay, t.currency) : '–',
-  t.rsu ? percent(t.rsu) : '–',
+  t.rsu ? formatMoney(t.rsu, t.currency) : '–',
 ]
 
 // Before saving: one table per country, every rating for every department,

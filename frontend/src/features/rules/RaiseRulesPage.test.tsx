@@ -17,14 +17,14 @@ const raised: ReviewCycleSummary = {
 
 const lastYear: RuleSet = {
   default: [
-    { rating_level_id: 1, raise_percent: 0, promotion_extra_percent: null, rsu_percent: 0 },
-    { rating_level_id: 3, raise_percent: 7, promotion_extra_percent: null, rsu_percent: 0 },
-    { rating_level_id: 5, raise_percent: 14, promotion_extra_percent: 5, rsu_percent: 0 },
+    { rating_level_id: 1, raise_percent: 0, promotion_extra_percent: null, },
+    { rating_level_id: 3, raise_percent: 7, promotion_extra_percent: null, },
+    { rating_level_id: 5, raise_percent: 14, promotion_extra_percent: 5, },
   ],
   exceptions: [],
 }
 const germanyNine = {
-  rating_level_ids: [5], country_ids: [3], department_ids: [], raise_percent: 12, promotion_extra_percent: 5, rsu_percent: null,
+  rating_level_ids: [5], country_ids: [3], department_ids: [], raise_percent: 12, promotion_extra_percent: 5, rsu_amount: null,
   variable_pay_amount: null,
 }
 
@@ -197,32 +197,32 @@ describe('Appraisal rules page', () => {
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
     expect(body(fetchMock).exceptions).toEqual([
       {
-        rating_level_ids: [5], country_ids: [3], department_ids: [2], raise_percent: 12, promotion_extra_percent: 6, rsu_percent: null,
+        rating_level_ids: [5], country_ids: [3], department_ids: [2], raise_percent: 12, promotion_extra_percent: 6, rsu_amount: null,
         variable_pay_amount: null,
       },
     ])
   })
 
-  it('adds variable pay for one country and RSUs to an override, keeping its raise; RSUs to the default; sends them', async () => {
+  it('adds variable pay and RSUs, amounts for one country, to an override, keeping its raise; none in the default; sends them', async () => {
     const fetchMock = fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await pickOverride({ ratings: [9], countries: ['Germany'], pay: '7000', rsu: '12' })
+    expect(screen.queryByRole('textbox', { name: /Rating \d+ RSUs/ })).not.toBeInTheDocument()
+    await pickOverride({ ratings: [9], countries: ['Germany'], pay: '7000', rsu: '12000' })
     expect(screen.getByTestId('impact')).toHaveTextContent(
       /^Changes the rules for 52 people$/,
     )
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
     expect(screen.getByTestId('exception')).toHaveTextContent(
-      'Everyone rated 9 in Germany and every department gets 7.000 € variable pay, RSUs 12% of the yearly salary.',
+      'Everyone rated 9 in Germany and every department gets 7.000 € variable pay, 12.000 € more RSUs.',
     )
     expect(document.body).not.toHaveTextContent(/bonus/i)
 
-    await userEvent.type(screen.getByRole('textbox', { name: 'Rating 7 RSUs' }), '5')
     await applyAndSave()
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
-    expect(body(fetchMock).default.map((d: { rsu_percent: number }) => d.rsu_percent)).toEqual([0, 5, 0])
+    expect(body(fetchMock).default.every((d: object) => !('rsu_amount' in d))).toBe(true)
     expect(body(fetchMock).exceptions[0]).toMatchObject({
-      raise_percent: null, promotion_extra_percent: null, variable_pay_amount: 7000, rsu_percent: 12,
+      raise_percent: null, promotion_extra_percent: null, variable_pay_amount: 7000, rsu_amount: 12000,
     })
   })
 
@@ -233,17 +233,17 @@ describe('Appraisal rules page', () => {
     await pickOverride({ ratings: [9], countries: ['Germany'] })
     const willGet = screen.getByTestId('will-get')
     expect(willGet).toHaveTextContent(
-      'Rated 9 in Germany · every department will get 14% raise · +5% more if promoted · no variable pay · no RSUs',
+      'Rated 9 in Germany · every department will get 14% raise · +5% more if promoted · no variable pay · no new RSUs',
     )
     expect(willGet.querySelectorAll('[data-changed="true"]')).toHaveLength(0)
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Raise' }), '16')
-    await userEvent.type(screen.getByRole('textbox', { name: 'RSUs' }), '8')
+    await userEvent.type(screen.getByRole('textbox', { name: 'RSUs' }), '8000')
     expect(screen.getByTestId('was-raise')).toHaveTextContent('14%')
     expect(screen.getByTestId('was-rsu')).toHaveTextContent('none')
     expect(willGet.querySelector('[data-part="raise"]')).toHaveAttribute('data-changed', 'true')
     expect(willGet.querySelector('[data-part="raise"]')).toHaveTextContent('16% raise')
-    expect(willGet.querySelector('[data-part="rsu"]')).toHaveTextContent('RSUs 8% of the yearly salary')
+    expect(willGet.querySelector('[data-part="rsu"]')).toHaveTextContent('8.000 € more RSUs')
     expect(willGet.querySelector('[data-part="promo"]')).toHaveAttribute('data-changed', 'false')
     expect(willGet.querySelector('[data-part="pay"]')).toHaveAttribute('data-changed', 'false')
   })
@@ -256,7 +256,7 @@ describe('Appraisal rules page', () => {
 
     await pickOverride({ ratings: [9], countries: ['Canada'] })
     expect(screen.getByTestId('will-get')).toHaveTextContent(
-      'Rated 9 in Canada · every department will get 12–14% raise · +5% more if promoted · no variable pay · no RSUs',
+      'Rated 9 in Canada · every department will get 12–14% raise · +5% more if promoted · no variable pay · no new RSUs',
     )
   })
 
@@ -299,14 +299,15 @@ describe('Appraisal rules page', () => {
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
   })
 
-  it('offers variable pay only once a country is picked', async () => {
+  it('offers variable pay and RSUs only once a country is picked', async () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
     await pickOverride({ ratings: [9] })
     expect(screen.queryByRole('textbox', { name: 'Variable pay' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'RSUs' })).not.toBeInTheDocument()
     // A plain line under the sentence, not a warning inside it.
-    expect(screen.getByTestId('pay-needs-country')).toHaveTextContent('Variable pay is applicable only for a single country.')
+    expect(screen.getByTestId('pay-needs-country')).toHaveTextContent('Variable pay and RSUs are applicable only for a single country.')
     expect(screen.getByTestId('pay-needs-country').closest('.' + 'mantine-Group-root')).toBeNull()
     // Nothing typed yet: no line under the form, and nothing to add.
     expect(screen.queryByTestId('impact')).not.toBeInTheDocument()
@@ -318,9 +319,7 @@ describe('Appraisal rules page', () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await pickOverride({ ratings: [5], rsu: '5' })
-    // No country picked yet: the same line shows.
-    expect(screen.getByTestId('pay-needs-country')).toBeInTheDocument()
+    await pickOverride({ ratings: [5], countries: ['Germany'], rsu: '5000' })
     expect(screen.getByTestId('impact')).toHaveTextContent("Rating 5 gets no raise, so it can't get RSUs or variable pay")
     expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeDisabled()
   })
@@ -454,7 +453,7 @@ describe('Appraisal rules page', () => {
       'The promotion % is added only for people who are promoted.',
       'People who joined 6 to 12 months before the raise get half of everything: raise, promotion, variable pay and RSUs.',
       "Variable pay is a fixed amount in one country's money, so only an override for one country can set it. It is paid once and never added to the salary.",
-      'RSUs are a % of the yearly salary before the raise, granted once and never added to the salary.',
+      'RSUs are also a fixed amount in one country\'s money, set only by an override for one country. Each grant is added to the RSUs the person already holds, and never to the salary.',
       'Apply saves the rules; pay changes only when you publish the cycle.',
     ])
     // Said once, in the panel: the old caption and hint lines are gone.
