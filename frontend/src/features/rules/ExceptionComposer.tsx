@@ -45,7 +45,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
   const [opened, setOpened] = useState(editing !== null)
   const update = (patch: Partial<ExceptionDraft>) => setDraft((d) => ({ ...d, ...patch }))
 
-  const { line, missing: notReady } = fromDraft(draft, lists)
+  const { line } = fromDraft(draft, lists)
   const promo = needsPromotion(draft, lists)
   const country = oneCountry(draft, lists)
   const before = evaluate(set, lists)
@@ -57,9 +57,6 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
   const now = after ? summarize(after, draft, lists) : was
   // RSUs or variable pay where the raise is 0%: refused.
   const noRaise = after ? extrasWithoutRaise(after, lists) : []
-  const missing = noRaise.length
-    ? `Rating ${andList(noRaise.map(String))} gets no raise, so it can't get RSUs or variable pay`
-    : notReady
   const change = after && !noRaise.length ? diff(before, after, people) : null
   const num = (v: string | number) => (v === '' ? '' : Number(v))
   const idList = (ids: number[]) => ids.map(String)
@@ -172,15 +169,15 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
               Variable pay is applicable only for a single country.
             </Text>
           )}
-          <Text size="xs" c="dimmed">
-            An empty box keeps what the rules above give · grey = stays the same · purple = changed by this rule · crossed out = what it replaces
-          </Text>
         </Stack>
 
+        {/* Nothing to say until the override is complete: the sentence above shows it. */}
         {change === null ? (
-          <Text size="sm" c="dimmed" data-testid="impact">
-            {missing}
-          </Text>
+          noRaise.length > 0 && (
+            <Text size="sm" c="red.7" data-testid="impact">
+              Rating {andList(noRaise.map(String))} gets no raise, so it can't get RSUs or variable pay
+            </Text>
+          )
         ) : !change.any ? (
           <Alert color="yellow" variant="light" data-testid="impact" title="Same as now: nothing would change">
             Not needed.

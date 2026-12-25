@@ -269,7 +269,10 @@ describe('Appraisal rules page', () => {
     // A plain line under the sentence, not a warning inside it.
     expect(screen.getByTestId('pay-needs-country')).toHaveTextContent('Variable pay is applicable only for a single country.')
     expect(screen.getByTestId('pay-needs-country').closest('.' + 'mantine-Group-root')).toBeNull()
-    expect(screen.getByTestId('impact')).toHaveTextContent('Type at least one part')
+    // Nothing typed yet: no line under the form, and nothing to add.
+    expect(screen.queryByTestId('impact')).not.toBeInTheDocument()
+    expect(screen.queryByText(/An empty box keeps/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeDisabled()
   })
 
   it('refuses RSUs or variable pay where there is no raise', async () => {
