@@ -151,7 +151,15 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
                 onChange={(v) => update({ pay: num(v) })}
               />
             ) : (
-              <Text component="span" size="sm" c="dimmed" data-testid="pay-needs-country">
+              // Grey while no country is picked; red once two or more are: variable pay can't apply.
+              <Text
+                component="span"
+                size="sm"
+                c={draft.country_ids.length > 1 ? 'red.7' : 'dimmed'}
+                fw={draft.country_ids.length > 1 ? 600 : undefined}
+                data-testid="pay-needs-country"
+                data-warn={draft.country_ids.length > 1}
+              >
                 variable pay: pick one country
               </Text>
             )}
