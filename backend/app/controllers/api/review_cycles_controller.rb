@@ -72,6 +72,11 @@ module Api
       else
         render json: { errors: publication.problems }, status: :unprocessable_content
       end
+    rescue ActiveRecord::ActiveRecordError => e
+      # The save is one transaction, so a failure part way leaves nothing.
+      Rails.logger.error("Publishing #{cycle&.name} failed: #{e.class}: #{e.message}")
+      render json: { errors: [ "Publishing stopped part way, so nothing was saved and #{cycle&.name} is still a draft. Please try again." ] },
+             status: :internal_server_error
     end
 
     private

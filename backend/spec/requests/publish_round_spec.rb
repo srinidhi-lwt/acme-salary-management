@@ -94,6 +94,17 @@ RSpec.describe "Publish a raise round", type: :request do
     expect(response.parsed_body["errors"]).to eq([ "FY 2026–27 is already published" ])
   end
 
+  it "says nothing was saved when publishing fails part way" do
+    allow(SalaryHistory).to receive(:insert_all!).and_raise(ActiveRecord::StatementInvalid, "disk I/O error")
+
+    expect { post "/api/review_cycles/#{cycle.id}/publish" }.not_to change(SalaryHistory, :count)
+    expect(response).to have_http_status(:internal_server_error)
+    expect(response.parsed_body["errors"]).to eq(
+      [ "Publishing stopped part way, so nothing was saved and FY 2026–27 is still a draft. Please try again." ]
+    )
+    expect(cycle.reload.status).to eq("draft")
+  end
+
   it "shows a published cycle's pay changes from the saved lines: the same as the review before publishing" do
     pairs = [ {}, { country_id: india.id, department_id: engineering.id }, { country_id: india.id, department_id: engineering.id, page: 2 } ]
     reviewed = pairs.map { |params| review(params) }
