@@ -6,7 +6,7 @@ import { useState } from 'react'
 import type { ReviewCycle } from '../../api/raiseRules'
 import type { Publication, PublicationFilters } from '../../api/rounds'
 import { fetchPublication, NOT_RATED_SCORE, NOT_RATED_TEXT, publishRound } from '../../api/rounds'
-import { formatDate, formatMoney } from '../../lib/format'
+import { formatDate, formatDateTime, formatMoney } from '../../lib/format'
 import { percent } from '../rules/ruleSet'
 
 const NUM = { whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } as const
@@ -24,6 +24,67 @@ export function PublishRound({ cycle, hasRules }: { cycle: ReviewCycle; hasRules
       </Button>
       {opened && <PublishModal cycle={cycle} onClose={() => setOpened(false)} />}
     </>
+  )
+}
+
+// A published cycle: "See its pay changes" shows what it added, read from
+// the pay lines it saved, the same way the review showed them. Read only.
+export function PayChanges({ cycle }: { cycle: ReviewCycle }) {
+  const [opened, setOpened] = useState(false)
+  return (
+    <>
+      <Button onClick={() => setOpened(true)}>See its pay changes</Button>
+      {opened && <PayChangesModal cycle={cycle} onClose={() => setOpened(false)} />}
+    </>
+  )
+}
+
+function PayChangesModal({ cycle, onClose }: { cycle: ReviewCycle; onClose: () => void }) {
+  const [filters, setFilters] = useState<PublicationFilters>({ countryId: null, departmentId: null })
+  const saved = useQuery({
+    queryKey: ['publication', cycle.id, filters],
+    queryFn: () => fetchPublication(cycle.id, filters),
+    placeholderData: keepPreviousData,
+  })
+  const data = saved.data
+  return (
+    <Modal
+      opened
+      onClose={onClose}
+      size="80rem"
+      title={`${cycle.name} pay changes`}
+      styles={{ title: { fontSize: 'var(--mantine-h3-font-size)', fontWeight: 700 } }}
+    >
+      <Stack gap="md">
+        {saved.isError ? (
+          <Alert color="red">Couldn't load the pay changes. Please try again.</Alert>
+        ) : !data ? (
+          <Skeleton height={240} />
+        ) : (
+          <>
+            <Group gap="sm">
+              <Badge color="green" variant="light" tt="none">
+                Published · read only
+              </Badge>
+              <Text size="sm" c="dimmed" data-testid="published-by">
+                {data.published?.by && data.published.at ? (
+                  <>
+                    Published by <b>{data.published.by}</b> on {formatDateTime(data.published.at)} ·{' '}
+                  </>
+                ) : null}
+                in force from {formatDate(cycle.raise_effective_on)}
+              </Text>
+            </Group>
+            <PreviewBody data={data} cycle={cycle} filters={filters} onFilter={setFilters} published />
+          </>
+        )}
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onClose}>
+            Close
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
   )
 }
 
@@ -86,9 +147,13 @@ type BodyProps = {
   cycle: ReviewCycle
   filters: PublicationFilters
   onFilter: (filters: PublicationFilters) => void
+  // What a published cycle added, rather than what publishing would add.
+  published?: boolean
 }
 
-function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
+// The figures, totals and lines: the review before publishing and the pay
+// changes after it show the same body.
+function PreviewBody({ data, cycle, filters, onFilter, published = false }: BodyProps) {
   const options = (list: Publication['countries']) => list.map((x) => ({ value: String(x.id), label: `${x.name} · ${x.people}` }))
   if (data.problems.length > 0) {
     return (
@@ -125,7 +190,8 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
         />
         {filtered && (
           <Text size="sm" c="dimmed" pb={8} data-testid="showing">
-            Showing {data.people} of {data.all_people} · publishing adds all {data.all_people}
+            Showing {data.people} of {data.all_people}
+            {!published && ` · publishing adds all ${data.all_people}`}
           </Text>
         )}
       </Group>
@@ -136,7 +202,7 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
       </Text>
 
       <SimpleGrid cols={3} spacing="md">
-        <Figure value={data.people} label="get a new pay line" />
+        <Figure value={data.people} label={published ? 'got a new pay line' : 'get a new pay line'} />
         <Figure value={data.promotions} label="of them promoted" />
         <Figure value={data.unchanged} label="0% raise: no line" />
       </SimpleGrid>
@@ -146,7 +212,7 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
           <Table.Tr>
             <Table.Th>Currency</Table.Th>
             <Table.Th ta="right">People</Table.Th>
-            <Table.Th ta="right">Yearly pay now</Table.Th>
+            <Table.Th ta="right">{published ? 'Yearly pay before' : 'Yearly pay now'}</Table.Th>
             <Table.Th ta="right">From {formatDate(cycle.raise_effective_on)}</Table.Th>
             <Table.Th ta="right">Variable pay</Table.Th>
             <Table.Th ta="right">RSUs</Table.Th>
@@ -182,7 +248,7 @@ function PreviewBody({ data, cycle, filters, onFilter }: BodyProps) {
               <Table.Th>Person</Table.Th>
               <Table.Th>Rating</Table.Th>
               <Table.Th>Title</Table.Th>
-              <Table.Th ta="right">Now</Table.Th>
+              <Table.Th ta="right">{published ? 'Before' : 'Now'}</Table.Th>
               <Table.Th ta="right">Raise</Table.Th>
               <Table.Th ta="right">New</Table.Th>
               <Table.Th ta="right">Variable pay</Table.Th>

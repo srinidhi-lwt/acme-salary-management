@@ -69,6 +69,8 @@ export type PublicationLine = {
 // Figures, totals and lines are for the country and department picked;
 // publishing always adds all_people's lines.
 export type Publication = {
+  // A published cycle: who published it and when; null for a draft.
+  published: { by: string | null; at: string | null } | null
   problems: string[]
   all_people: number
   people: number

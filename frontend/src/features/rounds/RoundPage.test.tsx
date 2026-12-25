@@ -124,6 +124,7 @@ describe('Appraisal cycles', () => {
 
 describe('Publishing a cycle', () => {
   const preview = {
+    published: null as { by: string; at: string } | null,
     problems: [], all_people: 2, people: 2, promotions: 1, not_rated: 1, unchanged: 1,
     countries: [{ id: 2, name: 'India', people: 2 }],
     departments: [{ id: 1, name: 'Engineering', people: 2 }],
@@ -206,5 +207,38 @@ describe('Publishing a cycle', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Publish cycle' }))
     expect(await screen.findByTestId('problems')).toHaveTextContent('Aarav Sharma already has pay from 1 Apr 2027')
     expect(screen.getByRole('button', { name: 'Yes, publish' })).toBeDisabled()
+  })
+
+  it('shows a published cycle its pay changes, read only: same figures, who published it and when, only Close', async () => {
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
+      if (url.includes('/publication')) return Response.json({ ...preview, published: { by: 'Meera Iyer', at: '2026-12-25T10:12:00Z' } })
+      return Response.json({
+        ...page,
+        review_cycle: { ...page.review_cycle, status: 'raised' },
+        rules: { applied_by: 'Meera Iyer', applied_at: '2026-12-23T10:00:00Z' },
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderWithProviders(<RoundPage id={15} />)
+
+    // Published: no Publish button; See its pay changes beside the rules.
+    const open = await screen.findByRole('button', { name: 'See its pay changes' })
+    expect(screen.queryByRole('button', { name: 'Publish cycle' })).not.toBeInTheDocument()
+    expect(open.parentElement).toContainElement(screen.getByRole('button', { name: 'See its appraisal rules' }))
+
+    await userEvent.click(open)
+    expect(await screen.findByRole('heading', { name: 'FY 2026–27 pay changes' })).toBeInTheDocument()
+    expect(screen.getByTestId('published-by')).toHaveTextContent('Published by Meera Iyer on 25 Dec 2026, 15:42 IST · in force from 1 Apr 2027')
+    expect(screen.getByText('Published · read only')).toBeInTheDocument()
+    expect(screen.getByText('got a new pay line')).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'By currency' })).toHaveTextContent('Yearly pay before')
+    const lines = screen.getByRole('table', { name: 'New pay lines' })
+    expect(within(lines).getAllByRole('row')[0]).toHaveTextContent('Before')
+    expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('₹12,00,000+19%₹14,28,000₹1,44,000₹72,000')
+    // Read only: Close, no Yes.
+    expect(screen.queryByRole('button', { name: 'Yes, publish' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'FY 2026–27 pay changes' })).not.toBeInTheDocument())
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
   })
 })
