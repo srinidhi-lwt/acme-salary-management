@@ -32,7 +32,8 @@ class RaiseRuleLine < ApplicationRecord
   PERCENTS.each do |field|
     validates field, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100 }, allow_nil: true
   end
-  validates(*AMOUNTS, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true)
+  # Below the most the column can hold.
+  validates(*AMOUNTS, numericality: { greater_than_or_equal_to: 0, less_than: 10**12 }, allow_nil: true)
   validate :whole_hundredths
   validate :amounts_in_one_country
   validate :sets_something

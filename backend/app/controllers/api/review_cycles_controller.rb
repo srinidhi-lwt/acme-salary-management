@@ -67,7 +67,7 @@ module Api
       cycle = find_cycle or return
       publication = RoundPublication.new(cycle:, user: current_user)
       if publication.publish!
-        render json: { published: publication.lines.size, review_cycle: ReviewCycleSerializer.new(cycle.reload).as_json },
+        render json: { published: publication.lines.size, set_aside: publication.set_aside.size, review_cycle: ReviewCycleSerializer.new(cycle.reload).as_json },
                status: :created
       else
         render json: { errors: publication.problems }, status: :unprocessable_content
@@ -103,11 +103,14 @@ module Api
       department_id = picked_id(:department_id, departments)
       shown = in_country.select { |l| department_of[l].id == department_id }.sort_by { |l| l.employee.full_name }
       rsus_held = rsus_held_before(shown.map { |l| l.employee.id }, cycle)
-      page = [ params[:page].to_i, 1 ].max
+      page = text(:page).to_i.clamp(1, EmployeeSearch::MAX_PAGE)
       money = ->(amount) { SalaryHistory.money(amount) }
       {
         published: publication.is_a?(PublishedRound) ? { by: publication.published_by, at: publication.published_at } : nil,
         problems: publication.problems,
+        # Whole months from today to the raise date: publishing now is this early.
+        months_early: cycle.draft? ? cycle.months_until_raise : 0,
+        set_aside: publication.set_aside.map { |s| { employee_id: s.employee.id, full_name: s.employee.full_name, reason: s.reason } },
         all_people: lines.size,
         all_promotions: lines.count(&:promoted?),
         country_id:, department_id:, countries:, departments:,
@@ -140,7 +143,7 @@ module Api
 
     # The id the page asked for, if it is one of the choices; else the first.
     def picked_id(key, choices)
-      asked = params[key].presence&.to_i
+      asked = text(key).presence&.to_i
       choices.any? { |c| c[:id] == asked } ? asked : choices.first&.dig(:id)
     end
 

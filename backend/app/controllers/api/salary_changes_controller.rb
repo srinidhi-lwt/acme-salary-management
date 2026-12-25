@@ -9,7 +9,7 @@ module Api
       change = SalaryChange.new(
         employee:, recorded_by: current_user,
         reason: text(:reason),
-        added_on: Date.iso8601(text(:added_on).to_s, exception: false),
+        added_on: date(:added_on),
         annual_salary: Integer(params[:annual_salary].to_s, 10, exception: false),
         job_title: JobTitle.find_by(id: params[:job_title_id].to_s.presence),
         note: text(:note)

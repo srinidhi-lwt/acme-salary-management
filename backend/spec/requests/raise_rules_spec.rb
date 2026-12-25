@@ -93,6 +93,14 @@ RSpec.describe "Raise rules", type: :request do
     expect(RaiseRuleBatch.count).to eq(0)
   end
 
+  it "says what is missing when the rows aren't rules, instead of failing" do
+    [ [ "x" ], "x", 5, nil ].each do |nonsense|
+      post "/api/review_cycles/#{cycle.id}/raise_rule_batches", params: { default: nonsense, exceptions: nonsense }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
   it "refuses rules for a raised cycle" do
     raised = create(:review_cycle, :raised, created_by: User.first)
 

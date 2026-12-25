@@ -14,6 +14,20 @@ module Api
       render json: EmployeeSearch.new(params).stats
     end
 
+    EXPORT_HEADINGS = [ "Code", "Name", "Email", "Status", "Country", "Department", "Job title", "Employment type", "Joined",
+                        "Last working day", "Currency", "Yearly salary" ].freeze
+    STATUS_TEXT = { "active" => "Active", "on_notice" => "On notice", "exited" => "Left" }.freeze
+
+    # GET /api/employees/export: everyone the same filters find, for Excel.
+    def export
+      rows = EmployeeSearch.new(params).everyone.map do |e|
+        [ e.code, e.full_name, e.email, STATUS_TEXT.fetch(e.status), e.country.name, e.department.name, e.job_title.title,
+          e.employment_type == "contractor" ? "Contractor" : "Full-time", e.joined_on, e.exited_on, e.current_salary.currency,
+          e.current_salary.annual_salary ]
+      end
+      send_spreadsheet("people-and-salaries", EXPORT_HEADINGS, rows)
+    end
+
     # One person with their whole pay history, oldest first, as recorded.
     def show
       employee = Employee.includes(:country, current_salary: { job_title: :department }).find_by(id: params[:id])
@@ -60,6 +74,8 @@ module Api
         reasons: SalaryChange.reasons_for(employee),
         months: SalaryChange.months_for(employee),
         max_change_percent: SalaryChange::MAX_CHANGE_PERCENT,
+        # The most a raise can be from each month, after recent raises.
+        highest_by_month: SalaryChange.highest_by_month(employee),
         base: { annual_salary: SalaryHistory.money(current.annual_salary), added_on: current.added_on, job_title: current.job_title.title,
                 upcoming: current.added_on > Date.current },
         current_job_title_id: current.job_title_id,

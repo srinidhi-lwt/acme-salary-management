@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe "Publish a raise round", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   before do
     ReferenceData.load!
     SampleData::Generator.new(count: 20, as_of: Date.new(2026, 12, 23), random: Random.new(42), people: PlayPeople::LIST).write!
@@ -95,6 +97,22 @@ RSpec.describe "Publish a raise round", type: :request do
     expect(response.parsed_body["errors"]).to eq([ "FY 2026–27 is already published" ])
   end
 
+  it "says who is set aside and why, and how many months early it is" do
+    aarav = Employee.find_by!(full_name: "Aarav Sharma")
+    create(:salary_history, employee: aarav, job_title: aarav.current_salary.job_title, annual_salary: 2_000_000,
+                            added_on: cycle.raise_effective_on, reason: "annual_raise")
+
+    travel_to(Time.zone.local(2026, 12, 25, 10)) do
+      expect(review).to include("months_early" => 3, "all_people" => 13, "problems" => [], "set_aside" => [
+        { "employee_id" => aarav.id, "full_name" => "Aarav Sharma", "reason" => "Already has pay from 1 Apr 2027" }
+      ])
+    end
+    travel_to(Time.zone.local(2027, 3, 2, 10)) { expect(review["months_early"]).to eq(0) }
+
+    post "/api/review_cycles/#{cycle.id}/publish"
+    expect(response.parsed_body).to include("published" => 13, "set_aside" => 1)
+  end
+
   it "says nothing was saved when publishing fails part way" do
     allow(SalaryHistory).to receive(:insert_all!).and_raise(ActiveRecord::StatementInvalid, "disk I/O error")
 
@@ -115,7 +133,8 @@ RSpec.describe "Publish a raise round", type: :request do
     cycle.update_column(:updated_at, 1.day.from_now) # rules move on; the saved lines don't
 
     published = pairs.map { |params| review(params) }
-    expect(published.map { |body| body.except("published") }).to eq(reviewed.map { |body| body.except("published") })
+    aside = %w[published months_early] # who published it, and how early it would be
+    expect(published.map { |body| body.except(*aside) }).to eq(reviewed.map { |body| body.except(*aside) })
     expect(published.first["published"]).to include("by" => User.first.name)
     expect(Time.zone.parse(published.first.dig("published", "at"))).to be_within(1.minute).of(Time.current)
   end

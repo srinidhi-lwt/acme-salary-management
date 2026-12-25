@@ -25,6 +25,15 @@ RSpec.describe "Record pay change API", type: :request do
     expect(employee.salary_histories.last).to have_attributes(reason: "promotion", added_on: this_month, recorded_by: meera)
   end
 
+  it "says a date is missing when it makes no sense, instead of failing" do
+    [ "32/13/2026", "2026-13-32", "", [ "2026-12-01" ] ].each do |nonsense|
+      record(reason: "annual_raise", added_on: nonsense, annual_salary: 1_000_000)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body["field_errors"]).to include("added_on" => [ "Added on can't be blank" ])
+    end
+  end
+
   it "returns each problem under its field" do
     record(reason: "annual_raise", added_on: (this_month + 3).iso8601, annual_salary: 2_000_000)
 
@@ -44,6 +53,7 @@ RSpec.describe "Record pay change API", type: :request do
                                "current_job_title_id" => manager.id)
     expect(options["months"].first).to eq(this_month.months_since(3).iso8601)
     expect(options["months"].last).to eq(this_month.months_ago(2).iso8601)
+    expect(options["highest_by_month"]).to include(this_month.iso8601 => 1_222_000)
     expect(options["base"]).to include("annual_salary" => 940_000, "job_title" => "Operations Manager", "upcoming" => false)
     expect(options["promotion_titles"]).to eq([ { "id" => head.id, "title" => "Operations Head" } ])
     expect(options["correction_titles"].map { |t| t["title"] }).to eq([ "Operations Associate", "Operations Manager", "Operations Head" ])

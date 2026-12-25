@@ -7,6 +7,18 @@ class ApplicationController < ActionController::API
     @current_user ||= User.order(:id).first or raise "No users: run bin/rails db:seed"
   end
 
+  # A download that opens in Excel, named with today's date.
+  def send_spreadsheet(name, headings, rows)
+    send_data Spreadsheet.build(headings, rows), type: "text/csv; charset=utf-8", filename: "#{name}-#{Date.current.iso8601}.csv"
+  end
+
   # Only plain values: anything else (an array, a hash) is treated as missing.
   def text(key) = params[key].is_a?(String) ? params[key] : nil
+
+  # A YYYY-MM-DD date; anything else is treated as missing.
+  def date(key)
+    Date.iso8601(text(key).to_s)
+  rescue Date::Error
+    nil
+  end
 end

@@ -21,14 +21,17 @@ module Api
 
     private
 
+    # The rows sent under a key; anything that isn't a row is left out.
+    def rows(key) = Array(params[key]).grep(ActionController::Parameters)
+
     def default_params
-      Array(params[:default]).map do |row|
+      rows(:default).map do |row|
         row.permit(:rating_level_id, *RaiseRuleLine::PERCENTS).to_h.symbolize_keys
       end
     end
 
     def exception_params
-      Array(params[:exceptions]).map do |row|
+      rows(:exceptions).map do |row|
         row.permit(*RaiseRuleLine::VALUES, rating_level_ids: [], country_ids: [], department_ids: [])
            .to_h.symbolize_keys
       end

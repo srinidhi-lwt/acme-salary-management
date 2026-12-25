@@ -4,7 +4,14 @@ Rails.application.routes.draw do
   namespace :api do
     resources :employees, only: %i[index show] do
       get :stats, on: :collection
+      get :export, on: :collection
       resources :salary_changes, only: %i[create]
+    end
+    resource :pay_insights, only: %i[show] do
+      get :export
+    end
+    resources :pay_changes, only: %i[index] do
+      get :export, on: :collection
     end
     resource :filter_options, only: %i[show]
     resource :me, only: %i[show], controller: :me
