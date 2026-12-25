@@ -17,12 +17,14 @@ class RaiseRound
 
   # Each person's place in the cycle, for a query on people(cycle).
   def self.bucket_sql(cycle)
-    raise_on = ActiveRecord::Base.connection.quote(cycle.raise_effective_on.iso8601)
+    quote = ->(date) { ActiveRecord::Base.connection.quote(date.iso8601) }
+    leaving_before = quote.(cycle.raise_effective_on + NOTICE_DAYS)
+    joined_after = quote.(cycle.raise_effective_on.months_ago(SETTLED_MONTHS))
     <<~SQL.squish
       CASE
         WHEN employees.last_working_day IS NOT NULL
-          AND employees.last_working_day < date(#{raise_on}, '+#{NOTICE_DAYS} days') THEN 'on_notice'
-        WHEN employees.joined_on > date(#{raise_on}, '-#{SETTLED_MONTHS} months') THEN 'too_new'
+          AND employees.last_working_day < #{leaving_before} THEN 'on_notice'
+        WHEN employees.joined_on > #{joined_after} THEN 'too_new'
         ELSE 'in_round'
       END
     SQL

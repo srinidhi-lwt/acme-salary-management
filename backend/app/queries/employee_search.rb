@@ -93,8 +93,8 @@ class EmployeeSearch
   end
 
   def years_before_end(years)
-    today_sql = Employee.connection.quote(today.iso8601)
-    "date(MIN(COALESCE(employees.last_working_day, #{today_sql}), #{today_sql}), '-#{Integer(years)} years')"
+    today_sql = "CAST(#{Employee.connection.quote(today.iso8601)} AS date)"
+    "CAST(LEAST(COALESCE(employees.last_working_day, #{today_sql}), #{today_sql}) - INTERVAL '#{Integer(years)} years' AS date)"
   end
 
   # Digits or an ACM- code find that one person; anything else matches
