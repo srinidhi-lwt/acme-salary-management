@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ExceptionLine, RaiseRulesPage, ReviewCycleSummary, RuleSet } from '../../api/raiseRules'
 import {
+  clashes,
   defaultCycle,
   defaultLines,
   diff,
@@ -15,6 +16,7 @@ import {
   replacedBy,
   sameRuleSet,
   summarize,
+  takenPairs,
   tileKey,
 } from './ruleSet'
 import type { ExceptionDraft } from './ruleSet'
@@ -209,5 +211,22 @@ describe('oneRatingEach', () => {
     expect(split.map((l) => l.rating_level_ids)).toEqual([[3], [4]])
     const raises = (set: RuleSet) => [...evaluate(set, lists).values()].map(({ from: _from, ...rest }) => rest)
     expect(raises({ ...base, exceptions: split })).toEqual(raises({ ...base, exceptions: [old] }))
+  })
+})
+
+describe('takenPairs and clashes', () => {
+  it('finds the countries and departments another override already names for the same rating', () => {
+    const lines = [
+      ex({ rating_level_ids: [4], country_ids: [1], department_ids: [1] }), // 10 · India · Engineering
+      ex({ rating_level_ids: [4], country_ids: [], department_ids: [2] }), // 10 · every country · Sales
+      ex({ rating_level_ids: [3], country_ids: [1], department_ids: [1] }), // 9 · India · Engineering
+    ]
+    const taken = takenPairs(lines, 4, null)
+    expect([...taken]).toEqual([['1-1', 0], ['0-2', 1]])
+    expect(clashes({ rating_level_ids: [4], country_ids: [1, 2], department_ids: [1] }, taken)).toEqual([{ key: '1-1', override: 0 }])
+    expect(clashes({ rating_level_ids: [4], country_ids: [2], department_ids: [1] }, taken)).toEqual([])
+    // The override being changed doesn't count against itself.
+    expect(takenPairs(lines, 4, 0).has('1-1')).toBe(false)
+    expect(takenPairs(lines, undefined, null).size).toBe(0)
   })
 })

@@ -308,6 +308,29 @@ export function sameRuleSet(a: RuleSet | null, b: RuleSet): boolean {
   )
 }
 
+// Each country and department an override names, as "country-department"
+// keys; 0 stands for every country or every department.
+const pairs = (who: Who) =>
+  (who.country_ids.length ? who.country_ids : [0]).flatMap((c) =>
+    (who.department_ids.length ? who.department_ids : [0]).map((d) => `${c}-${d}`),
+  )
+
+// The country and department pairs other overrides for this rating already
+// name, and which override names each. \`skip\` is the override being changed.
+export function takenPairs(exceptions: ExceptionLine[], ratingId: number | undefined, skip: number | null) {
+  const taken = new Map<string, number>()
+  if (ratingId === undefined) return taken
+  exceptions.forEach((line, index) => {
+    if (index === skip || !line.rating_level_ids.includes(ratingId)) return
+    for (const key of pairs(line)) if (!taken.has(key)) taken.set(key, index)
+  })
+  return taken
+}
+
+// Which pairs of this draft another override for its rating already names.
+export const clashes = (who: Who, taken: Map<string, number>) =>
+  pairs(who).flatMap((key) => (taken.has(key) ? [{ key, override: taken.get(key)! }] : []))
+
 // Older overrides could name several ratings; now each is for one. The
 // same override once per rating, in the same place, gives the same raises.
 export const oneRatingEach = (lines: ExceptionLine[]): ExceptionLine[] =>

@@ -243,12 +243,14 @@ describe('Appraisal rules page', () => {
   })
 
   it('shows a range where the picked countries get different raises', async () => {
-    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [germanyNine] })]) })
+    // Override 1: rated 9 in Canada · Engineering gets 12%.
+    const canadaEngineering = { ...germanyNine, country_ids: [1], department_ids: [1] }
+    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [canadaEngineering] })]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await pickOverride({ ratings: [9], countries: ['Germany', 'India'] })
+    await pickOverride({ ratings: [9], countries: ['Canada', 'India'] })
     expect(screen.getByTestId('will-get')).toHaveTextContent(
-      'Rated 9 in Germany and India · every department will get 12–14% raise · +5% more if promoted · no variable pay · no RSUs',
+      'Rated 9 in Canada and India · every department will get 12–14% raise · +5% more if promoted · no variable pay · no RSUs',
     )
   })
 
@@ -324,6 +326,42 @@ describe('Appraisal rules page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save override 1' }))
 
     expect(screen.getByTestId('exception')).toHaveTextContent('gets 11%')
+  })
+
+  it('greys out a country another override already has for the picked rating', async () => {
+    // Override 1: rated 9 in Germany, every department.
+    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [germanyNine] })]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await pickOverride({ ratings: [9] })
+    const input = screen.getAllByLabelText('Countries').find((el) => el instanceof HTMLInputElement && el.type !== 'hidden')!
+    await userEvent.click(input)
+    const germany = await screen.findByRole('option', { name: 'Germany · in override 1' })
+    expect(germany).toHaveAttribute('data-combobox-disabled')
+    expect(screen.getByRole('option', { name: 'India' })).not.toHaveAttribute('data-combobox-disabled')
+  })
+
+  it('lets the same country and department through for another rating', async () => {
+    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [germanyNine] })]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await pickOverride({ ratings: [7], countries: ['Germany'], raise: '9' })
+    expect(screen.getByTestId('impact')).toHaveTextContent(/^Changes the rules for/)
+    expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeEnabled()
+  })
+
+  it('refuses a rating picked after a country another override already has for it', async () => {
+    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [germanyNine] })]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await pickOverride({ ratings: [7], countries: ['Germany'], raise: '9' })
+    const rating = screen.getAllByLabelText('Rating').find((el) => el instanceof HTMLInputElement && el.type !== 'hidden')!
+    await userEvent.click(rating)
+    await userEvent.click(await screen.findByRole('option', { name: /^9 ·/ }))
+    expect(screen.getByTestId('impact')).toHaveTextContent(
+      'Override 1 already has rating 9 in Germany · every department: change that override instead',
+    )
+    expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeDisabled()
   })
 
   it('lists who set each rule in the audit, not beside the rules, and never shows tile counts', async () => {

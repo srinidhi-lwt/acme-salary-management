@@ -5,6 +5,7 @@ import type { ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRule
 import type { ExceptionDraft } from './ruleSet'
 import {
   andList,
+  clashes,
   diff,
   emptyException,
   evaluate,
@@ -14,6 +15,7 @@ import {
   oneCountry,
   peopleLabel,
   summarize,
+  takenPairs,
   toDraft,
 } from './ruleSet'
 import { Dot, MoneyInput, PercentInput } from './DefaultRow'
@@ -64,8 +66,29 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
   const options = <T extends { id: number }>(list: T[], label: (x: T) => string) =>
     list.map((x) => ({ value: String(x.id), label: label(x) }))
 
+  // A country and department another override for this rating already
+  // names can't be picked again: greyed out, with the override that has it.
+  const taken = takenPairs(set.exceptions, draft.rating_level_ids[0], editing)
+  const clash = clashes(draft, taken)
+  const pickedCountries = draft.country_ids.length ? draft.country_ids : [0]
+  const pickedDepartments = draft.department_ids.length ? draft.department_ids : [0]
+  const takenBy = (keys: string[]) => keys.map((k) => taken.get(k)).find((i) => i !== undefined)
+  const greyed = <T extends { id: number }>(list: T[], label: (x: T) => string, picked: number[], keys: (id: number) => string[]) =>
+    list.map((x) => {
+      const by = picked.includes(x.id) ? undefined : takenBy(keys(x.id))
+      return by === undefined
+        ? { value: String(x.id), label: label(x) }
+        : { value: String(x.id), label: `${label(x)} · in override ${by + 1}`, disabled: true }
+    })
+  const nameOf = (key: string) => {
+    const [c, d] = key.split('-').map(Number)
+    const country = lists.countries.find((x) => x.id === c)?.name ?? 'every country'
+    const department = lists.departments.find((x) => x.id === d)?.name ?? 'every department'
+    return `${country} · ${department}`
+  }
+
   const save = () => {
-    if (!line || !change?.any) return
+    if (!line || !change?.any || clash.length) return
     onSave(line)
     setDraft(emptyException)
     setOpened(false)
@@ -110,7 +133,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
               aria-label="Countries"
               placeholder="every country"
               w={230}
-              data={options(lists.countries, (c) => c.name)}
+              data={greyed(lists.countries, (c) => c.name, draft.country_ids, (id) => pickedDepartments.map((d) => `${id}-${d}`))}
               value={idList(draft.country_ids)}
               onChange={(v) => update({ country_ids: toIds(v) })}
               clearable
@@ -120,7 +143,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
               aria-label="Departments"
               placeholder="every department"
               w={230}
-              data={options(lists.departments, (d) => d.name)}
+              data={greyed(lists.departments, (d) => d.name, draft.department_ids, (id) => pickedCountries.map((c) => `${c}-${id}`))}
               value={idList(draft.department_ids)}
               onChange={(v) => update({ department_ids: toIds(v) })}
               clearable
@@ -172,7 +195,13 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
         </Stack>
 
         {/* Nothing to say until the override is complete: the sentence above shows it. */}
-        {change === null ? (
+        {clash.length > 0 ? (
+          <Text size="sm" c="red.7" data-testid="impact">
+            Override {clash[0].override + 1} already has rating{' '}
+            {lists.rating_levels.find((l) => l.id === draft.rating_level_ids[0])?.score} in{' '}
+            {andList(clash.map((c) => nameOf(c.key)))}: change that override instead
+          </Text>
+        ) : change === null ? (
           noRaise.length > 0 && (
             <Text size="sm" c="red.7" data-testid="impact">
               Rating {andList(noRaise.map(String))} gets no raise, so it can't get RSUs or variable pay
@@ -189,7 +218,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
         )}
 
         <Group gap="sm">
-          <Button onClick={save} disabled={!change?.any}>
+          <Button onClick={save} disabled={!change?.any || clash.length > 0}>
             {editing === null ? '+ Add rule override' : `Save override ${editing + 1}`}
           </Button>
         </Group>
