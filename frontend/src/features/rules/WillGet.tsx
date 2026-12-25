@@ -25,7 +25,7 @@ export function WillGet({ who, was, now, lists }: { who: Who; was: Summary; now:
   const departments = names(lists.departments, who.department_ids, (d) => d.name, 'every department')
 
   const money = now.currencies.length === 1 ? now.currencies[0] : null
-  const parts: Part[] = [
+  const every: Part[] = [
     { key: 'raise', was: was.raise, now: now.raise, value: (r) => rangeLabel(r, percent), words: (v) => `${v} raise` },
     { key: 'promo', was: was.promo, now: now.promo, value: (r) => `+${rangeLabel(r, percent)}`, words: (v) => `${v} more if promoted` },
     {
@@ -42,7 +42,8 @@ export function WillGet({ who, was, now, lists }: { who: Who; was: Summary; now:
       value: (r) => (r.high === 0 ? 'none' : rangeLabel(r, percent)),
       words: (v, r) => (r.high === 0 ? 'no RSUs' : `RSUs ${v} of the yearly salary`),
     },
-  ].filter((p) => p.now !== null)
+  ]
+  const parts = every.filter((p) => p.now !== null)
 
   return (
     <Box bg="white" px="md" py={8} style={{ borderRadius: 8 }} data-testid="will-get" fz="md" lh={1.9}>
