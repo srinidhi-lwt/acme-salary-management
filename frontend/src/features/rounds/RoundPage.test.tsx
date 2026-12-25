@@ -200,6 +200,33 @@ describe('Publishing a cycle', () => {
     expect(screen.getByTestId('showing')).toHaveTextContent('Showing 2 of 2 · publishing adds all 2')
   })
 
+  it('shows a spinner and fades the figures while a new filter loads', async () => {
+    let release: () => void = () => {}
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes('/publication?')) {
+        await new Promise<void>((resolve) => (release = resolve))
+        return Response.json({ ...preview, people: 1 })
+      }
+      if (url.includes('/publication')) return Response.json(preview)
+      return Response.json({ ...page, rules: { applied_by: 'Meera Iyer', applied_at: '2026-12-23T10:00:00Z' } })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderWithProviders(<RoundPage id={15} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Publish cycle' }))
+    await screen.findByRole('combobox', { name: 'Country' })
+    expect(screen.queryByTestId('filter-loading')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Country' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'India · 2' }))
+
+    expect(await screen.findByTestId('filter-loading')).toHaveTextContent('Loading…')
+    expect(screen.getByTestId('preview-figures')).toHaveAttribute('aria-busy', 'true')
+    release()
+    await waitFor(() => expect(screen.queryByTestId('filter-loading')).not.toBeInTheDocument())
+    expect(screen.getByTestId('preview-figures')).toHaveAttribute('aria-busy', 'false')
+    expect(screen.getByTestId('showing')).toHaveTextContent('Showing 1 of 2')
+  })
+
   it('says why it cannot publish, and keeps Yes off', async () => {
     fakePublishApi({ problems: ['Aarav Sharma already has pay from 1 Apr 2027, on or after the raise date'] })
     renderWithProviders(<RoundPage id={15} />)

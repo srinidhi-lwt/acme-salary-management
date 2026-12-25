@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Group, Modal, Select, SimpleGrid, Skeleton, Stack, Table, Text } from '@mantine/core'
+import { Alert, Badge, Button, Group, Loader, Modal, Select, SimpleGrid, Skeleton, Stack, Table, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -75,7 +75,7 @@ function PayChangesModal({ cycle, onClose }: { cycle: ReviewCycle; onClose: () =
                 in force from {formatDate(cycle.raise_effective_on)}
               </Text>
             </Group>
-            <PreviewBody data={data} cycle={cycle} filters={filters} onFilter={setFilters} published />
+            <PreviewBody data={data} cycle={cycle} filters={filters} onFilter={setFilters} loading={saved.isPlaceholderData} published />
           </>
         )}
         <Group justify="flex-end">
@@ -126,7 +126,7 @@ function PublishModal({ cycle, onClose }: { cycle: ReviewCycle; onClose: () => v
         ) : !data ? (
           <Skeleton height={240} />
         ) : (
-          <PreviewBody data={data} cycle={cycle} filters={filters} onFilter={setFilters} />
+          <PreviewBody data={data} cycle={cycle} filters={filters} onFilter={setFilters} loading={preview.isPlaceholderData} />
         )}
         {publish.isError && <Alert color="red">{publish.error.message}</Alert>}
         <Group justify="flex-end">
@@ -147,13 +147,15 @@ type BodyProps = {
   cycle: ReviewCycle
   filters: PublicationFilters
   onFilter: (filters: PublicationFilters) => void
+  // A new filter's figures are on their way: the old ones show, faded.
+  loading?: boolean
   // What a published cycle added, rather than what publishing would add.
   published?: boolean
 }
 
 // The figures, totals and lines: the review before publishing and the pay
 // changes after it show the same body.
-function PreviewBody({ data, cycle, filters, onFilter, published = false }: BodyProps) {
+function PreviewBody({ data, cycle, filters, onFilter, loading = false, published = false }: BodyProps) {
   const options = (list: Publication['countries']) => list.map((x) => ({ value: String(x.id), label: `${x.name} · ${x.people}` }))
   if (data.problems.length > 0) {
     return (
@@ -188,13 +190,22 @@ function PreviewBody({ data, cycle, filters, onFilter, published = false }: Body
           value={filters.departmentId}
           onChange={(departmentId) => onFilter({ ...filters, departmentId })}
         />
-        {filtered && (
+        {loading && (
+          <Group gap={6} pb={8} data-testid="filter-loading">
+            <Loader size="sm" color="grape" />
+            <Text size="sm" c="dimmed">
+              Loading…
+            </Text>
+          </Group>
+        )}
+        {!loading && filtered && (
           <Text size="sm" c="dimmed" pb={8} data-testid="showing">
             Showing {data.people} of {data.all_people}
             {!published && ` · publishing adds all ${data.all_people}`}
           </Text>
         )}
       </Group>
+      <Stack gap="md" aria-busy={loading} style={{ opacity: loading ? 0.45 : 1, transition: 'opacity 150ms' }} data-testid="preview-figures">
 
       <Text size="sm" c="dimmed" data-testid="publish-not-rated">
         {NOT_RATED_TEXT}
@@ -312,6 +323,7 @@ function PreviewBody({ data, cycle, filters, onFilter, published = false }: Body
           Showing the first {data.lines.length} of {data.people}: narrow it with the filters above.
         </Text>
       )}
+      </Stack>
     </>
   )
 }
