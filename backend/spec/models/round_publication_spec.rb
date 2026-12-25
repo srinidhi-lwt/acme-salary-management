@@ -69,6 +69,43 @@ RSpec.describe RoundPublication do
     expect(RaiseRuleSet.new(review_cycle: cycle.reload, user: hr, default: [], exceptions: []).save).to be(false)
   end
 
+  it "checks it is still a draft inside the save: of two publishes opened at once, only one adds lines" do
+    apply_last_years_rules
+    first_tab = publication
+    second_tab = publication
+    expect(first_tab.ready?).to be(true)
+    expect(second_tab.ready?).to be(true) # both opened while it was a draft
+
+    expect(first_tab.publish!).to be(true)
+    expect { expect(second_tab.publish!).to be(false) }.not_to change(SalaryHistory, :count)
+    expect(second_tab.problems).to eq([ "FY 2026–27 is already published" ])
+    expect(SalaryHistory.where(review_cycle: cycle).count).to eq(14)
+  end
+
+  it "saves nothing, and stays a draft, if the save fails part way" do
+    apply_last_years_rules
+    preview = publication
+    saved_rows = 0
+    allow(preview).to receive(:row).and_wrap_original do |original, line|
+      saved_rows += 1
+      saved_rows == 10 ? original.call(line).merge(annual_salary: 0) : original.call(line) # refused by the database
+    end
+
+    lines_before = SalaryHistory.count
+    expect { preview.publish! }.to raise_error(ActiveRecord::CheckViolation)
+    expect(SalaryHistory.count).to eq(lines_before)
+    expect(cycle.reload.status).to eq("draft")
+  end
+
+  it "lets the database refuse a second line for one person in one cycle" do
+    apply_last_years_rules
+    publication.publish!
+    line = latest("Aarav Sharma")
+
+    copy = line.attributes.except("id", "created_at", "updated_at").merge(created_at: Time.current, updated_at: Time.current)
+    expect { SalaryHistory.insert_all!([ copy ]) }.to raise_error(ActiveRecord::RecordNotUnique)
+  end
+
   it "saves nothing when someone already has pay on or after the raise date" do
     apply_last_years_rules
     create(:salary_history, employee: person["Aarav Sharma"], job_title: latest("Aarav Sharma").job_title,
