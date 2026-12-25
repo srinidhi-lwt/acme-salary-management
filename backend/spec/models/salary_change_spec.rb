@@ -156,6 +156,52 @@ RSpec.describe SalaryChange do
     end
   end
 
+  describe "the 30% limit over 12 months" do
+    before { hire } # 10,00,000
+
+    def raise_to(pay, on, reason: "annual_raise", **rest)
+      record(today: on, reason:, annual_salary: pay, added_on: on, **rest).errors[:annual_salary]
+    end
+
+    it "adds up the raises recorded by hand, however they are split" do
+      expect(raise_to(1_200_000, Date.new(2023, 4, 1))).to be_empty
+      expect(raise_to(1_300_001, Date.new(2023, 6, 1)))
+        .to include("can be at most INR 1,300,000: raises in the last 12 months can add up to 30%")
+      expect(raise_to(1_300_000, Date.new(2023, 6, 1))).to be_empty
+      expect(raise_to(1_300_001, Date.new(2023, 6, 1)))
+        .to include("can't go up from then: raises in the last 12 months already add up to 30%")
+    end
+
+    it "starts afresh 12 months after a raise" do
+      raise_to(1_300_000, Date.new(2023, 4, 1))
+
+      expect(raise_to(1_400_000, Date.new(2024, 3, 1))).not_to be_empty
+      expect(raise_to(1_690_000, Date.new(2024, 4, 1))).to be_empty
+    end
+
+    it "doesn't count an appraisal cycle's raise" do
+      create(:salary_history, employee:, job_title: engineer, annual_salary: 1_200_000, added_on: Date.new(2023, 4, 1),
+                              reason: "annual_raise", review_cycle: create(:review_cycle, :raised))
+
+      expect(raise_to(1_560_000, Date.new(2023, 5, 1))).to be_empty
+    end
+
+    it "counts a raise as corrected" do
+      raise_to(1_300_000, Date.new(2023, 4, 1))
+      raise_to(1_100_000, Date.new(2023, 4, 1), reason: "correction", note: "Meant 11,00,000")
+
+      expect(raise_to(1_300_001, Date.new(2023, 5, 1))).not_to be_empty
+      expect(raise_to(1_300_000, Date.new(2023, 5, 1))).to be_empty
+    end
+
+    it "tells the form the most for each month" do
+      raise_to(1_300_000, Date.new(2023, 4, 1))
+
+      most = described_class.highest_by_month(employee, today: Date.new(2024, 3, 10))
+      expect(most.slice(Date.new(2024, 3, 1), Date.new(2024, 4, 1)).values).to eq([ 1_300_000, 1_690_000 ])
+    end
+  end
+
   describe "when it applies from" do
     before { hire }
 

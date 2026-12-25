@@ -7,8 +7,9 @@
 #     upcoming: today's salary stays the line before it until its date;
 #   - while a change is upcoming, the only thing to record is a correction
 #     to it, from the same month;
-#   - a raise or promotion is up to 30% more; a correction is within 30%
-#     either way, and is the only way pay goes down;
+#   - raises and promotions HR records can add up to 30% in any 12 months
+#     (raises from an appraisal cycle don't count); a correction is within
+#     30% either way, and is the only way pay goes down;
 #   - a promotion moves to a higher title in the same department.
 class SalaryChange
   include ActiveModel::Model
@@ -18,6 +19,8 @@ class SalaryChange
   # adjustment lines stay in the history as saved.
   CHANGE_REASONS = %w[annual_raise promotion correction].freeze
   MAX_CHANGE_PERCENT = 30
+  # The 30% covers every raise recorded by hand in this many months.
+  LIMIT_MONTHS = 12
   MONTHS_BACK = 2
   MONTHS_AHEAD = 3
 
@@ -55,11 +58,36 @@ class SalaryChange
     employee.leaving? || upcoming ? %w[correction] : CHANGE_REASONS
   end
 
+  # How much the raises recorded by hand in the 12 months before a day have
+  # already multiplied pay by: 1 = none, 1.3 = the whole limit. Lines from an
+  # appraisal cycle don't count. A raise counts as corrected: the corrections
+  # right after it replace its amount.
+  def self.recent_growth(lines, added_on)
+    window_start = added_on.months_ago(LIMIT_MONTHS)
+    lines.each_with_index.reduce(1r) do |growth, (line, at)|
+      next growth unless at.positive? && line.added_on > window_start && by_hand?(line)
+
+      settled = lines[(at + 1)..].take_while { |later| later.reason == "correction" }.last || line
+      growth * [ settled.annual_salary.to_r / lines[at - 1].annual_salary.to_r, 1r ].max
+    end
+  end
+
+  def self.by_hand?(line) = line.review_cycle_id.nil? && line.reason.in?(%w[annual_raise promotion adjustment])
+
+  # The most a raise or promotion can be from each month the form offers.
+  def self.highest_by_month(employee, today: Date.current)
+    lines = SalaryHistory.where(employee_id: employee.id).chronological.to_a
+    months_for(employee, today:).to_h do |month|
+      [ month, pay_range(lines.last.annual_salary, "annual_raise", growth: recent_growth(lines, month)).last ]
+    end
+  end
+
   # The pay a change can be: [lowest, highest], from the current pay.
-  def self.pay_range(current_pay, reason)
+  # growth: what recent raises have used of the limit (recent_growth).
+  def self.pay_range(current_pay, reason, growth: 1r)
     # HR types whole amounts; today's pay may have decimals after a round.
     pay = current_pay.to_d
-    highest = (pay * (100 + MAX_CHANGE_PERCENT) / 100).floor
+    highest = (pay.to_r * (100 + MAX_CHANGE_PERCENT) / 100 / growth).floor
     lowest = reason == "correction" ? (pay * (100 - MAX_CHANGE_PERCENT) / 100).ceil : pay.floor + 1
     [ lowest, highest ]
   end
@@ -163,12 +191,23 @@ class SalaryChange
   end
 
   def within_range
-    lowest, highest = self.class.pay_range(current.annual_salary, reason)
+    growth = reason == "correction" ? 1r : self.class.recent_growth(employee.salary_histories.chronological.to_a, added_on)
+    lowest, highest = self.class.pay_range(current.annual_salary, reason, growth:)
     return if annual_salary.to_i.between?(lowest, highest)
 
-    errors.add(:annual_salary, reason == "correction" ?
-      "must be within #{MAX_CHANGE_PERCENT}% of the current salary: #{money(lowest)} to #{money(highest)}" :
-      "can be at most #{MAX_CHANGE_PERCENT}% more than the current salary: up to #{money(highest)}")
+    errors.add(:annual_salary, range_message(growth, lowest, highest))
+  end
+
+  def range_message(growth, lowest, highest)
+    if reason == "correction"
+      "must be within #{MAX_CHANGE_PERCENT}% of the current salary: #{money(lowest)} to #{money(highest)}"
+    elsif highest < lowest
+      "can't go up from then: raises in the last #{LIMIT_MONTHS} months already add up to #{MAX_CHANGE_PERCENT}%"
+    elsif growth > 1
+      "can be at most #{money(highest)}: raises in the last #{LIMIT_MONTHS} months can add up to #{MAX_CHANGE_PERCENT}%"
+    else
+      "can be at most #{MAX_CHANGE_PERCENT}% more than the current salary: up to #{money(highest)}"
+    end
   end
 
   def day(date) = date.strftime("%-d %b %Y")
