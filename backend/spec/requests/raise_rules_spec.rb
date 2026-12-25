@@ -60,10 +60,10 @@ RSpec.describe "Raise rules", type: :request do
     get "/api/review_cycles/#{cycle.id}/raise_rules"
 
     rule_set = response.parsed_body["rule_set"]
-    expect(rule_set["default_added"]).to eq("by" => "Meera Iyer", "at" => "2026-12-01T10:00:00Z")
+    expect(rule_set["default_added"]).to eq("by" => "Meera Iyer", "at" => "2026-12-01T10:00:00+05:30")
     expect(rule_set["exceptions"].map { |e| e["added"] }).to eq([
-      { "by" => "Arjun Rao", "at" => "2026-12-20T10:00:00Z" },
-      { "by" => "Meera Iyer", "at" => "2026-12-10T10:00:00Z" }
+      { "by" => "Arjun Rao", "at" => "2026-12-20T10:00:00+05:30" },
+      { "by" => "Meera Iyer", "at" => "2026-12-10T10:00:00+05:30" }
     ])
   end
 

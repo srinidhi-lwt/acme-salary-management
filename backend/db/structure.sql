@@ -106,16 +106,7 @@ CREATE INDEX "index_salary_histories_on_recorded_by_id" ON "salary_histories" ("
 CREATE INDEX "index_salary_histories_latest_line" ON "salary_histories" ("employee_id") /*application='Backend'*/;
 CREATE INDEX "index_salary_histories_on_review_cycle_id" ON "salary_histories" ("review_cycle_id") /*application='Backend'*/;
 CREATE TRIGGER salary_histories_no_back_dating BEFORE INSERT ON salary_histories WHEN EXISTS (SELECT 1 FROM salary_histories s WHERE s.employee_id = NEW.employee_id AND s.added_on > NEW.added_on) BEGIN SELECT RAISE(ABORT, 'a salary line can''t be dated before the person''s latest line'); END;
-CREATE VIEW current_salaries AS
-SELECT s.* FROM salary_histories s
-WHERE s.added_on <= date('now')
-  AND NOT EXISTS (
-    SELECT 1 FROM salary_histories later
-    WHERE later.employee_id = s.employee_id AND later.added_on <= date('now') AND later.id > s.id
-  )
- /*application='Backend'*/ /*application='Backend'*/ /*application='Backend'*/ /*application='Backend'*/
-/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id,review_cycle_id,variable_pay_amount,rsu_amount) */
-/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id,review_cycle_id,variable_pay_amount,rsu_amount) */;
+CREATE UNIQUE INDEX "index_salary_histories_one_per_cycle" ON "salary_histories" ("employee_id", "review_cycle_id") WHERE review_cycle_id IS NOT NULL /*application='Backend'*/;
 CREATE TRIGGER raise_rules_never_updated BEFORE UPDATE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be changed'); END;
 CREATE TRIGGER raise_rules_never_deleted BEFORE DELETE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be deleted'); END;
 CREATE TRIGGER raise_rule_lines_never_updated BEFORE UPDATE ON raise_rule_lines BEGIN SELECT RAISE(ABORT, 'raise rule lines are only ever added: they cannot be changed'); END;
@@ -126,8 +117,17 @@ CREATE TRIGGER performance_reviews_never_updated BEFORE UPDATE ON performance_re
 CREATE TRIGGER performance_reviews_never_deleted BEFORE DELETE ON performance_reviews BEGIN SELECT RAISE(ABORT, 'performance reviews are only ever added: they cannot be deleted'); END;
 CREATE TRIGGER salary_histories_never_updated BEFORE UPDATE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be changed'); END;
 CREATE TRIGGER salary_histories_never_deleted BEFORE DELETE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be deleted'); END;
-CREATE UNIQUE INDEX "index_salary_histories_one_per_cycle" ON "salary_histories" ("employee_id", "review_cycle_id") WHERE review_cycle_id IS NOT NULL /*application='Backend'*/;
+CREATE VIEW current_salaries AS
+SELECT s.* FROM salary_histories s
+WHERE s.added_on <= date('now', '+330 minutes')
+  AND NOT EXISTS (
+    SELECT 1 FROM salary_histories later
+    WHERE later.employee_id = s.employee_id AND later.added_on <= date('now', '+330 minutes') AND later.id > s.id
+  )
+ /*application='Backend'*/
+/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id,review_cycle_id,variable_pay_amount,rsu_amount) */;
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225120000'),
 ('20261225110000'),
 ('20261224100000'),
 ('20261223160000'),

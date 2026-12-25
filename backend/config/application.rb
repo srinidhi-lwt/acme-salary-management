@@ -33,7 +33,9 @@ module Backend
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
-    # config.time_zone = "Central Time (US & Canada)"
+    # "Today" is India's date: a raise dated 1 Apr starts at midnight IST.
+    # Times are still stored in UTC. The current_salaries view uses the same day.
+    config.time_zone = "Asia/Kolkata"
     # config.eager_load_paths << Rails.root.join("extras")
 
     # Keep the schema as SQL: it records database triggers and views (used to
