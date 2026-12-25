@@ -20,6 +20,7 @@ import type { ExceptionLine, RaiseRulesPage as Page, RuleSet } from '../../api/r
 import { applyRuleSet, fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
 import { Link } from '../../lib/Link'
 import { ExceptionComposer } from './ExceptionComposer'
+import { ReviewRules } from './ReviewRules'
 import { RuleAudit } from './RuleAudit'
 import { CycleNotes } from './CycleNotes'
 import { ExceptionSentence } from './RuleWords'
@@ -124,6 +125,8 @@ function CycleRules({ page }: { page: Page }) {
   // applied (or on a published cycle) it is always shown.
   const [defaultOpen, setDefaultOpen] = useState(() => !draft || page.rule_set !== null)
   const [errors, setErrors] = useState<ServerErrors>(noErrors)
+  // Apply opens a review of every country's rules first; Save rules saves them.
+  const [reviewing, setReviewing] = useState(false)
 
   const people = peopleByTile(page.rated)
   const { lines, missing } = defaultLines(defaults, page.rating_levels)
@@ -399,7 +402,7 @@ function CycleRules({ page }: { page: Page }) {
                       Discard changes
                     </Button>
                   )}
-                  <Button onClick={() => apply.mutate()} disabled={missing.length > 0 || !changed} loading={apply.isPending}>
+                  <Button onClick={() => setReviewing(true)} disabled={missing.length > 0 || !changed} loading={apply.isPending}>
                     Apply rules
                   </Button>
                 </Group>
@@ -410,6 +413,15 @@ function CycleRules({ page }: { page: Page }) {
       )}
 
       <RuleAudit page={page} onPick={pick} />
+      <ReviewRules
+        opened={reviewing}
+        cycleName={cycle.name}
+        set={set}
+        lists={page}
+        saving={apply.isPending}
+        onBack={() => setReviewing(false)}
+        onSave={() => apply.mutate(undefined, { onError: () => setReviewing(false) })}
+      />
     </>
   )
 }

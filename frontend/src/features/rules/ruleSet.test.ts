@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { ExceptionLine, RaiseRulesPage, ReviewCycleSummary, RuleSet } from '../../api/raiseRules'
 import {
   clashes,
+  countryRules,
   defaultCycle,
   defaultLines,
   diff,
@@ -229,5 +230,29 @@ describe('takenPairs and clashes', () => {
     // The override being changed doesn't count against itself.
     expect(takenPairs(lines, 4, 0).has('1-1')).toBe(false)
     expect(takenPairs(lines, undefined, null).size).toBe(0)
+  })
+})
+
+describe('countryRules', () => {
+  it('gives each rating for every department in a country, then the departments that get something else', () => {
+    const set = {
+      ...base,
+      exceptions: [
+        ex({ rating_level_ids: [3], country_ids: [1], department_ids: [], raise_percent: 12, promotion_extra_percent: null }),
+        ex({ rating_level_ids: [3], country_ids: [1], department_ids: [1], raise_percent: 16, promotion_extra_percent: null }),
+        ex({ rating_level_ids: [4], country_ids: [2], department_ids: [1], raise_percent: 20, promotion_extra_percent: null }),
+      ],
+    }
+    const india = countryRules(set, lists, 1)
+    expect(india.map((r) => [r.levelId, r.all.raise, r.departments.map((d) => [d.departmentId, d.tile.raise])])).toEqual([
+      [1, 7, []],
+      [2, 10, []],
+      [3, 12, [[1, 16]]],
+      [4, 18, []],
+    ])
+    // Germany's override doesn't show in India.
+    expect(countryRules(set, lists, 2).find((r) => r.levelId === 4)!.departments).toEqual([
+      { departmentId: 1, tile: expect.objectContaining({ raise: 20, currency: 'EUR' }) },
+    ])
   })
 })

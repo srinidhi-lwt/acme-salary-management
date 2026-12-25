@@ -114,6 +114,27 @@ export function rangeLabel(r: NonNullable<Range>, format: (v: number) => string)
   return r.low === r.high ? format(r.low) : `${format(r.low).replace(/%$/, '')}–${format(r.high)}`
 }
 
+// For the review before saving: what each rating gets in one country for
+// every department, from the default and the overrides that name no
+// department; then each department that gets something else, from all
+// the overrides.
+export type CountryRow = { levelId: number; all: Tile; departments: { departmentId: number; tile: Tile }[] }
+
+export function countryRules(set: RuleSet, lists: Lists, countryId: number): CountryRow[] {
+  const everywhere = evaluate({ ...set, exceptions: set.exceptions.filter((e) => e.department_ids.length === 0) }, lists)
+  const full = evaluate(set, lists)
+  const anyDepartment = lists.departments[0]?.id
+  return lists.rating_levels.flatMap((level) => {
+    const all = everywhere.get(tileKey(countryId, anyDepartment, level.id))
+    if (!all) return []
+    const departments = lists.departments.flatMap((d) => {
+      const tile = full.get(tileKey(countryId, d.id, level.id))
+      return tile && !same(tile, all) ? [{ departmentId: d.id, tile }] : []
+    })
+    return [{ levelId: level.id, all, departments }]
+  })
+}
+
 // The ratings that would get RSUs or variable pay with no raise: refused,
 // as a 0% raise adds no pay line for them to sit on.
 export function extrasWithoutRaise(tiles: Map<string, Tile>, lists: Lists): number[] {

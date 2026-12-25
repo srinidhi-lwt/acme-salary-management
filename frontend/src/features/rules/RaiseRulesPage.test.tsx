@@ -93,6 +93,12 @@ async function pickOverride({ ratings, countries = [], departments = [], raise, 
   if (rsu) await userEvent.type(screen.getByRole('textbox', { name: 'RSUs' }), rsu)
 }
 
+// Apply opens the review; Save rules in it sends the rules.
+async function applyAndSave() {
+  await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Save rules' }))
+}
+
 function fakeApi(pages: Record<number, Page>, reply = { status: 201, body: { batch_id: 2, rules_changed: 2 } as unknown }) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') return Response.json(reply.body, { status: reply.status })
@@ -118,7 +124,7 @@ describe('Appraisal rules page', () => {
     expect(screen.getByRole('textbox', { name: 'Rating 9 raise' })).toHaveValue('14')
     expect(screen.getByTestId('pending')).toHaveTextContent('Not applied yet · changes the rules for 52 people')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
+    await applyAndSave()
 
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
     expect(posted(fetchMock)[0][0]).toBe('/api/review_cycles/15/raise_rule_batches')
@@ -187,7 +193,7 @@ describe('Appraisal rules page', () => {
     expect(screen.queryByRole('textbox', { name: 'Raise' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open: Add a rule override' })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
+    await applyAndSave()
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
     expect(body(fetchMock).exceptions).toEqual([
       {
@@ -212,7 +218,7 @@ describe('Appraisal rules page', () => {
     expect(document.body).not.toHaveTextContent(/bonus/i)
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Rating 7 RSUs' }), '5')
-    await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
+    await applyAndSave()
     await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
     expect(body(fetchMock).default.map((d: { rsu_percent: number }) => d.rsu_percent)).toEqual([0, 5, 0])
     expect(body(fetchMock).exceptions[0]).toMatchObject({
@@ -260,6 +266,37 @@ describe('Appraisal rules page', () => {
 
     await pickOverride({ ratings: [7, 9] })
     expect(screen.getByTestId('will-get')).toHaveTextContent(/^Rated 9 in every country/)
+  })
+
+  it('reviews every country in a table before saving: departments that differ under their rating, no people counts', async () => {
+    const fetchMock = fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await pickOverride({ ratings: [9], countries: ['Germany'], departments: ['Engineering'], raise: '16' })
+    await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Review FY 2026–27 rules before saving' })
+    expect(within(dialog).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Canada', 'Germany', 'India'])
+    expect(dialog).not.toHaveTextContent(/people|person/)
+
+    await userEvent.click(within(dialog).getByRole('tab', { name: 'Germany' }))
+    const rows = within(screen.getByTestId('review-Germany')).getAllByRole('row').slice(1)
+    expect(rows.map((r) => r.textContent)).toEqual([
+      '5every department0%–––',
+      '7every department7%–––',
+      '9every department14%+5%––',
+      'Engineering16%+5%––',
+    ])
+    const engineering = rows[3].querySelectorAll('td')
+    expect(engineering[0]).toHaveAttribute('data-differs', 'true')
+    expect(engineering[1]).toHaveAttribute('data-differs', 'false')
+
+    // Back to editing saves nothing; Save rules sends the rules.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Back to editing' }))
+    expect(posted(fetchMock)).toHaveLength(0)
+    await applyAndSave()
+    await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
   })
 
   it('offers variable pay only once a country is picked', async () => {
@@ -328,17 +365,31 @@ describe('Appraisal rules page', () => {
     expect(screen.getByTestId('exception')).toHaveTextContent('gets 11%')
   })
 
-  it('greys out a country another override already has for the picked rating', async () => {
-    // Override 1: rated 9 in Germany, every department.
-    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [germanyNine] })]) })
+  it('greys out a country another override already has for the picked rating and department', async () => {
+    // Override 1: rated 9 in Germany · Engineering.
+    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [{ ...germanyNine, department_ids: [1] }] })]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await pickOverride({ ratings: [9] })
+    await pickOverride({ ratings: [9], departments: ['Engineering'] })
     const input = screen.getAllByLabelText('Country').find((el) => el instanceof HTMLInputElement && el.type !== 'hidden')!
     await userEvent.click(input)
     const germany = await screen.findByRole('option', { name: 'Germany · in override 1' })
     expect(germany).toHaveAttribute('data-combobox-disabled')
     expect(screen.getByRole('option', { name: 'India' })).not.toHaveAttribute('data-combobox-disabled')
+  })
+
+  it('keeps a country open while the department is still every department, so it can be narrowed', async () => {
+    // Override 1: rated 9 in Germany, every department.
+    fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [germanyNine] })]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await pickOverride({ ratings: [9], countries: ['Germany'] })
+    expect(screen.getByTestId('impact')).toHaveTextContent('Override 1 already has rating 9 in Germany · every department')
+    const departments = screen.getAllByLabelText('Departments').find((el) => el instanceof HTMLInputElement && el.type !== 'hidden')!
+    await userEvent.click(departments)
+    await userEvent.click(await screen.findByRole('option', { name: 'Sales' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Raise' }), '9')
+    expect(screen.getByTestId('impact')).toHaveTextContent(/^Changes the rules for/)
   })
 
   it('lets the same country and department through for another rating', async () => {
@@ -419,7 +470,7 @@ describe('Appraisal rules page', () => {
 
     await pickOverride({ ratings: [9], countries: ['India'], raise: '12', promo: '5' })
     await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Apply rules' }))
+    await applyAndSave()
 
     expect(await within(screen.getByTestId('default-9')).findByText('Raise percent can have at most 2 decimals')).toBeInTheDocument()
   })
