@@ -162,11 +162,15 @@ RSpec.describe EmployeeSearch do
         .to eq(people: 4, on_notice: 1, joined_last_year: 1, left_last_year: 1)
       expect(result[:by_employment_type]).to eq("full_time" => 3, "contractor" => 1)
       expect(result[:by_country]).to eq([
-        { code: "IN", name: "India", currency: "INR", people: 3, average_salary: 2_000_000, lowest_salary: 1_000_000,
+        { code: "IN", name: "India", currency: "INR", people: 3, average_salary: 2_000_000,
+          median_salary: 2_000_001, total_salary: 6_000_001, lowest_salary: 1_000_000,
           highest_salary: 3_000_000 },
-        { code: "US", name: "United States", currency: "USD", people: 1, average_salary: 90_000, lowest_salary: 90_000,
+        { code: "US", name: "United States", currency: "USD", people: 1, average_salary: 90_000,
+          median_salary: 90_000, total_salary: 90_000, lowest_salary: 90_000,
           highest_salary: 90_000 }
       ])
+      # Numbers, not text, so the screens can format them.
+      expect(result[:by_country].first.values_at(:total_salary, :lowest_salary, :highest_salary)).to all(be_a(Float))
       expect(result[:by_department]).to eq([ { id: engineering.id, name: "Engineering", people: 3 }, { id: sales.id, name: "Sales", people: 1 } ])
     end
 

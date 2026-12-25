@@ -10,6 +10,8 @@ class EmployeeSearch
   SORTS = %w[name joined salary].freeze
   DEFAULT_PER_PAGE = 50
   MAX_PER_PAGE = 100
+  # Far past the last page, and still a number the database can skip to.
+  MAX_PAGE = 100_000
 
   Result = Data.define(:employees, :total, :page, :per_page)
 
@@ -28,6 +30,9 @@ class EmployeeSearch
     Result.new(employees:, total:, page:, per_page:)
   end
 
+  # Everyone the filters find, in the same order, for the download.
+  def everyone = sorted(filtered).includes(:country, current_salary: { job_title: :department })
+
   # Figures for the people the filters find (paging and sort aside): how
   # many, on notice, full-time and contractors, joined and left in the
   # last 12 months, pay by country (each in its own currency) and people
@@ -43,10 +48,14 @@ class EmployeeSearch
       left_last_year: filtered(with_status: false).where(last_working_day: year_ago...today).count,
       by_country: scope.joins(:country).group("countries.code", "countries.name", "countries.currency")
                        .pluck(Arel.sql("countries.code, countries.name, countries.currency, COUNT(*), " \
-                                       "ROUND(AVG(current_salaries.annual_salary)), MIN(current_salaries.annual_salary), " \
+                                       "ROUND(AVG(current_salaries.annual_salary)), " \
+                                       "ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY current_salaries.annual_salary)::numeric), " \
+                                       "SUM(current_salaries.annual_salary), MIN(current_salaries.annual_salary), " \
                                        "MAX(current_salaries.annual_salary)"))
-                       .map do |code, name, currency, people, average, lowest, highest|
-                         { code:, name:, currency:, people:, average_salary: average.to_i, lowest_salary: lowest, highest_salary: highest }
+                       .map do |code, name, currency, people, average, median, total, lowest, highest|
+                         { code:, name:, currency:, people:, average_salary: average.to_i, median_salary: median.to_i,
+                           total_salary: SalaryHistory.money(total), lowest_salary: SalaryHistory.money(lowest),
+                           highest_salary: SalaryHistory.money(highest) }
                        end.sort_by { |row| -row[:people] },
       by_department: scope.joins("INNER JOIN departments ON departments.id = job_titles.department_id")
                           .group("departments.id", "departments.name").count
@@ -142,6 +151,6 @@ class EmployeeSearch
   def text(key) = params[key].is_a?(String) ? params[key] : ""
   def number(key, default) = Integer(text(key), 10, exception: false) || default
 
-  def page = [ number(:page, 1), 1 ].max
+  def page = number(:page, 1).clamp(1, MAX_PAGE)
   def per_page = number(:per_page, DEFAULT_PER_PAGE).clamp(1, MAX_PER_PAGE)
 end
