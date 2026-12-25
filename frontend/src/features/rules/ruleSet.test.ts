@@ -146,6 +146,12 @@ describe('the default and rule sets', () => {
     expect(sameRuleSet({ ...base, exceptions: [ex({})] }, base)).toBe(false)
   })
 
+  it('compares default lines by their parts: the empty variable pay the server sends is no change', () => {
+    const fromServer = { ...base, default: base.default.map((d) => ({ ...d, variable_pay_amount: null })) }
+    expect(sameRuleSet(fromServer, base)).toBe(true)
+    expect(sameRuleSet(fromServer, { ...base, default: base.default.map((d) => ({ ...d, rsu_percent: 1 })) })).toBe(false)
+  })
+
   it('compares rules without who added them', () => {
     const added = { ...ex({}), added: { by: 'Meera Iyer', at: '2026-12-23T10:00:00Z' } }
     expect(sameRuleSet({ ...base, exceptions: [added] }, { ...base, exceptions: [ex({})] })).toBe(true)

@@ -273,7 +273,13 @@ export const plain = (line: ExceptionLine): ExceptionLine => ({ ...line, added: 
 
 export const sameLine = (a: ExceptionLine, b: ExceptionLine) => JSON.stringify(plain(a)) === JSON.stringify(plain(b))
 
-export const sameDefault = (a: RuleSet['default'] | undefined, b: RuleSet['default']) => JSON.stringify(a) === JSON.stringify(b)
+// Only the parts a default line sets: the server also sends an empty
+// variable_pay_amount, which a typed default never has.
+const plainDefault = (lines: RuleSet['default']) =>
+  lines.map((l) => [l.rating_level_id, l.raise_percent, l.promotion_extra_percent ?? null, l.rsu_percent ?? 0])
+
+export const sameDefault = (a: RuleSet['default'] | undefined, b: RuleSet['default']) =>
+  !!a && JSON.stringify(plainDefault(a)) === JSON.stringify(plainDefault(b))
 
 // The same lines, in the same order?
 export function sameRuleSet(a: RuleSet | null, b: RuleSet): boolean {

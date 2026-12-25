@@ -48,7 +48,7 @@ const page = (cycle: ReviewCycleSummary, batches: RuleBatch[] = [], previous: Pa
   rule_set: batches[0]
     ? {
         batch_id: batches[0].id,
-        default: batches[0].default,
+        default: batches[0].default.map((line) => ({ ...line, variable_pay_amount: null })),
         default_added: { by: 'Meera Iyer', at: '2026-12-01T10:00:00Z' },
         exceptions: batches[0].exceptions.map((line) => ({ ...line, added: { by: 'Arjun Rao', at: '2026-12-20T10:00:00Z' } })),
       }
