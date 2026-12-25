@@ -1,24 +1,7 @@
-# README
+# API
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+Rails 8.1, API only. Setup, tests and design notes are in the [main README](../README.md).
 
-Things you may want to cover:
-
-* Ruby version
-
-* System dependencies
-
-* Configuration
-
-* Database creation
-
-* Database initialization
-
-* How to run the test suite
-
-* Services (job queues, cache servers, search engines, etc.)
-
-* Deployment instructions
-
-* ...
+- `app/queries`: the lists and figures, worked out in SQL
+- `app/models`: the pay rules. `SalaryChange` records one change, `RoundPublication` publishes a cycle
+- `lib/sample_data.rb`: the 10,000 sample people

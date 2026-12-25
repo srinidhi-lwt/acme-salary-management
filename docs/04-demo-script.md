@@ -1,0 +1,19 @@
+# Demo video script (about 4 minutes)
+
+Before recording: load fresh sample data, open the app on **Overview**, and close other tabs.
+
+| Time | Show | Say |
+|---|---|---|
+| 0:00 | Overview | "ACME pays 10,000 people in six countries from Excel. This app replaces that for the HR Manager." |
+| 0:20 | Point at *Total a year* and *Middle pay* | "Each country stays in its own currency. Middle pay means half earn less and half earn more." |
+| 0:40 | **Pay insights**, India, then *Sales* | "What do we pay software engineers in India? Here. Where does the money go? Engineering." |
+| 1:15 | Scroll to *Salary cost growth* | "And how fast the salary bill is growing." |
+| 1:30 | **People & salaries**: type `42`, open the person | "Any person in seconds, with every pay change they've had." |
+| 1:50 | **Record pay change**: type a raise above 30% | "Raises are limited to 30% in 12 months. Nothing is ever overwritten; a mistake gets a correction." Cancel. |
+| 2:15 | **Appraisal rules**: set the default, add one override, apply | "Nobody types 10,000 raises. One rule per rating, and exceptions where needed." |
+| 2:55 | **Appraisal cycles** → FY 2026–27 → Review | "I check who gets what. It warns me that it's three months early." |
+| 3:15 | Publish | "About 7,400 raises, all or nothing." |
+| 3:30 | **Pay changes**: Promotion, India, Sales → *Download to Excel* | "Who got promoted in Sales? One list, ready to share." |
+| 3:50 | README | "Login is left out on purpose: sample data only. It comes first before real salaries." |
+
+Publishing can't be undone, so load fresh sample data again after recording.
