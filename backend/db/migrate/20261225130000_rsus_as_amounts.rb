@@ -5,9 +5,11 @@
 class RsusAsAmounts < ActiveRecord::Migration[8.1]
   def up
     execute "ALTER TABLE raise_rule_lines DROP COLUMN rsu_percent"
-    execute "ALTER TABLE raise_rule_lines ADD COLUMN rsu_amount decimal(14,2)"
+    execute "ALTER TABLE raise_rule_lines ADD COLUMN rsu_amount decimal(14,2) " \
+            "CONSTRAINT raise_rule_line_rsu_not_negative CHECK (rsu_amount >= 0)"
     execute "ALTER TABLE raise_rules DROP COLUMN rsu_percent"
-    execute "ALTER TABLE raise_rules ADD COLUMN rsu_amount decimal(14,2) DEFAULT 0 NOT NULL"
+    execute "ALTER TABLE raise_rules ADD COLUMN rsu_amount decimal(14,2) DEFAULT 0 NOT NULL " \
+            "CONSTRAINT raise_rule_rsu_not_negative CHECK (rsu_amount >= 0)"
   end
 
   def down
