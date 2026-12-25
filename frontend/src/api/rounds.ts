@@ -57,22 +57,35 @@ export type PublicationLine = {
   // Joined 6 to 12 months before the raise: half of everything.
   half: boolean
   percent: number
+  // The title from the raise date, and the one before: they differ for a promotion.
   job_title: string
+  title_before: string
   currency: string
   salary_before: number
   salary_after: number
   // One-time cash and the RSU grant's value, in the line's money; null for none.
   variable_pay: number | null
   rsu: number | null
+  // The RSUs from the cycle before; null for none.
+  rsu_before: number | null
 }
 
-// Figures, totals and lines are for the country and department picked;
-// publishing always adds all_people's lines.
+// The review page: one country and one department at a time. Figures,
+// totals and lines are for that pair (the biggest country and its first
+// department, A to Z, unless the page names them); publishing always adds
+// all_people's lines.
 export type Publication = {
   // A published cycle: who published it and when; null for a draft.
   published: { by: string | null; at: string | null } | null
   problems: string[]
   all_people: number
+  all_promotions: number
+  // The pair shown, and the choices: countries by people, most first;
+  // the country's departments A to Z.
+  country_id: number | null
+  department_id: number | null
+  countries: { id: number; name: string; people: number }[]
+  departments: { id: number; name: string; people: number }[]
   people: number
   promotions: number
   // Of them, people with no rating, counted as 6.
@@ -86,20 +99,20 @@ export type Publication = {
     salary_after: number
     variable_pay: number
     rsu: number
+    rsu_before: number
   }[]
-  // Who is in the round, by country and department, to filter the lines by.
-  countries: { id: number; name: string; people: number }[]
-  departments: { id: number; name: string; people: number }[]
-  // The first 200 lines shown.
+  page: number
+  per_page: number
   lines: PublicationLine[]
 }
 
-export type PublicationFilters = { countryId: string | null; departmentId: string | null }
+export type ReviewPick = { countryId: number | null; departmentId: number | null; page: number }
 
-export function fetchPublication(cycleId: number, { countryId, departmentId }: PublicationFilters = { countryId: null, departmentId: null }) {
+export function fetchPublication(cycleId: number, { countryId, departmentId, page }: ReviewPick) {
   const query = new URLSearchParams()
-  if (countryId) query.set('country_id', countryId)
-  if (departmentId) query.set('department_id', departmentId)
+  if (countryId) query.set('country_id', String(countryId))
+  if (departmentId) query.set('department_id', String(departmentId))
+  if (page > 1) query.set('page', String(page))
   const qs = query.toString()
   return getJson<Publication>(`/api/review_cycles/${cycleId}/publication${qs ? `?${qs}` : ''}`)
 }

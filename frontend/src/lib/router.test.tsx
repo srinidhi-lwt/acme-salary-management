@@ -16,6 +16,7 @@ describe('matchRoute', () => {
     // The new address of the appraisal cycles.
     expect(matchRoute('/cycles')).toEqual({ name: 'rounds' })
     expect(matchRoute('/cycles/15')).toEqual({ name: 'round', id: 15 })
+    expect(matchRoute('/cycles/15/review')).toEqual({ name: 'round_review', id: 15 })
     expect(matchRoute('/employees/5936')).toEqual({ name: 'employee', id: 5936 })
     expect(matchRoute('/employees/5936/')).toEqual({ name: 'employee', id: 5936 })
     expect(matchRoute('/raise-rules')).toEqual({ name: 'raise_rules' })

@@ -10,6 +10,8 @@ export type Route =
   | { name: 'rounds' }
   | { name: 'overview' }
   | { name: 'round'; id: number }
+  // A cycle's review page: before publishing, and its pay changes after.
+  | { name: 'round_review'; id: number }
   | { name: 'not_found' }
 
 export function matchRoute(pathname: string): Route {
@@ -23,6 +25,8 @@ export function matchRoute(pathname: string): Route {
   if (/^\/overview\/?$/.test(pathname)) return { name: 'overview' }
   const round = /^\/(cycles|rounds)\/(\d+)\/?$/.exec(pathname)
   if (round) return { name: 'round', id: Number(round[2]) }
+  const review = /^\/cycles\/(\d+)\/review\/?$/.exec(pathname)
+  if (review) return { name: 'round_review', id: Number(review[1]) }
   return { name: 'not_found' }
 }
 
