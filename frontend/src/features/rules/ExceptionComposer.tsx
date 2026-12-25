@@ -13,11 +13,13 @@ import {
   needsPromotion,
   oneCountry,
   peopleLabel,
+  summarize,
   toDraft,
 } from './ruleSet'
 import { Dot, MoneyInput, PercentInput } from './DefaultRow'
 import classes from './DefaultRow.module.css'
 import { OpenCloseButton } from './OpenCloseButton'
+import { WillGet } from './WillGet'
 
 type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 
@@ -50,6 +52,9 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
   const without = editing === null ? set.exceptions : set.exceptions.filter((_, i) => i !== editing)
   const at = editing ?? without.length
   const after = line ? evaluate({ ...set, exceptions: [...without.slice(0, at), line, ...without.slice(at)] }, lists) : null
+  // What the picked people get without this override, and with it.
+  const was = summarize(evaluate({ ...set, exceptions: without }, lists), draft, lists)
+  const now = after ? summarize(after, draft, lists) : was
   // RSUs or variable pay where the raise is 0%: refused.
   const noRaise = after ? extrasWithoutRaise(after, lists) : []
   const missing = noRaise.length
@@ -89,10 +94,9 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
       </Group>
       {opened && (
       <Stack gap="md" mt="md">
-
-
         {/* The same sentence as the default: who, then what they get. */}
         <Stack gap="sm">
+          {draft.rating_level_ids.length > 0 && <WillGet who={draft} was={was} now={now} lists={lists} />}
           <Group gap={10} className={classes.sentence}>
             <span>Everyone rated</span>
             <MultiSelect
@@ -172,7 +176,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
             </Text>
           </Group>
           <Text size="xs" c="dimmed">
-            An empty box keeps what the rules above give.
+            An empty box keeps what the rules above give · grey = stays the same · purple = changed by this rule · crossed out = what it replaces
           </Text>
         </Stack>
 

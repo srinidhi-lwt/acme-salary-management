@@ -220,6 +220,38 @@ describe('Appraisal rules page', () => {
     })
   })
 
+  it('says above the form what the picked people will get, crossing out what this override replaces', async () => {
+    fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await pickOverride({ ratings: [9], countries: ['Germany'] })
+    const willGet = screen.getByTestId('will-get')
+    expect(willGet).toHaveTextContent(
+      'Rated 9 in Germany · every department will get 14% raise · +5% more if promoted · no variable pay · no RSUs',
+    )
+    expect(willGet.querySelectorAll('[data-changed="true"]')).toHaveLength(0)
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Raise' }), '16')
+    await userEvent.type(screen.getByRole('textbox', { name: 'RSUs' }), '8')
+    expect(screen.getByTestId('was-raise')).toHaveTextContent('14%')
+    expect(screen.getByTestId('was-rsu')).toHaveTextContent('none')
+    expect(willGet.querySelector('[data-part="raise"]')).toHaveAttribute('data-changed', 'true')
+    expect(willGet.querySelector('[data-part="raise"]')).toHaveTextContent('16% raise')
+    expect(willGet.querySelector('[data-part="rsu"]')).toHaveTextContent('RSUs 8% of the yearly salary')
+    expect(willGet.querySelector('[data-part="promo"]')).toHaveAttribute('data-changed', 'false')
+    expect(willGet.querySelector('[data-part="pay"]')).toHaveAttribute('data-changed', 'false')
+  })
+
+  it('shows a range where the picked ratings get different raises', async () => {
+    fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await pickOverride({ ratings: [7, 9], countries: ['Germany', 'India'] })
+    expect(screen.getByTestId('will-get')).toHaveTextContent(
+      'Rated 7 and 9 in Germany and India · every department will get 7–14% raise · +5% more if promoted · no variable pay · no RSUs',
+    )
+  })
+
   it('offers variable pay only once exactly one country is picked', async () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
