@@ -47,13 +47,13 @@ RSpec.describe RoundPublication do
   end
 
   it "gives half to someone who joined 6 to 12 months before, and nothing to those left out" do
-    apply_last_years_rules
+    apply_last_years_rules(exceptions: SampleData.past_overrides)
     publication.publish!
 
     base = before("Arjun Das").annual_salary
-    # Rated 10 and promoted: half of (18% + 5%), and half of the 10% RSUs.
-    expect(latest("Arjun Das")).to have_attributes(annual_salary: (base * 1.115).round(2), rsu_amount: (base * 0.05).round(2),
-                                                   reason: "promotion")
+    # Rated 10 and promoted, in India: half of (18% + 5%), half of the ₹2,00,000 RSUs and ₹5,00,000 variable pay.
+    expect(latest("Arjun Das")).to have_attributes(annual_salary: (base * 1.115).round(2), rsu_amount: 100_000,
+                                                   variable_pay_amount: 250_000, reason: "promotion")
     [ "Jacob Miller", "Vikram Singh", "Daniel Garcia", "Noah Wilson", "Rahul Verma", "James Anderson" ].each do |name|
       expect(latest(name).added_on).to be < cycle.raise_effective_on
     end

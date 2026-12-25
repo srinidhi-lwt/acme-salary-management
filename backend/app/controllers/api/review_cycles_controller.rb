@@ -102,7 +102,7 @@ module Api
       departments = tally(in_country, &department_of).sort_by { |d| d[:name] }
       department_id = picked_id(:department_id, departments)
       shown = in_country.select { |l| department_of[l].id == department_id }.sort_by { |l| l.employee.full_name }
-      rsu_before = last_cycle_rsus(shown.map { |l| l.employee.id }, cycle)
+      rsus_held = rsus_held_before(shown.map { |l| l.employee.id }, cycle)
       page = [ params[:page].to_i, 1 ].max
       money = ->(amount) { SalaryHistory.money(amount) }
       {
@@ -119,7 +119,7 @@ module Api
           { currency:, people: group.size, salary_before: money[group.sum { |l| l.base.annual_salary }],
             salary_after: money[group.sum(&:salary)],
             variable_pay: money[group.sum { |l| l.variable_pay.to_d }], rsu: money[group.sum { |l| l.rsu.to_d }],
-            rsu_before: money[group.sum { |l| rsu_before[l.employee.id].to_d }] }
+            rsu_held: money[group.sum { |l| rsus_held[l.employee.id].to_d }] }
         end,
         page:, per_page: PAGE_SIZE,
         lines: shown.drop((page - 1) * PAGE_SIZE).first(PAGE_SIZE).map do |l|
@@ -128,7 +128,7 @@ module Api
             score: l.rating_level.score, rated: l.rated, promoted: l.promoted?, half: l.share != 1, percent: l.percent.to_f,
             job_title: l.job_title.title, title_before: l.base.job_title.title, currency: l.base.currency,
             salary_before: money[l.base.annual_salary], salary_after: money[l.salary], variable_pay: money[l.variable_pay],
-            rsu: money[l.rsu], rsu_before: money[rsu_before[l.employee.id]] }
+            rsu: money[l.rsu], rsu_held: money[rsus_held[l.employee.id]] }
         end
       }
     end
@@ -144,12 +144,12 @@ module Api
       choices.any? { |c| c[:id] == asked } ? asked : choices.first&.dig(:id)
     end
 
-    # The RSUs each person got in the cycle before this one: the latest line
-    # from an earlier cycle, before the raise date. Missing: none.
-    def last_cycle_rsus(employee_ids, cycle)
+    # The RSUs each person holds before this cycle: every earlier grant added
+    # up, as RSUs are carried forward (variable pay is not). None: missing.
+    def rsus_held_before(employee_ids, cycle)
       SalaryHistory.where(employee_id: employee_ids, added_on: ...cycle.raise_effective_on)
-                   .where.not(review_cycle_id: [ nil, cycle.id ]).chronological
-                   .group_by(&:employee_id).transform_values { |history| history.last.rsu_amount }
+                   .where.not(review_cycle_id: cycle.id).where.not(rsu_amount: nil)
+                   .group(:employee_id).sum(:rsu_amount)
     end
   end
 end

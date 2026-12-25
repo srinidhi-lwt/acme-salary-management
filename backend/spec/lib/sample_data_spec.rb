@@ -229,12 +229,12 @@ RSpec.describe SampleData do
       expect(RaiseRuleBatch.distinct.pluck(:review_cycle_id)).to match_array(raised.pluck(:id))
       expect(RaiseRule.where(review_cycle: raised.first).count).to eq(288)
       expect(RaiseRule.joins(:rating_level).where(rating_levels: { score: 9 })
-                      .distinct.pluck(:raise_percent, :promotion_extra_percent, :rsu_percent, :variable_pay_amount))
+                      .distinct.pluck(:raise_percent, :promotion_extra_percent, :rsu_amount, :variable_pay_amount))
         .to eq([ [ 14, 5, 0, 0 ] ])
       top = RaiseRule.joins(:rating_level, :country).where(rating_levels: { score: 10 }, review_cycle: raised.first)
-      expect(top.distinct.pluck("countries.code", :raise_percent, :rsu_percent, :variable_pay_amount))
-        .to contain_exactly([ "IN", 18, 10, 500_000 ], [ "US", 18, 10, 8_000 ], [ "GB", 18, 10, 6_000 ],
-                            [ "DE", 18, 10, 7_000 ], [ "CA", 18, 10, 10_000 ], [ "SG", 18, 10, 10_000 ])
+      expect(top.distinct.pluck("countries.code", :raise_percent, :rsu_amount, :variable_pay_amount))
+        .to contain_exactly([ "IN", 18, 200_000, 500_000 ], [ "US", 18, 10_000, 8_000 ], [ "GB", 18, 7_000, 6_000 ],
+                            [ "DE", 18, 8_000, 7_000 ], [ "CA", 18, 12_000, 10_000 ], [ "SG", 18, 12_000, 10_000 ])
       expect(RaiseRuleLine.where(kind: "default").count).to eq(raised.count * 6)
       expect(RaiseRuleLine.where(kind: "exception").count).to eq(raised.count * 6)
       expect(RaiseRuleBatch.where(review_cycle: ReviewCycle.find_by!(status: "draft"))).to be_empty

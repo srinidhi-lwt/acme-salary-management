@@ -5,10 +5,10 @@
 #
 # For each person, from their latest line (the base) and the rule for their
 # country, department (from the base's title) and rating:
-#   - raise % (+ what a promotion adds, only if promoted); variable pay, the
-#     rule's fixed amount; RSUs, the rule's % of the base salary. Joined 6
-#     to 12 months before the raise date: half of each. Amounts are exact,
-#     to 2 decimals.
+#   - raise % (+ what a promotion adds, only if promoted); variable pay and
+#     RSUs, the rule's fixed amounts (RSUs are a grant, added to what the
+#     person already holds). Joined 6 to 12 months before the raise date:
+#     half of each. Amounts are exact, to 2 decimals.
 #   - a promotion moves to the next title up in the same department;
 #   - a 0% raise adds no line (and so no variable pay or RSUs);
 #   - no rating from the manager: rated RaiseRound::DEFAULT_SCORE, not promoted.
@@ -22,7 +22,7 @@ class RoundPublication
     def promoted? = promoted
     def salary = (base.annual_salary * (100 + percent) / 100).round(2)
     def variable_pay = some((rule.variable_pay_amount * share).round(2))
-    def rsu = some((base.annual_salary * rule.rsu_percent * share / 100).round(2))
+    def rsu = some((rule.rsu_amount * share).round(2))
 
     def some(amount) = amount.positive? ? amount : nil
   end

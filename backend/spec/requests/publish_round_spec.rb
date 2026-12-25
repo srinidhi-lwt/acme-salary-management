@@ -4,7 +4,8 @@ RSpec.describe "Publish a raise round", type: :request do
   before do
     ReferenceData.load!
     SampleData::Generator.new(count: 20, as_of: Date.new(2026, 12, 23), random: Random.new(42), people: PlayPeople::LIST).write!
-    RaiseRuleSet.new(review_cycle: cycle, user: User.first, default: SampleData.past_default, exceptions: []).save
+    RaiseRuleSet.new(review_cycle: cycle, user: User.first, default: SampleData.past_default,
+                     exceptions: SampleData.past_overrides).save
   end
 
   let(:cycle) { ReviewCycle.find_by!(status: "draft") }
@@ -29,7 +30,7 @@ RSpec.describe "Publish a raise round", type: :request do
     expect(body["lines"].map { |l| l["department"] }.uniq).to eq([ "Design" ])
   end
 
-  it "shows one country and department: who gets what, title before and after, RSUs last cycle and now" do
+  it "shows one country and department: who gets what, title before and after, RSUs held before and granted now" do
     body = review(country_id: india.id, department_id: engineering.id)
 
     expect(body["lines"].map { |l| l["full_name"] }).to eq([ "Aarav Sharma", "Arjun Das", "Sneha Reddy" ])
@@ -39,13 +40,13 @@ RSpec.describe "Publish a raise round", type: :request do
     arjun = body["lines"].find { |l| l["full_name"] == "Arjun Das" }
     expect(arjun).to include("score" => 10, "half" => true, "percent" => 11.5, "promoted" => true,
                              "title_before" => "Software Engineer", "job_title" => "Senior Software Engineer")
-    expect(arjun["rsu"]).to eq((arjun["salary_before"] * 0.05).round(2))
+    expect(arjun).to include("rsu" => 100_000.0, "variable_pay" => 250_000.0) # half of India's ₹2,00,000 and ₹5,00,000
 
+    # RSUs are carried forward: held before = every earlier grant added up.
     sneha = body["lines"].find { |l| l["full_name"] == "Sneha Reddy" }
-    last = SalaryHistory.where(employee: Employee.find_by!(full_name: "Sneha Reddy")).where.not(review_cycle_id: [ nil, cycle.id ])
-                        .chronological.last
-    expect(sneha["rsu_before"]).to eq(last&.rsu_amount&.to_f)
-    expect(body["by_currency"].first["rsu_before"]).to eq(body["lines"].sum { |l| l["rsu_before"].to_f }.round(2))
+    grants = SalaryHistory.where(employee: Employee.find_by!(full_name: "Sneha Reddy")).where.not(rsu_amount: nil).sum(:rsu_amount)
+    expect(sneha["rsu_held"]).to eq(grants.positive? ? grants.to_f : nil)
+    expect(body["by_currency"].first["rsu_held"]).to eq(body["lines"].sum { |l| l["rsu_held"].to_f }.round(2))
 
     us = review(country_id: Country.find_by!(code: "US").id, department_id: Department.find_by!(name: "Sales").id)
     expect(us).to include("people" => 1, "unchanged" => 1) # Olivia Brown; Jacob Miller, rated 5, gets no line

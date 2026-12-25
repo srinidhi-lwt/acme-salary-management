@@ -32,4 +32,4 @@ en:
   activerecord:
     attributes:
       raise_rule_line:
-        bonus_percent: "Bonus %"
+        rsu_amount: "RSU amount"

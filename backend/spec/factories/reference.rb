@@ -67,7 +67,6 @@ FactoryBot.define do
     department_ids { [] }
     raise_percent { 14 }
     promotion_extra_percent { 5 }
-    rsu_percent { 0 }
   end
 
   factory :raise_rule do

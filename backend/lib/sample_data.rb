@@ -51,14 +51,13 @@ module SampleData
   # for these raised cycles are not seeded: HR adds rules from the app.
   PAST_RAISE_PERCENT = { 5 => 0, 6 => 5, 7 => 7, 8 => 10, 9 => 14, 10 => 18 }.freeze
   PROMOTION_EXTRA_PERCENT = 5
-  # RSUs past rounds gave for each rating, as a percent of the yearly salary
-  # before the raise: only the top rating.
-  PAST_RSU_PERCENT = { 5 => 0, 6 => 0, 7 => 0, 8 => 0, 9 => 0, 10 => 10 }.freeze
-  # Variable pay past rounds gave the top rating: a fixed amount in each
-  # country's money (one rule override per country).
+  # Variable pay and RSUs past rounds gave the top rating: fixed amounts in
+  # each country's money (one rule override per country). Variable pay is
+  # paid once; RSUs are a grant added to what the person already holds.
   VARIABLE_PAY_RATING = 10
   PAST_VARIABLE_PAY = { "IN" => 500_000, "US" => 8_000, "GB" => 6_000, "DE" => 7_000, "CA" => 10_000,
                         "SG" => 10_000 }.freeze
+  PAST_RSU = { "IN" => 200_000, "US" => 10_000, "GB" => 7_000, "DE" => 8_000, "CA" => 12_000, "SG" => 12_000 }.freeze
   # Someone whose last working day is this close after the raise date is
   # on notice then, and left out of the round.
   NOTICE_DAYS = 60
@@ -72,22 +71,21 @@ module SampleData
   # random ones. rounds_from: keep only the review cycles starting in this
   # year or later (see Generator#kept_cycles).
   # The default past rounds used, as a rule set's default rows (for
-  # RaiseRuleSet): raise, promotion and RSU % per rating.
+  # RaiseRuleSet): raise and promotion % per rating.
   def self.past_default
     RatingLevel.by_score.map do |level|
       { rating_level_id: level.id, raise_percent: PAST_RAISE_PERCENT.fetch(level.score),
-        promotion_extra_percent: level.promotion_allowed? ? PROMOTION_EXTRA_PERCENT : nil,
-        rsu_percent: PAST_RSU_PERCENT.fetch(level.score) }
+        promotion_extra_percent: level.promotion_allowed? ? PROMOTION_EXTRA_PERCENT : nil }
     end
   end
 
-  # The overrides past rounds used: variable pay for the top rating, one
-  # per country (for RaiseRuleSet).
+  # The overrides past rounds used: variable pay and RSUs for the top rating,
+  # one per country (for RaiseRuleSet).
   def self.past_overrides
     top = RatingLevel.find_by!(score: VARIABLE_PAY_RATING)
     Country.order(:id).map do |country|
       { rating_level_ids: [ top.id ], country_ids: [ country.id ], department_ids: [],
-        variable_pay_amount: PAST_VARIABLE_PAY.fetch(country.code) }
+        variable_pay_amount: PAST_VARIABLE_PAY.fetch(country.code), rsu_amount: PAST_RSU.fetch(country.code) }
     end
   end
 
@@ -333,7 +331,7 @@ module SampleData
             share = raise_on < joined_on.next_year ? 0.5 : 1
             percent *= share
             if percent.positive?
-              extras = [ past_variable_pay(score, share, country.code), reward(salary, PAST_RSU_PERCENT.fetch(score) * share) ]
+              extras = [ past_amount(PAST_VARIABLE_PAY, score, share, country.code), past_amount(PAST_RSU, score, share, country.code) ]
               new_salary = exact(salary * (100 + percent) / 100.0)
               if promoted
                 new_salary = salary + ROUND_TO[country.code] if new_salary <= salary
@@ -373,19 +371,12 @@ module SampleData
       new_salary
     end
 
-    # The variable pay past rounds gave: the country's amount for the top
-    # rating (half for the newly joined); nil for nothing.
-    def past_variable_pay(score, share, country_code)
+    # The variable pay or RSUs past rounds gave: the country's amount for the
+    # top rating (half for the newly joined); nil for nothing.
+    def past_amount(amounts, score, share, country_code)
       return nil unless score == VARIABLE_PAY_RATING
 
-      exact(PAST_VARIABLE_PAY.fetch(country_code) * share)
-    end
-
-    # percent of salary, exact to 2 decimals; nil for nothing.
-    def reward(salary, percent)
-      return nil unless percent.positive?
-
-      exact(salary * percent / 100.0)
+      exact(amounts.fetch(country_code) * share)
     end
 
     def to_lines(employee, country, department, events)
@@ -443,9 +434,9 @@ module SampleData
 
     # Each raised cycle's rule set, as HR would have applied it a couple of
     # weeks before the cycle ended: the default that gave its raises
-    # (PAST_RAISE_PERCENT, plus PROMOTION_EXTRA_PERCENT for 8 and above, with
-    # PAST_RSU_PERCENT) and one override per country giving the top rating
-    # its PAST_VARIABLE_PAY; one rule row per country, department and rating.
+    # (PAST_RAISE_PERCENT, plus PROMOTION_EXTRA_PERCENT for 8 and above) and
+    # one override per country giving the top rating its PAST_VARIABLE_PAY
+    # and PAST_RSU; one rule row per country, department and rating.
     def build_past_rule_sets
       levels = RatingLevel.by_score.to_a
       countries = Country.order(:id).to_a
@@ -460,15 +451,14 @@ module SampleData
         levels.each.with_index(1) do |level, position|
           line_id = rule_lines.size + 1
           promo = level.promotion_allowed? ? PROMOTION_EXTRA_PERCENT : nil
-          percents = { raise_percent: PAST_RAISE_PERCENT.fetch(level.score), promotion_extra_percent: promo,
-                       rsu_percent: PAST_RSU_PERCENT.fetch(level.score) }
+          percents = { raise_percent: PAST_RAISE_PERCENT.fetch(level.score), promotion_extra_percent: promo }
           rule_lines << { id: line_id, raise_rule_batch_id: batch_id, position:, kind: "default",
                           rating_level_ids: [ level.id ], country_ids: [], department_ids: [], **percents,
-                          variable_pay_amount: nil, created_at: applied_at }
+                          rsu_amount: nil, variable_pay_amount: nil, created_at: applied_at }
           top = level.score == VARIABLE_PAY_RATING
           tiles.each do |country_id, department_id|
             rules << { review_cycle_id: cycle[:id], country_id:, department_id:, rating_level_id: level.id, **percents,
-                       variable_pay_amount: 0, raise_rule_batch_id: batch_id, raise_rule_line_id: line_id,
+                       rsu_amount: 0, variable_pay_amount: 0, raise_rule_batch_id: batch_id, raise_rule_line_id: line_id,
                        created_at: applied_at, top: }
           end
         end
@@ -476,14 +466,15 @@ module SampleData
         countries.each.with_index(levels.size + 1) do |country, position|
           line_id = rule_lines.size + 1
           amount = PAST_VARIABLE_PAY.fetch(country.code)
+          rsu = PAST_RSU.fetch(country.code)
           rule_lines << { id: line_id, raise_rule_batch_id: batch_id, position:, kind: "exception",
                           rating_level_ids: [ top_id ], country_ids: [ country.id ], department_ids: [],
-                          raise_percent: nil, promotion_extra_percent: nil, rsu_percent: nil,
+                          raise_percent: nil, promotion_extra_percent: nil, rsu_amount: rsu,
                           variable_pay_amount: amount, created_at: applied_at }
           rules.each do |rule|
             next unless rule[:top] && rule[:raise_rule_batch_id] == batch_id && rule[:country_id] == country.id
 
-            rule.merge!(variable_pay_amount: amount, raise_rule_line_id: line_id)
+            rule.merge!(variable_pay_amount: amount, rsu_amount: rsu, raise_rule_line_id: line_id)
           end
         end
       end

@@ -1,9 +1,8 @@
 # Applies a rule set to a draft review cycle: the default (for each rating:
-# a raise, what a promotion adds for 8 to 10, and RSUs as a % of salary) and
-# overrides in order. An override sets only the parts it names (raise,
-# promotion, RSUs, variable pay); the rest stay as the lines before it set
-# them. Variable pay is a fixed amount, so only an override for one country
-# can set it.
+# a raise, and what a promotion adds for 8 to 10) and overrides in order. An
+# override sets only the parts it names (raise, promotion, RSUs, variable
+# pay); the rest stay as the lines before it set them. RSUs and variable pay
+# are fixed amounts, so only an override for one country can set them.
 # Saving adds one batch, its lines as given, and one raise_rules row for
 # each country, department and rating whose raise changes. Nothing else
 # happens: no pay changes.
@@ -14,11 +13,10 @@ class RaiseRuleSet
 
   attr_reader :errors, :lines
 
-  # default:    [{ rating_level_id:, raise_percent:, promotion_extra_percent:, rsu_percent: }, ...]
+  # default:    [{ rating_level_id:, raise_percent:, promotion_extra_percent: }, ...]
   # exceptions: [{ rating_level_ids:, country_ids:, department_ids:, raise_percent:, promotion_extra_percent:,
-  #                rsu_percent:, variable_pay_amount: }, ...]
-  # In the default, RSUs left out mean none (0). In an override, a part left
-  # out (or blank) means keep.
+  #                rsu_amount:, variable_pay_amount: }, ...]
+  # In an override, a part left out (or blank) means keep.
   def initialize(review_cycle:, user:, default:, exceptions:)
     @cycle = review_cycle
     @user = user
@@ -58,20 +56,18 @@ class RaiseRuleSet
     defaults = levels.map do |level|
       row = by_level[level.id] || {}
       @batch.lines.build(kind: "default", rating_level_ids: [ level.id ], country_ids: [], department_ids: [],
-                        **values(row, default: true))
+                        **values(row))
     end
     exceptions = @exceptions.map do |row|
       @batch.lines.build(kind: "exception", rating_level_ids: ids(row[:rating_level_ids]),
                         country_ids: ids(row[:country_ids]), department_ids: ids(row[:department_ids]),
-                        **values(row, default: false))
+                        **values(row))
     end
     @lines = (defaults + exceptions).each.with_index(1) { |line, position| line.position = position }
   end
 
-  def values(row, default:)
-    out = VALUES.to_h { |field| [ field, row[field].presence ] }
-    out[:rsu_percent] ||= 0 if default
-    out
+  def values(row)
+    VALUES.to_h { |field| [ field, row[field].presence ] }
   end
 
   def ids(list) = Array(list).map { |id| Integer(id, exception: false) || id }.uniq
@@ -114,7 +110,7 @@ class RaiseRuleSet
         part = ->(field) { covering.reverse_each.find { |l| !l[field].nil? }&.[](field)&.to_d }
         promo = promotable.include?(level_id) ? part[:promotion_extra_percent] : nil
         out[[ country_id, department_id, level_id ]] =
-          [ covering.last, part[:raise_percent], promo, part[:rsu_percent] || 0, part[:variable_pay_amount] || 0 ]
+          [ covering.last, part[:raise_percent], promo, part[:rsu_amount] || 0, part[:variable_pay_amount] || 0 ]
       end
       out
     end
