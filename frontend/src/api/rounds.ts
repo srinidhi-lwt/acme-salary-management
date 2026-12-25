@@ -79,6 +79,10 @@ export type Publication = {
   // A published cycle: who published it and when; null for a draft.
   published: { by: string | null; at: string | null } | null
   problems: string[]
+  // Whole months from today to the raise date; 0 when under a month away.
+  months_early: number
+  // In the cycle, but with no line until HR has looked at their pay.
+  set_aside: { employee_id: number; full_name: string; reason: string }[]
   all_people: number
   all_promotions: number
   // The pair shown, and the choices: countries by people, most first;
@@ -120,7 +124,7 @@ export function fetchPublication(cycleId: number, { countryId, departmentId, pag
 
 // Adds the pay lines and publishes the round: all or nothing.
 export function publishRound(cycleId: number) {
-  return postJson<{ published: number }>(`/api/review_cycles/${cycleId}/publish`, {})
+  return postJson<{ published: number; set_aside: number }>(`/api/review_cycles/${cycleId}/publish`, {})
 }
 
 // A new draft cycle for the financial year starting in April of startYear,

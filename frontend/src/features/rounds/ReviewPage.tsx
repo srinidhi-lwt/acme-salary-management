@@ -68,6 +68,13 @@ function Review({ cycle }: { cycle: ReviewCycle }) {
         )}
       </Group>
 
+      {data && data.problems.length === 0 && (
+        <>
+          {draft && data.months_early > 0 && <Early data={data} cycle={cycle} />}
+          {data.set_aside.length > 0 && <SetAside people={data.set_aside} draft={draft} />}
+        </>
+      )}
+
       {review.isError ? (
         <Alert color="red">Couldn't work out the cycle. Please try again.</Alert>
       ) : !data ? (
@@ -86,8 +93,50 @@ function Review({ cycle }: { cycle: ReviewCycle }) {
         <Body data={data} pick={pick} onPick={setPick} loading={review.isPlaceholderData} draft={draft} />
       )}
 
-      {confirming && data && <ConfirmPublish cycle={cycle} people={data.all_people} onClose={() => setConfirming(false)} />}
+      {confirming && data && <ConfirmPublish cycle={cycle} data={data} onClose={() => setConfirming(false)} />}
     </>
+  )
+}
+
+// Publishing ahead of the raise date is allowed, never by surprise.
+function Early({ data, cycle }: { data: Publication; cycle: ReviewCycle }) {
+  const months = `${data.months_early} ${data.months_early === 1 ? 'month' : 'months'}`
+  return (
+    <Alert color="yellow" title={`This is ${months} early`} data-testid="early">
+      These raises start on {formatDate(cycle.raise_effective_on)}. Anyone who resigns after you publish will still have the raise on
+      record.
+    </Alert>
+  )
+}
+
+const SHOWN_ASIDE = 10
+
+function SetAside({ people, draft }: { people: Publication['set_aside']; draft: boolean }) {
+  const more = people.length - SHOWN_ASIDE
+  return (
+    <Alert
+      color="blue"
+      title={`${count(people.length)} ${people.length === 1 ? 'person' : 'people'} set aside for you`}
+      data-testid="set-aside"
+    >
+      <Text size="sm">
+        {draft ? 'They get no raise from this cycle; everyone else goes ahead.' : 'They got no raise from this cycle.'} Check their pay
+        yourself.
+      </Text>
+      {people.slice(0, SHOWN_ASIDE).map((p) => (
+        <Text key={p.employee_id} size="sm" mt={4}>
+          <Link to={`/employees/${p.employee_id}`} fw={600} size="sm">
+            {p.full_name}
+          </Link>{' '}
+          · {p.reason}
+        </Text>
+      ))}
+      {more > 0 && (
+        <Text size="sm" mt={4}>
+          and {count(more)} more
+        </Text>
+      )}
+    </Alert>
   )
 }
 
@@ -334,7 +383,7 @@ function Body({ data, pick, onPick, loading, draft }: BodyProps) {
   )
 }
 
-function ConfirmPublish({ cycle, people, onClose }: { cycle: ReviewCycle; people: number; onClose: () => void }) {
+function ConfirmPublish({ cycle, data, onClose }: { cycle: ReviewCycle; data: Publication; onClose: () => void }) {
   const queryClient = useQueryClient()
   const publish = useMutation({
     mutationFn: () => publishRound(cycle.id),
@@ -342,7 +391,9 @@ function ConfirmPublish({ cycle, people, onClose }: { cycle: ReviewCycle; people
       notifications.show({
         color: 'green',
         title: `${cycle.name} published`,
-        message: `${result.published} pay lines added, from ${formatDate(cycle.raise_effective_on)}`,
+        message:
+          `${count(result.published)} pay lines added, from ${formatDate(cycle.raise_effective_on)}` +
+          (result.set_aside > 0 ? `. ${count(result.set_aside)} set aside for you.` : ''),
       })
       void queryClient.invalidateQueries()
       onClose()
@@ -352,9 +403,10 @@ function ConfirmPublish({ cycle, people, onClose }: { cycle: ReviewCycle; people
     <Modal opened onClose={onClose} title={`Publish ${cycle.name}?`} styles={{ title: { fontWeight: 700, fontSize: 20 } }}>
       <Stack gap="md">
         <Text>
-          Adds <b>{count(people)}</b> new pay lines, from {formatDate(cycle.raise_effective_on)}. Pay lines can't be changed
+          Adds <b>{count(data.all_people)}</b> new pay lines, from {formatDate(cycle.raise_effective_on)}. Pay lines can't be changed
           afterwards.
         </Text>
+        {data.months_early > 0 && <Early data={data} cycle={cycle} />}
         {publish.isError && <Alert color="red">{publish.error.message}</Alert>}
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>

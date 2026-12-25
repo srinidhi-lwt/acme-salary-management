@@ -19,7 +19,7 @@ const line = (over: Partial<PublicationLine>): PublicationLine => ({
 })
 
 const india: Publication = {
-  published: null, problems: [], all_people: 7386, all_promotions: 938,
+  published: null, problems: [], months_early: 0, set_aside: [], all_people: 7386, all_promotions: 938,
   country_id: 2, department_id: 1,
   countries: [{ id: 2, name: 'India', people: 3026 }, { id: 3, name: 'United States', people: 1696 }],
   departments: [{ id: 1, name: 'Engineering', people: 120 }, { id: 4, name: 'Sales', people: 80 }],
@@ -47,7 +47,7 @@ function fakeApi({ publication = india, status = 'draft' }: { publication?: Publ
       }
       return Response.json({ ...publication, page: Number(query.get('page') ?? 1) })
     }
-    if (url.endsWith('/publish') && init?.method === 'POST') return Response.json({ published: 7386 }, { status: 201 })
+    if (url.endsWith('/publish') && init?.method === 'POST') return Response.json({ published: 7386, set_aside: publication.set_aside.length }, { status: 201 })
     return Response.json({ review_cycle: { ...cycle, status }, rules: { applied_by: 'Meera Iyer', applied_at: '2026-12-23T10:00:00Z' } })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -145,11 +145,39 @@ describe('Review page', () => {
     )
   })
 
-  it('says why it cannot publish, and keeps Publish off', async () => {
-    fakeApi({ publication: { ...india, problems: ['Aarav Sharma already has pay from 1 Apr 2027, on or after the raise date'] } })
+  it('warns when it is early, on the page and before the last yes, and still lets HR publish', async () => {
+    fakeApi({ publication: { ...india, months_early: 3 } })
     renderWithProviders(<ReviewPage id={15} />)
 
-    expect(await screen.findByTestId('problems')).toHaveTextContent('Aarav Sharma already has pay from 1 Apr 2027')
+    expect(await screen.findByTestId('early')).toHaveTextContent('This is 3 months earlyThese raises start on 1 Apr 2027')
+    await userEvent.click(screen.getByRole('button', { name: 'Publish cycle' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Publish FY 2026–27?' })
+    expect(within(dialog).getByTestId('early')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Yes, publish' })).toBeEnabled()
+  })
+
+  it('lists the people set aside with why, and lets everyone else go ahead', async () => {
+    fakeApi({
+      publication: { ...india, set_aside: [{ employee_id: 9, full_name: 'Asha Rao', reason: 'Already has pay from 1 Apr 2027' }] },
+    })
+    renderWithProviders(<ReviewPage id={15} />)
+
+    const aside = await screen.findByTestId('set-aside')
+    expect(aside).toHaveTextContent('1 person set aside for you')
+    expect(aside).toHaveTextContent('Asha Rao · Already has pay from 1 Apr 2027')
+    expect(within(aside).getByRole('link', { name: 'Asha Rao' })).toHaveAttribute('href', '/employees/9')
+    expect(screen.queryByTestId('early')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Publish cycle' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, publish' }))
+    expect(await screen.findByText('7,386 pay lines added, from 1 Apr 2027. 1 set aside for you.')).toBeInTheDocument()
+  })
+
+  it('says why it cannot publish, and keeps Publish off', async () => {
+    fakeApi({ publication: { ...india, problems: ['Apply rules for FY 2026–27 first'] } })
+    renderWithProviders(<ReviewPage id={15} />)
+
+    expect(await screen.findByTestId('problems')).toHaveTextContent('Apply rules for FY 2026–27 first')
     expect(screen.getByRole('button', { name: 'Publish cycle' })).toBeDisabled()
   })
 
