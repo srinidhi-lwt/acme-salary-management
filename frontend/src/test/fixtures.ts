@@ -34,6 +34,9 @@ export const ben: EmployeeDetails = {
     reasons: ['annual_raise', 'promotion', 'correction'],
     months: ['2027-03-01', '2027-02-01', '2027-01-01', '2026-12-01', '2026-11-01', '2026-10-01'],
     max_change_percent: 30,
+    highest_by_month: Object.fromEntries(
+      ['2027-03-01', '2027-02-01', '2027-01-01', '2026-12-01', '2026-11-01', '2026-10-01'].map((month) => [month, 3_315_000]),
+    ),
     base: { annual_salary: 2_550_000, added_on: '2026-04-01', job_title: 'Operations Head', upcoming: false },
     current_job_title_id: 3,
     promotion_titles: [],

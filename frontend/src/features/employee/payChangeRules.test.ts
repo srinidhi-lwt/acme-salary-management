@@ -22,6 +22,16 @@ describe('pay change rules', () => {
     expect(check(940_000, 'correction', true)).toBeNull()
   })
 
+  it('leaves less room once recent raises have used part of the 30%', () => {
+    const raise = (amount: number, most: number) =>
+      payProblem({ amount, current: 940_000, currency: 'INR', reason: 'annual_raise', percent: 30, titleChanged: false, most })
+    expect(raise(1_000_000, 1_000_000)).toBeNull()
+    expect(raise(1_000_001, 1_000_000)).toBe('At most ₹10,00,000: raises in the last 12 months can add up to 30%')
+    expect(raise(950_000, 940_000)).toBe('No raise can start then: raises in the last 12 months can add up to 30%')
+    // A correction keeps its own range.
+    expect(payRange(940_000, 'correction', 30, 940_000)).toEqual([658_000, 1_222_000])
+  })
+
   it('works out quick picks and month names', () => {
     expect(quickPick(940_000, 15)).toBe(1_081_000)
     expect(monthLabel('2026-12-01')).toBe('December 2026')

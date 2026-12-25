@@ -32,6 +32,7 @@ import {
   payProblem,
   payRange,
   QUICK_PICKS,
+  RECENT_RAISES,
   quickPick,
   REASON_TEXT,
 } from './payChangeRules'
@@ -93,16 +94,18 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
   const titles = reason === 'promotion' ? options.promotion_titles : options.correction_titles
   const titleChanged = Number(titleId) !== options.current_job_title_id
   const isCorrection = reason === 'correction'
-  const [lowest, highest] = payRange(current, reason, percent)
+  // Raises in the 12 months before the month picked use up part of the 30%.
+  const most = month ? options.highest_by_month[month] : undefined
+  const [lowest, highest] = payRange(current, reason, percent, most)
   const [thisMonth] = useState(currentMonth)
   const isAhead = (value: string | null) => value !== null && value > thisMonth
 
-  const amountProblem = amount !== null || tried ? payProblem({ amount, current, currency, reason, percent, titleChanged }) : null
+  const amountProblem = amount !== null || tried ? payProblem({ amount, current, currency, reason, percent, titleChanged, most }) : null
   const noteProblem = isCorrection && !note.trim() && tried ? 'A note is needed for a correction: what was wrong, or why pay changes' : null
   const titleProblem = reason === 'promotion' && titles.length === 0 ? `There is no higher title in ${employee.department}` : null
   const ready =
     month !== null &&
-    !payProblem({ amount, current, currency, reason, percent, titleChanged }) &&
+    !payProblem({ amount, current, currency, reason, percent, titleChanged, most }) &&
     !(isCorrection && !note.trim()) &&
     !titleProblem
 
@@ -265,14 +268,20 @@ function PayChangeForm({ employee, options, onDone }: Omit<Props, 'opened' | 'on
                 Quick pick:
               </Text>
               {QUICK_PICKS.map((pick) => (
-                <Button key={pick} size="compact-sm" variant="light" radius="xl" onClick={() => setAmount(quickPick(current, pick))}>
+                <Button key={pick} size="compact-sm" variant="light" radius="xl" disabled={quickPick(current, pick) > highest} onClick={() => setAmount(quickPick(current, pick))}>
                   +{pick}%
                 </Button>
               ))}
             </>
           )}
           <Text size="xs" c="dimmed">
-            {isCorrection ? `Allowed: ${money(lowest)} to ${money(highest)}` : `Up to ${money(highest)} (+${percent}%)`}
+            {isCorrection
+              ? `Allowed: ${money(lowest)} to ${money(highest)}`
+              : highest <= current
+                ? `No raise can start then: ${RECENT_RAISES} ${percent}%`
+                : highest < quickPick(current, percent)
+                  ? `Up to ${money(highest)}: ${RECENT_RAISES} ${percent}%`
+                  : `Up to ${money(highest)} (+${percent}%)`}
           </Text>
         </Group>
       </Stack>

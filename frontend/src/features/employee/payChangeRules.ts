@@ -13,8 +13,10 @@ export const REASON_TEXT: Record<ChangeReason, { label: string; hint: string }> 
 }
 
 // [lowest, highest] the new pay can be. Only a correction can go down.
-export function payRange(current: number, reason: ChangeReason, percent: number): [number, number] {
-  const highest = Math.floor((current * (100 + percent)) / 100)
+// most: the server's limit for the month, once recent raises have used part of it.
+export function payRange(current: number, reason: ChangeReason, percent: number, most?: number): [number, number] {
+  const full = Math.floor((current * (100 + percent)) / 100)
+  const highest = reason === 'correction' ? full : Math.min(full, most ?? full)
   const lowest = reason === 'correction' ? Math.ceil((current * (100 - percent)) / 100) : current + 1
   return [lowest, highest]
 }
@@ -30,11 +32,14 @@ type PayCheck = {
   reason: ChangeReason
   percent: number
   titleChanged: boolean
+  most?: number
 }
 
-export function payProblem({ amount, current, currency, reason, percent, titleChanged }: PayCheck): string | null {
+export const RECENT_RAISES = 'raises in the last 12 months can add up to'
+
+export function payProblem({ amount, current, currency, reason, percent, titleChanged, most }: PayCheck): string | null {
   if (!amount) return 'Enter the new yearly salary'
-  const [lowest, highest] = payRange(current, reason, percent)
+  const [lowest, highest] = payRange(current, reason, percent, most)
   const money = (value: number) => formatMoney(value, currency)
 
   if (reason === 'correction') {
@@ -45,7 +50,12 @@ export function payProblem({ amount, current, currency, reason, percent, titleCh
     return null
   }
   if (amount <= current) return `Must be more than the current ${money(current)}`
-  if (amount > highest) return `At most ${percent}% more: up to ${money(highest)}`
+  if (highest <= current) return `No raise can start then: ${RECENT_RAISES} ${percent}%`
+  if (amount > highest) {
+    return highest < quickPick(current, percent)
+      ? `At most ${money(highest)}: ${RECENT_RAISES} ${percent}%`
+      : `At most ${percent}% more: up to ${money(highest)}`
+  }
   return null
 }
 

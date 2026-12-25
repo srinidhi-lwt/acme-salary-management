@@ -51,6 +51,9 @@ export type PayChangeOptions = {
   // back to 3 ahead, or only an upcoming change's month, to correct it.
   months: string[]
   max_change_percent: number
+  // The most a raise or promotion can be from each month: raises in the 12
+  // months before it use up part of the limit.
+  highest_by_month: Record<string, number>
   // The line a change follows: the latest one, which may be upcoming.
   base: { annual_salary: number; added_on: string; job_title: string; upcoming: boolean }
   current_job_title_id: number

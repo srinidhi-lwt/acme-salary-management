@@ -76,6 +76,20 @@ describe('Record pay change', () => {
     expect(posted(fetchMock)).toHaveLength(0)
   })
 
+  it('offers only what recent raises have left, month by month', async () => {
+    const highest_by_month = { ...ben.pay_change!.highest_by_month, '2026-12-01': 2_805_000 }
+    fakeApi({ ...ben, pay_change: { ...ben.pay_change!, highest_by_month } })
+    const form = await openForm()
+
+    expect(within(form).getByText('Up to ₹28,05,000: raises in the last 12 months can add up to 30%')).toBeInTheDocument()
+    expect(within(form).getByRole('button', { name: '+15%' })).toBeDisabled()
+
+    await userEvent.click(within(form).getAllByLabelText('Applies from')[0])
+    await userEvent.click(screen.getByRole('option', { name: 'January 2027 · upcoming' }))
+    expect(within(form).getByText('Up to ₹33,15,000 (+30%)')).toBeInTheDocument()
+    expect(within(form).getByRole('button', { name: '+15%' })).toBeEnabled()
+  })
+
   it('lets a correction bring pay down within 30%, with a note', async () => {
     const fetchMock = fakeApi()
     const form = await openForm()
