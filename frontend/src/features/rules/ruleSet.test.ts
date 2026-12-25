@@ -205,10 +205,11 @@ describe('summarize', () => {
 })
 
 describe('oneRatingEach', () => {
-  it('splits an older override for several ratings into one per rating, with the same raises', () => {
-    const old = ex({ rating_level_ids: [3, 4], department_ids: [1], raise_percent: 16 })
+  it('splits an older override for several ratings and countries into one each, with the same raises', () => {
+    const old = ex({ rating_level_ids: [3, 4], country_ids: [1, 2], department_ids: [1], raise_percent: 16 })
     const split = oneRatingEach([old])
-    expect(split.map((l) => l.rating_level_ids)).toEqual([[3], [4]])
+    expect(split.map((l) => [l.rating_level_ids, l.country_ids])).toEqual([[[3], [1]], [[3], [2]], [[4], [1]], [[4], [2]]])
+    expect(oneRatingEach([ex({ country_ids: [] })])[0].country_ids).toEqual([])
     const raises = (set: RuleSet) => [...evaluate(set, lists).values()].map(({ from: _from, ...rest }) => rest)
     expect(raises({ ...base, exceptions: split })).toEqual(raises({ ...base, exceptions: [old] }))
   })

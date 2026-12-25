@@ -85,7 +85,7 @@ async function pickOverride({ ratings, countries = [], departments = [], raise, 
     await userEvent.click(await screen.findByRole('option', { name: option }))
   }
   for (const score of ratings) await choose('Rating', new RegExp(`^${score} ·`))
-  for (const name of countries) await choose('Countries', name)
+  for (const name of countries) await choose('Country', name)
   for (const name of departments) await choose('Departments', name)
   if (raise) await userEvent.type(screen.getByRole('textbox', { name: 'Raise' }), raise)
   if (promo) await userEvent.type(screen.getByRole('textbox', { name: 'Promotion adds' }), promo)
@@ -248,9 +248,9 @@ describe('Appraisal rules page', () => {
     fakeApi({ 15: page(draft, [batch(1, { ...lastYear, exceptions: [canadaEngineering] })]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await pickOverride({ ratings: [9], countries: ['Canada', 'India'] })
+    await pickOverride({ ratings: [9], countries: ['Canada'] })
     expect(screen.getByTestId('will-get')).toHaveTextContent(
-      'Rated 9 in Canada and India · every department will get 12–14% raise · +5% more if promoted · no variable pay · no RSUs',
+      'Rated 9 in Canada · every department will get 12–14% raise · +5% more if promoted · no variable pay · no RSUs',
     )
   })
 
@@ -262,11 +262,11 @@ describe('Appraisal rules page', () => {
     expect(screen.getByTestId('will-get')).toHaveTextContent(/^Rated 9 in every country/)
   })
 
-  it('offers variable pay only once exactly one country is picked', async () => {
+  it('offers variable pay only once a country is picked', async () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await pickOverride({ ratings: [9], countries: ['Germany', 'India'] })
+    await pickOverride({ ratings: [9] })
     expect(screen.queryByRole('textbox', { name: 'Variable pay' })).not.toBeInTheDocument()
     // A plain line under the sentence, not a warning inside it.
     expect(screen.getByTestId('pay-needs-country')).toHaveTextContent('Variable pay is applicable only for a single country.')
@@ -334,7 +334,7 @@ describe('Appraisal rules page', () => {
     renderWithProviders(<RaiseRulesPage />)
 
     await pickOverride({ ratings: [9] })
-    const input = screen.getAllByLabelText('Countries').find((el) => el instanceof HTMLInputElement && el.type !== 'hidden')!
+    const input = screen.getAllByLabelText('Country').find((el) => el instanceof HTMLInputElement && el.type !== 'hidden')!
     await userEvent.click(input)
     const germany = await screen.findByRole('option', { name: 'Germany · in override 1' })
     expect(germany).toHaveAttribute('data-combobox-disabled')

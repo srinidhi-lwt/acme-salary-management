@@ -119,7 +119,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
           {draft.rating_level_ids.length > 0 && <WillGet who={draft} was={was} now={now} lists={lists} />}
           <Group gap={10} className={classes.sentence}>
             <span>Everyone rated</span>
-            {/* One rating per override; countries and departments can be several. */}
+            {/* One rating and one country (or every country) per override; departments can be several. */}
             <Select
               aria-label="Rating"
               placeholder="pick a rating"
@@ -129,13 +129,13 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
               onChange={(v) => update({ rating_level_ids: v ? [Number(v)] : [] })}
             />
             <span>in</span>
-            <MultiSelect
-              aria-label="Countries"
+            <Select
+              aria-label="Country"
               placeholder="every country"
               w={230}
               data={greyed(lists.countries, (c) => c.name, draft.country_ids, (id) => pickedDepartments.map((d) => `${id}-${d}`))}
-              value={idList(draft.country_ids)}
-              onChange={(v) => update({ country_ids: toIds(v) })}
+              value={draft.country_ids.length ? String(draft.country_ids[0]) : null}
+              onChange={(v) => update({ country_ids: v ? [Number(v)] : [] })}
               clearable
             />
             <span>and</span>

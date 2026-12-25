@@ -331,10 +331,19 @@ export function takenPairs(exceptions: ExceptionLine[], ratingId: number | undef
 export const clashes = (who: Who, taken: Map<string, number>) =>
   pairs(who).flatMap((key) => (taken.has(key) ? [{ key, override: taken.get(key)! }] : []))
 
-// Older overrides could name several ratings; now each is for one. The
-// same override once per rating, in the same place, gives the same raises.
+// Older overrides could name several ratings or countries; now each is for
+// one of each. The same override once per rating and country, in the same
+// place, gives the same raises.
 export const oneRatingEach = (lines: ExceptionLine[]): ExceptionLine[] =>
-  lines.flatMap((line) => line.rating_level_ids.map((id) => ({ ...line, rating_level_ids: [id] })))
+  lines.flatMap((line) =>
+    line.rating_level_ids.flatMap((id) =>
+      (line.country_ids.length ? line.country_ids.map((c) => [c]) : [[]]).map((country_ids) => ({
+        ...line,
+        rating_level_ids: [id],
+        country_ids,
+      })),
+    ),
+  )
 
 // "9 and 10", "8, 9 and 10"
 export function andList(items: string[]): string {
