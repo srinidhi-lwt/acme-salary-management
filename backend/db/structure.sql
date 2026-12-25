@@ -1,155 +1,1093 @@
-CREATE TABLE "schema_migrations" ("version" varchar NOT NULL PRIMARY KEY);
-CREATE TABLE "ar_internal_metadata" ("key" varchar NOT NULL PRIMARY KEY, "value" varchar, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
-CREATE TABLE "countries" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "code" varchar(2) NOT NULL, "name" varchar NOT NULL, "currency" varchar(3) NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
-CREATE UNIQUE INDEX "index_countries_on_code" ON "countries" ("code") /*application='Backend'*/;
-CREATE UNIQUE INDEX "index_countries_on_name" ON "countries" ("name") /*application='Backend'*/;
-CREATE TABLE "departments" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "name" varchar NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
-CREATE UNIQUE INDEX "index_departments_on_name" ON "departments" ("name") /*application='Backend'*/;
-CREATE TABLE "job_titles" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "department_id" integer NOT NULL, "title" varchar NOT NULL, "level" integer NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_a89cac1a3a"
-FOREIGN KEY ("department_id")
-  REFERENCES "departments" ("id")
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Name: refuse_change(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.refuse_change() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  RAISE EXCEPTION '% are only ever added: they cannot be %', TG_ARGV[0], TG_ARGV[1];
+END
+$$;
+
+
+--
+-- Name: salary_histories_refuse_back_dating(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.salary_histories_refuse_back_dating() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM salary_histories s WHERE s.employee_id = NEW.employee_id AND s.added_on > NEW.added_on) THEN
+    RAISE EXCEPTION 'a salary line can''t be dated before the person''s latest line';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: ar_internal_metadata; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ar_internal_metadata (
+    key character varying NOT NULL,
+    value character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
 );
-CREATE INDEX "index_job_titles_on_department_id" ON "job_titles" ("department_id") /*application='Backend'*/;
-CREATE UNIQUE INDEX "index_job_titles_on_title" ON "job_titles" ("title") /*application='Backend'*/;
-CREATE UNIQUE INDEX "index_job_titles_on_department_id_and_level" ON "job_titles" ("department_id", "level") /*application='Backend'*/;
-CREATE TABLE "users" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "name" varchar NOT NULL, "email" varchar NOT NULL, "role" varchar NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL);
-CREATE UNIQUE INDEX "index_users_on_email" ON "users" ("email") /*application='Backend'*/;
-CREATE TABLE "employees" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "full_name" varchar NOT NULL, "email" varchar NOT NULL, "employment_type" varchar NOT NULL, "joined_on" date NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "country_id" integer NOT NULL, "last_working_day" date /*application='Backend'*/, CONSTRAINT "fk_rails_eb26439f43"
-FOREIGN KEY ("country_id")
-  REFERENCES "countries" ("id")
+
+
+--
+-- Name: countries; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.countries (
+    id bigint NOT NULL,
+    code character varying(2) NOT NULL,
+    name character varying NOT NULL,
+    currency character varying(3) NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
 );
-CREATE UNIQUE INDEX "index_employees_on_email" ON "employees" ("email") /*application='Backend'*/;
-CREATE INDEX "index_employees_on_country_id" ON "employees" ("country_id") /*application='Backend'*/;
-CREATE INDEX "index_employees_on_last_working_day" ON "employees" ("last_working_day") /*application='Backend'*/;
-CREATE TABLE "rating_levels" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "score" integer NOT NULL, "out_of" integer DEFAULT 10 NOT NULL, "label" varchar NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT rating_score_within_scale CHECK (score BETWEEN 1 AND out_of));
-CREATE UNIQUE INDEX "index_rating_levels_on_score" ON "rating_levels" ("score") /*application='Backend'*/;
-CREATE TABLE "review_cycles" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "name" varchar NOT NULL, "starts_on" date NOT NULL, "ends_on" date NOT NULL, "raise_effective_on" date NOT NULL, "status" varchar DEFAULT 'draft' NOT NULL, "created_by_id" integer NOT NULL, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_3456e541e1"
-FOREIGN KEY ("created_by_id")
-  REFERENCES "users" ("id")
-, CONSTRAINT review_cycle_status_allowed CHECK (status IN ('draft', 'raised')), CONSTRAINT review_cycle_dates_in_order CHECK (starts_on < ends_on AND ends_on < raise_effective_on));
-CREATE UNIQUE INDEX "index_review_cycles_on_name" ON "review_cycles" ("name") /*application='Backend'*/;
-CREATE INDEX "index_review_cycles_on_created_by_id" ON "review_cycles" ("created_by_id") /*application='Backend'*/;
-CREATE TABLE "performance_reviews" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "review_cycle_id" integer NOT NULL, "employee_id" integer NOT NULL, "rating_level_id" integer NOT NULL, "promoted" boolean DEFAULT FALSE NOT NULL, "rated_on" date NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_1508abd8e5"
-FOREIGN KEY ("review_cycle_id")
-  REFERENCES "review_cycles" ("id")
-, CONSTRAINT "fk_rails_5a077795a8"
-FOREIGN KEY ("employee_id")
-  REFERENCES "employees" ("id")
-, CONSTRAINT "fk_rails_99e775a037"
-FOREIGN KEY ("rating_level_id")
-  REFERENCES "rating_levels" ("id")
+
+
+--
+-- Name: countries_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.countries ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.countries_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
 );
-CREATE INDEX "index_performance_reviews_on_review_cycle_id" ON "performance_reviews" ("review_cycle_id") /*application='Backend'*/;
-CREATE INDEX "index_performance_reviews_on_employee_id" ON "performance_reviews" ("employee_id") /*application='Backend'*/;
-CREATE INDEX "index_performance_reviews_on_rating_level_id" ON "performance_reviews" ("rating_level_id") /*application='Backend'*/;
-CREATE UNIQUE INDEX "index_performance_reviews_one_per_cycle" ON "performance_reviews" ("review_cycle_id", "employee_id") /*application='Backend'*/;
-CREATE TABLE "raise_rule_batches" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "review_cycle_id" integer NOT NULL, "created_by_id" integer NOT NULL, "created_at" datetime(6) NOT NULL, CONSTRAINT "fk_rails_7cf696c06c"
-FOREIGN KEY ("review_cycle_id")
-  REFERENCES "review_cycles" ("id")
-, CONSTRAINT "fk_rails_cc1e1be6a2"
-FOREIGN KEY ("created_by_id")
-  REFERENCES "users" ("id")
+
+
+--
+-- Name: salary_histories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.salary_histories (
+    id bigint NOT NULL,
+    employee_id bigint NOT NULL,
+    country_id bigint NOT NULL,
+    job_title_id bigint NOT NULL,
+    annual_salary numeric(14,2) NOT NULL,
+    currency character varying(3) NOT NULL,
+    added_on date NOT NULL,
+    reason character varying NOT NULL,
+    note text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    recorded_by_id bigint NOT NULL,
+    review_cycle_id bigint,
+    variable_pay_amount numeric(14,2),
+    rsu_amount numeric(14,2),
+    CONSTRAINT annual_salary_positive CHECK ((annual_salary > (0)::numeric)),
+    CONSTRAINT reason_allowed CHECK (((reason)::text = ANY ((ARRAY['joining'::character varying, 'annual_raise'::character varying, 'promotion'::character varying, 'adjustment'::character varying, 'correction'::character varying])::text[]))),
+    CONSTRAINT rsu_on_year_end CHECK (((rsu_amount IS NULL) OR ((rsu_amount > (0)::numeric) AND (review_cycle_id IS NOT NULL)))),
+    CONSTRAINT variable_pay_on_joining_or_year_end CHECK (((variable_pay_amount IS NULL) OR ((variable_pay_amount > (0)::numeric) AND (((reason)::text = 'joining'::text) OR (review_cycle_id IS NOT NULL)))))
 );
-CREATE INDEX "index_raise_rule_batches_on_review_cycle_id" ON "raise_rule_batches" ("review_cycle_id") /*application='Backend'*/;
-CREATE INDEX "index_raise_rule_batches_on_created_by_id" ON "raise_rule_batches" ("created_by_id") /*application='Backend'*/;
-CREATE TABLE "raise_rules" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "review_cycle_id" integer NOT NULL, "country_id" integer NOT NULL, "department_id" integer NOT NULL, "rating_level_id" integer NOT NULL, "raise_percent" decimal(5,2) NOT NULL, "promotion_extra_percent" decimal(5,2), "raise_rule_batch_id" integer NOT NULL, "raise_rule_line_id" integer NOT NULL, "created_at" datetime(6) NOT NULL, variable_pay_amount decimal(14,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_variable_pay_not_negative CHECK (variable_pay_amount >= 0) /*application='Backend'*/, rsu_amount decimal(14,2) DEFAULT 0 NOT NULL CONSTRAINT raise_rule_rsu_not_negative CHECK (rsu_amount >= 0) /*application='Backend'*/, CONSTRAINT "fk_rails_81e259d39a"
-FOREIGN KEY ("review_cycle_id")
-  REFERENCES "review_cycles" ("id")
-, CONSTRAINT "fk_rails_c7612dd093"
-FOREIGN KEY ("country_id")
-  REFERENCES "countries" ("id")
-, CONSTRAINT "fk_rails_424ef3e7bf"
-FOREIGN KEY ("department_id")
-  REFERENCES "departments" ("id")
-, CONSTRAINT "fk_rails_76b9ddc7b3"
-FOREIGN KEY ("rating_level_id")
-  REFERENCES "rating_levels" ("id")
-, CONSTRAINT "fk_rails_e317b592c4"
-FOREIGN KEY ("raise_rule_batch_id")
-  REFERENCES "raise_rule_batches" ("id")
-, CONSTRAINT "fk_rails_11d831471c"
-FOREIGN KEY ("raise_rule_line_id")
-  REFERENCES "raise_rule_lines" ("id")
-, CONSTRAINT raise_percent_in_range CHECK (raise_percent BETWEEN 0 AND 100), CONSTRAINT promotion_extra_percent_in_range CHECK (promotion_extra_percent IS NULL OR promotion_extra_percent BETWEEN 0 AND 100));
-CREATE INDEX "index_raise_rules_on_country_id" ON "raise_rules" ("country_id") /*application='Backend'*/;
-CREATE INDEX "index_raise_rules_on_department_id" ON "raise_rules" ("department_id") /*application='Backend'*/;
-CREATE INDEX "index_raise_rules_on_rating_level_id" ON "raise_rules" ("rating_level_id") /*application='Backend'*/;
-CREATE INDEX "index_raise_rules_on_raise_rule_batch_id" ON "raise_rules" ("raise_rule_batch_id") /*application='Backend'*/;
-CREATE INDEX "index_raise_rules_on_raise_rule_line_id" ON "raise_rules" ("raise_rule_line_id") /*application='Backend'*/;
-CREATE INDEX "index_raise_rules_on_combination" ON "raise_rules" ("review_cycle_id", "country_id", "department_id", "rating_level_id") /*application='Backend'*/;
-CREATE TABLE "raise_rule_lines" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "raise_rule_batch_id" integer NOT NULL, "position" integer NOT NULL, "kind" varchar NOT NULL, "rating_level_ids" text NOT NULL, "country_ids" text NOT NULL, "department_ids" text NOT NULL, "raise_percent" decimal(5,2), "promotion_extra_percent" decimal(5,2), "created_at" datetime(6) NOT NULL, variable_pay_amount decimal(14,2) CONSTRAINT raise_rule_line_variable_pay_not_negative CHECK (variable_pay_amount >= 0) /*application='Backend'*/, rsu_amount decimal(14,2) CONSTRAINT raise_rule_line_rsu_not_negative CHECK (rsu_amount >= 0) /*application='Backend'*/, CONSTRAINT "fk_rails_05c1f6c375"
-FOREIGN KEY ("raise_rule_batch_id")
-  REFERENCES "raise_rule_batches" ("id")
-, CONSTRAINT raise_rule_line_kind_allowed CHECK (kind IN ('default', 'exception')), CONSTRAINT raise_rule_line_lists_are_json CHECK (json_valid(rating_level_ids) AND json_valid(country_ids) AND json_valid(department_ids)), CONSTRAINT raise_rule_line_raise_in_range CHECK (raise_percent BETWEEN 0 AND 100), CONSTRAINT raise_rule_line_promotion_in_range CHECK (promotion_extra_percent IS NULL OR promotion_extra_percent BETWEEN 0 AND 100));
-CREATE UNIQUE INDEX "index_raise_rule_lines_on_raise_rule_batch_id_and_position" ON "raise_rule_lines" ("raise_rule_batch_id", "position") /*application='Backend'*/;
-CREATE TABLE "salary_histories" ("id" integer PRIMARY KEY AUTOINCREMENT NOT NULL, "employee_id" integer NOT NULL, "country_id" integer NOT NULL, "job_title_id" integer NOT NULL, "annual_salary" decimal(14,2) NOT NULL, "currency" varchar(3) NOT NULL, "added_on" date NOT NULL, "reason" varchar NOT NULL, "note" text, "created_at" datetime(6) NOT NULL, "updated_at" datetime(6) NOT NULL, "recorded_by_id" integer NOT NULL, "review_cycle_id" integer, "variable_pay_amount" decimal(14,2), "rsu_amount" decimal(14,2), CONSTRAINT "fk_rails_a5642d546c"
-FOREIGN KEY ("review_cycle_id")
-  REFERENCES "review_cycles" ("id")
-, CONSTRAINT "fk_rails_47d0b03983"
-FOREIGN KEY ("recorded_by_id")
-  REFERENCES "users" ("id")
-, CONSTRAINT "fk_rails_a3b36de813"
-FOREIGN KEY ("employee_id")
-  REFERENCES "employees" ("id")
-, CONSTRAINT "fk_rails_40f071312f"
-FOREIGN KEY ("country_id")
-  REFERENCES "countries" ("id")
-, CONSTRAINT "fk_rails_898a7f469a"
-FOREIGN KEY ("job_title_id")
-  REFERENCES "job_titles" ("id")
-, CONSTRAINT annual_salary_positive CHECK (annual_salary > 0), CONSTRAINT reason_allowed CHECK (reason IN ('joining', 'annual_raise', 'promotion', 'adjustment', 'correction')), CONSTRAINT variable_pay_on_joining_or_year_end CHECK (variable_pay_amount IS NULL OR (variable_pay_amount > 0 AND (reason = 'joining' OR review_cycle_id IS NOT NULL))), CONSTRAINT rsu_on_year_end CHECK (rsu_amount IS NULL OR (rsu_amount > 0 AND review_cycle_id IS NOT NULL)));
-CREATE INDEX "index_salary_histories_on_country_id" ON "salary_histories" ("country_id") /*application='Backend'*/;
-CREATE INDEX "index_salary_histories_on_job_title_id" ON "salary_histories" ("job_title_id") /*application='Backend'*/;
-CREATE INDEX "index_salary_histories_on_employee_id_and_added_on" ON "salary_histories" ("employee_id", "added_on") /*application='Backend'*/;
-CREATE INDEX "index_salary_histories_on_reason_and_added_on" ON "salary_histories" ("reason", "added_on") /*application='Backend'*/;
-CREATE INDEX "index_salary_histories_on_recorded_by_id" ON "salary_histories" ("recorded_by_id") /*application='Backend'*/;
-CREATE INDEX "index_salary_histories_latest_line" ON "salary_histories" ("employee_id") /*application='Backend'*/;
-CREATE INDEX "index_salary_histories_on_review_cycle_id" ON "salary_histories" ("review_cycle_id") /*application='Backend'*/;
-CREATE TRIGGER salary_histories_no_back_dating BEFORE INSERT ON salary_histories WHEN EXISTS (SELECT 1 FROM salary_histories s WHERE s.employee_id = NEW.employee_id AND s.added_on > NEW.added_on) BEGIN SELECT RAISE(ABORT, 'a salary line can''t be dated before the person''s latest line'); END;
-CREATE UNIQUE INDEX "index_salary_histories_one_per_cycle" ON "salary_histories" ("employee_id", "review_cycle_id") WHERE review_cycle_id IS NOT NULL /*application='Backend'*/;
-CREATE TRIGGER raise_rules_never_updated BEFORE UPDATE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be changed'); END;
-CREATE TRIGGER raise_rules_never_deleted BEFORE DELETE ON raise_rules BEGIN SELECT RAISE(ABORT, 'raise rules are only ever added: they cannot be deleted'); END;
-CREATE TRIGGER raise_rule_lines_never_updated BEFORE UPDATE ON raise_rule_lines BEGIN SELECT RAISE(ABORT, 'raise rule lines are only ever added: they cannot be changed'); END;
-CREATE TRIGGER raise_rule_lines_never_deleted BEFORE DELETE ON raise_rule_lines BEGIN SELECT RAISE(ABORT, 'raise rule lines are only ever added: they cannot be deleted'); END;
-CREATE TRIGGER raise_rule_batches_never_updated BEFORE UPDATE ON raise_rule_batches BEGIN SELECT RAISE(ABORT, 'raise rule batches are only ever added: they cannot be changed'); END;
-CREATE TRIGGER raise_rule_batches_never_deleted BEFORE DELETE ON raise_rule_batches BEGIN SELECT RAISE(ABORT, 'raise rule batches are only ever added: they cannot be deleted'); END;
-CREATE TRIGGER performance_reviews_never_updated BEFORE UPDATE ON performance_reviews BEGIN SELECT RAISE(ABORT, 'performance reviews are only ever added: they cannot be changed'); END;
-CREATE TRIGGER performance_reviews_never_deleted BEFORE DELETE ON performance_reviews BEGIN SELECT RAISE(ABORT, 'performance reviews are only ever added: they cannot be deleted'); END;
-CREATE TRIGGER salary_histories_never_updated BEFORE UPDATE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be changed'); END;
-CREATE TRIGGER salary_histories_never_deleted BEFORE DELETE ON salary_histories BEGIN SELECT RAISE(ABORT, 'salary histories are only ever added: they cannot be deleted'); END;
-CREATE VIEW current_salaries AS
-SELECT s.* FROM salary_histories s
-WHERE s.added_on <= date('now', '+330 minutes')
-  AND NOT EXISTS (
-    SELECT 1 FROM salary_histories later
-    WHERE later.employee_id = s.employee_id AND later.added_on <= date('now', '+330 minutes') AND later.id > s.id
-  )
- /*application='Backend'*/
-/* current_salaries(id,employee_id,country_id,job_title_id,annual_salary,currency,added_on,reason,note,created_at,updated_at,recorded_by_id,review_cycle_id,variable_pay_amount,rsu_amount) */;
+
+
+--
+-- Name: current_salaries; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.current_salaries AS
+ SELECT id,
+    employee_id,
+    country_id,
+    job_title_id,
+    annual_salary,
+    currency,
+    added_on,
+    reason,
+    note,
+    created_at,
+    updated_at,
+    recorded_by_id,
+    review_cycle_id,
+    variable_pay_amount,
+    rsu_amount
+   FROM public.salary_histories s
+  WHERE ((added_on <= ((now() AT TIME ZONE 'Asia/Kolkata'::text))::date) AND (NOT (EXISTS ( SELECT 1
+           FROM public.salary_histories later
+          WHERE ((later.employee_id = s.employee_id) AND (later.added_on <= ((now() AT TIME ZONE 'Asia/Kolkata'::text))::date) AND (later.id > s.id))))));
+
+
+--
+-- Name: departments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.departments (
+    id bigint NOT NULL,
+    name character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: departments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.departments ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.departments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: employees; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.employees (
+    id bigint NOT NULL,
+    full_name character varying NOT NULL,
+    email character varying NOT NULL,
+    employment_type character varying NOT NULL,
+    joined_on date NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    country_id bigint NOT NULL,
+    last_working_day date
+);
+
+
+--
+-- Name: employees_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.employees ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.employees_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: job_titles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.job_titles (
+    id bigint NOT NULL,
+    department_id bigint NOT NULL,
+    title character varying NOT NULL,
+    level integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: job_titles_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.job_titles ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.job_titles_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: performance_reviews; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.performance_reviews (
+    id bigint NOT NULL,
+    review_cycle_id bigint NOT NULL,
+    employee_id bigint NOT NULL,
+    rating_level_id bigint NOT NULL,
+    promoted boolean DEFAULT false NOT NULL,
+    rated_on date NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: performance_reviews_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.performance_reviews ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.performance_reviews_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: raise_rule_batches; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.raise_rule_batches (
+    id bigint NOT NULL,
+    review_cycle_id bigint NOT NULL,
+    created_by_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: raise_rule_batches_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.raise_rule_batches ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.raise_rule_batches_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: raise_rule_lines; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.raise_rule_lines (
+    id bigint NOT NULL,
+    raise_rule_batch_id bigint NOT NULL,
+    "position" integer NOT NULL,
+    kind character varying NOT NULL,
+    rating_level_ids text NOT NULL,
+    country_ids text NOT NULL,
+    department_ids text NOT NULL,
+    raise_percent numeric(5,2),
+    promotion_extra_percent numeric(5,2),
+    created_at timestamp(6) without time zone NOT NULL,
+    variable_pay_amount numeric(14,2),
+    rsu_amount numeric(14,2),
+    CONSTRAINT raise_rule_line_kind_allowed CHECK (((kind)::text = ANY ((ARRAY['default'::character varying, 'exception'::character varying])::text[]))),
+    CONSTRAINT raise_rule_line_lists_are_json CHECK (((jsonb_typeof((rating_level_ids)::jsonb) = 'array'::text) AND (jsonb_typeof((country_ids)::jsonb) = 'array'::text) AND (jsonb_typeof((department_ids)::jsonb) = 'array'::text))),
+    CONSTRAINT raise_rule_line_promotion_in_range CHECK (((promotion_extra_percent IS NULL) OR ((promotion_extra_percent >= (0)::numeric) AND (promotion_extra_percent <= (100)::numeric)))),
+    CONSTRAINT raise_rule_line_raise_in_range CHECK (((raise_percent >= (0)::numeric) AND (raise_percent <= (100)::numeric))),
+    CONSTRAINT raise_rule_line_rsu_not_negative CHECK ((rsu_amount >= (0)::numeric)),
+    CONSTRAINT raise_rule_line_variable_pay_not_negative CHECK ((variable_pay_amount >= (0)::numeric))
+);
+
+
+--
+-- Name: raise_rule_lines_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.raise_rule_lines ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.raise_rule_lines_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: raise_rules; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.raise_rules (
+    id bigint NOT NULL,
+    review_cycle_id bigint NOT NULL,
+    country_id bigint NOT NULL,
+    department_id bigint NOT NULL,
+    rating_level_id bigint NOT NULL,
+    raise_percent numeric(5,2) NOT NULL,
+    promotion_extra_percent numeric(5,2),
+    raise_rule_batch_id bigint NOT NULL,
+    raise_rule_line_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    variable_pay_amount numeric(14,2) DEFAULT 0 NOT NULL,
+    rsu_amount numeric(14,2) DEFAULT 0 NOT NULL,
+    CONSTRAINT promotion_extra_percent_in_range CHECK (((promotion_extra_percent IS NULL) OR ((promotion_extra_percent >= (0)::numeric) AND (promotion_extra_percent <= (100)::numeric)))),
+    CONSTRAINT raise_percent_in_range CHECK (((raise_percent >= (0)::numeric) AND (raise_percent <= (100)::numeric))),
+    CONSTRAINT raise_rule_rsu_not_negative CHECK ((rsu_amount >= (0)::numeric)),
+    CONSTRAINT raise_rule_variable_pay_not_negative CHECK ((variable_pay_amount >= (0)::numeric))
+);
+
+
+--
+-- Name: raise_rules_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.raise_rules ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.raise_rules_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: rating_levels; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rating_levels (
+    id bigint NOT NULL,
+    score integer NOT NULL,
+    out_of integer DEFAULT 10 NOT NULL,
+    label character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT rating_score_within_scale CHECK (((score >= 1) AND (score <= out_of)))
+);
+
+
+--
+-- Name: rating_levels_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.rating_levels ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.rating_levels_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: review_cycles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.review_cycles (
+    id bigint NOT NULL,
+    name character varying NOT NULL,
+    starts_on date NOT NULL,
+    ends_on date NOT NULL,
+    raise_effective_on date NOT NULL,
+    status character varying DEFAULT 'draft'::character varying NOT NULL,
+    created_by_id bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT review_cycle_dates_in_order CHECK (((starts_on < ends_on) AND (ends_on < raise_effective_on))),
+    CONSTRAINT review_cycle_status_allowed CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'raised'::character varying])::text[])))
+);
+
+
+--
+-- Name: review_cycles_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.review_cycles ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.review_cycles_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: salary_histories_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.salary_histories ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.salary_histories_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.schema_migrations (
+    version character varying NOT NULL
+);
+
+
+--
+-- Name: users; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.users (
+    id bigint NOT NULL,
+    name character varying NOT NULL,
+    email character varying NOT NULL,
+    role character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.users ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.users_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: ar_internal_metadata ar_internal_metadata_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ar_internal_metadata
+    ADD CONSTRAINT ar_internal_metadata_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: countries countries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.countries
+    ADD CONSTRAINT countries_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: departments departments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.departments
+    ADD CONSTRAINT departments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: employees employees_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees
+    ADD CONSTRAINT employees_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: job_titles job_titles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.job_titles
+    ADD CONSTRAINT job_titles_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: performance_reviews performance_reviews_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.performance_reviews
+    ADD CONSTRAINT performance_reviews_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: raise_rule_batches raise_rule_batches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rule_batches
+    ADD CONSTRAINT raise_rule_batches_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: raise_rule_lines raise_rule_lines_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rule_lines
+    ADD CONSTRAINT raise_rule_lines_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: raise_rules raise_rules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rules
+    ADD CONSTRAINT raise_rules_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: rating_levels rating_levels_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rating_levels
+    ADD CONSTRAINT rating_levels_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: review_cycles review_cycles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review_cycles
+    ADD CONSTRAINT review_cycles_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: salary_histories salary_histories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT salary_histories_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.schema_migrations
+    ADD CONSTRAINT schema_migrations_pkey PRIMARY KEY (version);
+
+
+--
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: index_countries_on_code; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_countries_on_code ON public.countries USING btree (code);
+
+
+--
+-- Name: index_countries_on_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_countries_on_name ON public.countries USING btree (name);
+
+
+--
+-- Name: index_departments_on_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_departments_on_name ON public.departments USING btree (name);
+
+
+--
+-- Name: index_employees_on_country_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_employees_on_country_id ON public.employees USING btree (country_id);
+
+
+--
+-- Name: index_employees_on_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_employees_on_email ON public.employees USING btree (email);
+
+
+--
+-- Name: index_employees_on_last_working_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_employees_on_last_working_day ON public.employees USING btree (last_working_day);
+
+
+--
+-- Name: index_job_titles_on_department_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_job_titles_on_department_id ON public.job_titles USING btree (department_id);
+
+
+--
+-- Name: index_job_titles_on_department_id_and_level; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_job_titles_on_department_id_and_level ON public.job_titles USING btree (department_id, level);
+
+
+--
+-- Name: index_job_titles_on_title; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_job_titles_on_title ON public.job_titles USING btree (title);
+
+
+--
+-- Name: index_performance_reviews_on_employee_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_performance_reviews_on_employee_id ON public.performance_reviews USING btree (employee_id);
+
+
+--
+-- Name: index_performance_reviews_on_rating_level_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_performance_reviews_on_rating_level_id ON public.performance_reviews USING btree (rating_level_id);
+
+
+--
+-- Name: index_performance_reviews_on_review_cycle_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_performance_reviews_on_review_cycle_id ON public.performance_reviews USING btree (review_cycle_id);
+
+
+--
+-- Name: index_performance_reviews_one_per_cycle; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_performance_reviews_one_per_cycle ON public.performance_reviews USING btree (review_cycle_id, employee_id);
+
+
+--
+-- Name: index_raise_rule_batches_on_created_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_raise_rule_batches_on_created_by_id ON public.raise_rule_batches USING btree (created_by_id);
+
+
+--
+-- Name: index_raise_rule_batches_on_review_cycle_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_raise_rule_batches_on_review_cycle_id ON public.raise_rule_batches USING btree (review_cycle_id);
+
+
+--
+-- Name: index_raise_rule_lines_on_raise_rule_batch_id_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_raise_rule_lines_on_raise_rule_batch_id_and_position ON public.raise_rule_lines USING btree (raise_rule_batch_id, "position");
+
+
+--
+-- Name: index_raise_rules_on_combination; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_raise_rules_on_combination ON public.raise_rules USING btree (review_cycle_id, country_id, department_id, rating_level_id);
+
+
+--
+-- Name: index_raise_rules_on_country_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_raise_rules_on_country_id ON public.raise_rules USING btree (country_id);
+
+
+--
+-- Name: index_raise_rules_on_department_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_raise_rules_on_department_id ON public.raise_rules USING btree (department_id);
+
+
+--
+-- Name: index_raise_rules_on_raise_rule_batch_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_raise_rules_on_raise_rule_batch_id ON public.raise_rules USING btree (raise_rule_batch_id);
+
+
+--
+-- Name: index_raise_rules_on_raise_rule_line_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_raise_rules_on_raise_rule_line_id ON public.raise_rules USING btree (raise_rule_line_id);
+
+
+--
+-- Name: index_raise_rules_on_rating_level_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_raise_rules_on_rating_level_id ON public.raise_rules USING btree (rating_level_id);
+
+
+--
+-- Name: index_rating_levels_on_score; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_rating_levels_on_score ON public.rating_levels USING btree (score);
+
+
+--
+-- Name: index_review_cycles_on_created_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_review_cycles_on_created_by_id ON public.review_cycles USING btree (created_by_id);
+
+
+--
+-- Name: index_review_cycles_on_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_review_cycles_on_name ON public.review_cycles USING btree (name);
+
+
+--
+-- Name: index_salary_histories_on_country_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_country_id ON public.salary_histories USING btree (country_id);
+
+
+--
+-- Name: index_salary_histories_on_employee_id_and_added_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_employee_id_and_added_on ON public.salary_histories USING btree (employee_id, added_on);
+
+
+--
+-- Name: index_salary_histories_on_job_title_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_job_title_id ON public.salary_histories USING btree (job_title_id);
+
+
+--
+-- Name: index_salary_histories_on_reason_and_added_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_reason_and_added_on ON public.salary_histories USING btree (reason, added_on);
+
+
+--
+-- Name: index_salary_histories_on_recorded_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_recorded_by_id ON public.salary_histories USING btree (recorded_by_id);
+
+
+--
+-- Name: index_salary_histories_on_review_cycle_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_salary_histories_on_review_cycle_id ON public.salary_histories USING btree (review_cycle_id);
+
+
+--
+-- Name: index_salary_histories_one_per_cycle; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_salary_histories_one_per_cycle ON public.salary_histories USING btree (employee_id, review_cycle_id) WHERE (review_cycle_id IS NOT NULL);
+
+
+--
+-- Name: index_users_on_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
+
+
+--
+-- Name: performance_reviews performance_reviews_never_deleted; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER performance_reviews_never_deleted BEFORE DELETE ON public.performance_reviews FOR EACH ROW EXECUTE FUNCTION public.refuse_change('performance reviews', 'deleted');
+
+
+--
+-- Name: performance_reviews performance_reviews_never_truncated; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER performance_reviews_never_truncated BEFORE TRUNCATE ON public.performance_reviews FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_change('performance reviews', 'deleted');
+
+
+--
+-- Name: performance_reviews performance_reviews_never_updated; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER performance_reviews_never_updated BEFORE UPDATE ON public.performance_reviews FOR EACH ROW EXECUTE FUNCTION public.refuse_change('performance reviews', 'changed');
+
+
+--
+-- Name: raise_rule_batches raise_rule_batches_never_deleted; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER raise_rule_batches_never_deleted BEFORE DELETE ON public.raise_rule_batches FOR EACH ROW EXECUTE FUNCTION public.refuse_change('raise rule batches', 'deleted');
+
+
+--
+-- Name: raise_rule_batches raise_rule_batches_never_truncated; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER raise_rule_batches_never_truncated BEFORE TRUNCATE ON public.raise_rule_batches FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_change('raise rule batches', 'deleted');
+
+
+--
+-- Name: raise_rule_batches raise_rule_batches_never_updated; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER raise_rule_batches_never_updated BEFORE UPDATE ON public.raise_rule_batches FOR EACH ROW EXECUTE FUNCTION public.refuse_change('raise rule batches', 'changed');
+
+
+--
+-- Name: raise_rule_lines raise_rule_lines_never_deleted; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER raise_rule_lines_never_deleted BEFORE DELETE ON public.raise_rule_lines FOR EACH ROW EXECUTE FUNCTION public.refuse_change('raise rule lines', 'deleted');
+
+
+--
+-- Name: raise_rule_lines raise_rule_lines_never_truncated; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER raise_rule_lines_never_truncated BEFORE TRUNCATE ON public.raise_rule_lines FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_change('raise rule lines', 'deleted');
+
+
+--
+-- Name: raise_rule_lines raise_rule_lines_never_updated; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER raise_rule_lines_never_updated BEFORE UPDATE ON public.raise_rule_lines FOR EACH ROW EXECUTE FUNCTION public.refuse_change('raise rule lines', 'changed');
+
+
+--
+-- Name: raise_rules raise_rules_never_deleted; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER raise_rules_never_deleted BEFORE DELETE ON public.raise_rules FOR EACH ROW EXECUTE FUNCTION public.refuse_change('raise rules', 'deleted');
+
+
+--
+-- Name: raise_rules raise_rules_never_truncated; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER raise_rules_never_truncated BEFORE TRUNCATE ON public.raise_rules FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_change('raise rules', 'deleted');
+
+
+--
+-- Name: raise_rules raise_rules_never_updated; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER raise_rules_never_updated BEFORE UPDATE ON public.raise_rules FOR EACH ROW EXECUTE FUNCTION public.refuse_change('raise rules', 'changed');
+
+
+--
+-- Name: salary_histories salary_histories_never_deleted; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER salary_histories_never_deleted BEFORE DELETE ON public.salary_histories FOR EACH ROW EXECUTE FUNCTION public.refuse_change('salary histories', 'deleted');
+
+
+--
+-- Name: salary_histories salary_histories_never_truncated; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER salary_histories_never_truncated BEFORE TRUNCATE ON public.salary_histories FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_change('salary histories', 'deleted');
+
+
+--
+-- Name: salary_histories salary_histories_never_updated; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER salary_histories_never_updated BEFORE UPDATE ON public.salary_histories FOR EACH ROW EXECUTE FUNCTION public.refuse_change('salary histories', 'changed');
+
+
+--
+-- Name: salary_histories salary_histories_no_back_dating; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER salary_histories_no_back_dating BEFORE INSERT ON public.salary_histories FOR EACH ROW EXECUTE FUNCTION public.salary_histories_refuse_back_dating();
+
+
+--
+-- Name: employees employees_country_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees
+    ADD CONSTRAINT employees_country_id_fkey FOREIGN KEY (country_id) REFERENCES public.countries(id);
+
+
+--
+-- Name: job_titles job_titles_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.job_titles
+    ADD CONSTRAINT job_titles_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id);
+
+
+--
+-- Name: performance_reviews performance_reviews_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.performance_reviews
+    ADD CONSTRAINT performance_reviews_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+
+
+--
+-- Name: performance_reviews performance_reviews_rating_level_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.performance_reviews
+    ADD CONSTRAINT performance_reviews_rating_level_id_fkey FOREIGN KEY (rating_level_id) REFERENCES public.rating_levels(id);
+
+
+--
+-- Name: performance_reviews performance_reviews_review_cycle_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.performance_reviews
+    ADD CONSTRAINT performance_reviews_review_cycle_id_fkey FOREIGN KEY (review_cycle_id) REFERENCES public.review_cycles(id);
+
+
+--
+-- Name: raise_rule_batches raise_rule_batches_created_by_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rule_batches
+    ADD CONSTRAINT raise_rule_batches_created_by_id_fkey FOREIGN KEY (created_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: raise_rule_batches raise_rule_batches_review_cycle_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rule_batches
+    ADD CONSTRAINT raise_rule_batches_review_cycle_id_fkey FOREIGN KEY (review_cycle_id) REFERENCES public.review_cycles(id);
+
+
+--
+-- Name: raise_rule_lines raise_rule_lines_raise_rule_batch_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rule_lines
+    ADD CONSTRAINT raise_rule_lines_raise_rule_batch_id_fkey FOREIGN KEY (raise_rule_batch_id) REFERENCES public.raise_rule_batches(id);
+
+
+--
+-- Name: raise_rules raise_rules_country_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rules
+    ADD CONSTRAINT raise_rules_country_id_fkey FOREIGN KEY (country_id) REFERENCES public.countries(id);
+
+
+--
+-- Name: raise_rules raise_rules_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rules
+    ADD CONSTRAINT raise_rules_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id);
+
+
+--
+-- Name: raise_rules raise_rules_raise_rule_batch_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rules
+    ADD CONSTRAINT raise_rules_raise_rule_batch_id_fkey FOREIGN KEY (raise_rule_batch_id) REFERENCES public.raise_rule_batches(id);
+
+
+--
+-- Name: raise_rules raise_rules_raise_rule_line_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rules
+    ADD CONSTRAINT raise_rules_raise_rule_line_id_fkey FOREIGN KEY (raise_rule_line_id) REFERENCES public.raise_rule_lines(id);
+
+
+--
+-- Name: raise_rules raise_rules_rating_level_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rules
+    ADD CONSTRAINT raise_rules_rating_level_id_fkey FOREIGN KEY (rating_level_id) REFERENCES public.rating_levels(id);
+
+
+--
+-- Name: raise_rules raise_rules_review_cycle_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.raise_rules
+    ADD CONSTRAINT raise_rules_review_cycle_id_fkey FOREIGN KEY (review_cycle_id) REFERENCES public.review_cycles(id);
+
+
+--
+-- Name: review_cycles review_cycles_created_by_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review_cycles
+    ADD CONSTRAINT review_cycles_created_by_id_fkey FOREIGN KEY (created_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: salary_histories salary_histories_country_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT salary_histories_country_id_fkey FOREIGN KEY (country_id) REFERENCES public.countries(id);
+
+
+--
+-- Name: salary_histories salary_histories_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT salary_histories_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+
+
+--
+-- Name: salary_histories salary_histories_job_title_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT salary_histories_job_title_id_fkey FOREIGN KEY (job_title_id) REFERENCES public.job_titles(id);
+
+
+--
+-- Name: salary_histories salary_histories_recorded_by_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT salary_histories_recorded_by_id_fkey FOREIGN KEY (recorded_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: salary_histories salary_histories_review_cycle_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.salary_histories
+    ADD CONSTRAINT salary_histories_review_cycle_id_fkey FOREIGN KEY (review_cycle_id) REFERENCES public.review_cycles(id);
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+SET search_path TO "$user", public;
+
 INSERT INTO "schema_migrations" (version) VALUES
-('20261225130000'),
-('20261225120000'),
-('20261225110000'),
-('20261224100000'),
-('20261223160000'),
-('20261223150000'),
-('20261223140000'),
-('20261223131000'),
-('20261223130000'),
-('20261223120000'),
-('20261223101000'),
-('20261223100000'),
-('20261223090000'),
-('20261218150000'),
-('20261218140000'),
-('20261218131000'),
-('20261218130000'),
-('20261218120000'),
-('20261218111000'),
-('20261218110000'),
-('20261218090241'),
-('20261218090113'),
-('20261218084217'),
-('20261218084140'),
-('20261218075730');
+('20261225140000');
 

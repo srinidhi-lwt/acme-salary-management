@@ -171,7 +171,7 @@ module SampleData
         SalaryHistory.without_guard { SalaryHistory.delete_all }
         Employee.delete_all
         ReviewCycle.delete_all
-        reset_id_sequence
+        reset_id_sequences
         ReviewCycle.insert_all!(kept_cycles) if kept_cycles.any?
         employees.each_slice(BATCH_SIZE) { |batch| Employee.insert_all!(batch) }
         reviews.each_slice(BATCH_SIZE) { |batch| PerformanceReview.insert_all!(batch) }
@@ -180,6 +180,8 @@ module SampleData
         RaiseRuleBatch.insert_all!(batches) if batches.any?
         RaiseRuleLine.insert_all!(rule_lines) if rule_lines.any?
         rules.each_slice(BATCH_SIZE) { |batch| RaiseRule.insert_all!(batch) }
+        # Rows came with their own ids: the next new row follows the last.
+        reset_id_sequences
       end
 
       { employees: employees.size, salary_lines: lines.size, review_cycles: kept_cycles.size,
@@ -424,12 +426,12 @@ module SampleData
     end
 
     # Codes start again from ACM-00001 after a full reseed; cycles from 1.
-    def reset_id_sequence
-      ActiveRecord::Base.connection.execute(
-        "DELETE FROM sqlite_sequence WHERE name IN " \
-        "('employees', 'salary_histories', 'review_cycles', 'performance_reviews', " \
-        "'raise_rule_batches', 'raise_rule_lines', 'raise_rules')"
-      )
+    # On empty tables the next id is 1; after loading, the one after the last.
+    RESEEDED = %w[employees salary_histories review_cycles performance_reviews
+                  raise_rule_batches raise_rule_lines raise_rules].freeze
+
+    def reset_id_sequences
+      RESEEDED.each { |table| ActiveRecord::Base.connection.reset_pk_sequence!(table) }
     end
 
     # Each raised cycle's rule set, as HR would have applied it a couple of
