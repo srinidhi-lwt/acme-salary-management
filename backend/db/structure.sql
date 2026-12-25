@@ -114,7 +114,7 @@ CREATE TABLE public.salary_histories (
 -- Name: current_salaries; Type: VIEW; Schema: public; Owner: -
 --
 
-CREATE VIEW public.current_salaries AS
+CREATE VIEW public.current_salaries WITH (security_invoker='true') AS
  SELECT id,
     employee_id,
     country_id,
@@ -1083,11 +1083,96 @@ ALTER TABLE ONLY public.salary_histories
 
 
 --
+-- Name: ar_internal_metadata; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ar_internal_metadata ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: countries; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.countries ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: departments; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.departments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: employees; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.employees ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: job_titles; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.job_titles ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: performance_reviews; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.performance_reviews ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: raise_rule_batches; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.raise_rule_batches ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: raise_rule_lines; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.raise_rule_lines ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: raise_rules; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.raise_rules ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: rating_levels; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.rating_levels ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: review_cycles; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.review_cycles ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: salary_histories; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.salary_histories ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: schema_migrations; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.schema_migrations ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: users; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+
+--
 -- PostgreSQL database dump complete
 --
 
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261225150000'),
 ('20261225140000');
 
