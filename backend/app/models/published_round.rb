@@ -22,15 +22,15 @@ class PublishedRound
     @lines ||= build_lines
   end
 
-  # Rated people in the round who got no line (a 0% raise):
+  # Rated people in the round who got no line because of a 0% raise:
   # [employee, department of their title before the raise].
   def unchanged_people
-    @unchanged_people ||= begin
-      people = RaiseRound.in_round(@cycle).where.not(id: saved_lines.map(&:employee_id)).includes(:country).to_a
-      bases = SalaryHistory.where(employee_id: people.map(&:id), added_on: ...@cycle.raise_effective_on)
-                           .includes(job_title: :department).chronological.group_by(&:employee_id).transform_values(&:last)
-      people.filter_map { |employee| [ employee, bases[employee.id].job_title.department ] if bases[employee.id] }
-    end
+    without_a_line.filter_map { |employee, base, reason| [ employee, base.job_title.department ] unless reason }
+  end
+
+  # Rated people publishing set aside for HR, and why.
+  def set_aside
+    without_a_line.filter_map { |employee, _, reason| RoundPublication::SetAside.new(employee:, reason:) if reason }
   end
 
   # Who published it and when: the person who recorded its lines.
@@ -42,6 +42,28 @@ class PublishedRound
   def saved_lines
     @saved_lines ||= SalaryHistory.where(review_cycle: @cycle)
                                   .includes(:recorded_by, employee: :country, job_title: :department).order(:id).to_a
+  end
+
+  # Rated people in the round with no line: [employee, the line they had when
+  # it was published, why they were set aside (nil: a 0% raise)].
+  def without_a_line
+    @without_a_line ||= begin
+      people = RaiseRound.in_round(@cycle).where.not(id: saved_lines.map(&:employee_id))
+                         .select("employees.*", "performance_reviews.promoted AS review_promoted").includes(:country).to_a
+      had = SalaryHistory.where(employee_id: people.map(&:id))
+      # Pay recorded since publishing says nothing about how it went.
+      had = had.where(id: ...saved_lines.first.id) if saved_lines.any?
+      bases = had.includes(job_title: :department).chronological.group_by(&:employee_id).transform_values(&:last)
+      people.map { |employee| [ employee, bases[employee.id], set_aside_reason(employee, bases[employee.id]) ] }
+    end
+  end
+
+  def set_aside_reason(employee, base)
+    return "Has no pay recorded" unless base
+    return RoundPublication.already_paid(base) if base.added_on >= @cycle.raise_effective_on
+
+    top = JobTitle.where(department_id: base.job_title.department_id).maximum(:level)
+    RoundPublication.at_the_top(base) if employee["review_promoted"] && base.job_title.level == top
   end
 
   def build_lines

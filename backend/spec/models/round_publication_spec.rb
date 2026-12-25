@@ -106,14 +106,42 @@ RSpec.describe RoundPublication do
     expect { SalaryHistory.insert_all!([ copy ]) }.to raise_error(ActiveRecord::RecordNotUnique)
   end
 
-  it "saves nothing when someone already has pay on or after the raise date" do
+  it "sets aside someone who already has pay from the raise date, and everyone else goes ahead" do
     apply_last_years_rules
     create(:salary_history, employee: person["Aarav Sharma"], job_title: latest("Aarav Sharma").job_title,
                             annual_salary: 2_000_000, added_on: cycle.raise_effective_on, reason: "annual_raise")
 
     attempt = publication
-    expect { attempt.publish! }.not_to change(SalaryHistory, :count)
-    expect(attempt.problems).to eq([ "Aarav Sharma already has pay from 1 Apr 2027, on or after the raise date" ])
-    expect(cycle.reload.status).to eq("draft")
+    expect { expect(attempt.publish!).to be(true) }.to change(SalaryHistory, :count).by(13)
+    expect(attempt.set_aside.map { |s| [ s.employee.full_name, s.reason ] }).to eq([ [ "Aarav Sharma", "Already has pay from 1 Apr 2027" ] ])
+    expect(latest("Aarav Sharma").annual_salary).to eq(2_000_000)
+    expect(cycle.reload.status).to eq("raised")
+  end
+
+  it "sets aside someone promoted past the top title" do
+    apply_last_years_rules
+    priya = person["Priya Nair"]
+    line = latest("Priya Nair")
+    top = JobTitle.where(department: line.job_title.department).order(:level).last
+    create(:salary_history, employee: priya, job_title: top, annual_salary: line.annual_salary, added_on: line.added_on,
+                            reason: "correction", note: "Wrong title")
+
+    expect(publication.set_aside.map(&:reason)).to eq([ "Promoted, but already #{top.title}, the top title" ])
+    expect(publication.lines.size).to eq(13)
+  end
+
+  it "says the same people were set aside once published, whatever pay they get later" do
+    apply_last_years_rules
+    aarav = person["Aarav Sharma"]
+    title = latest("Aarav Sharma").job_title
+    create(:salary_history, employee: aarav, job_title: title, annual_salary: 2_000_000, added_on: cycle.raise_effective_on, reason: "annual_raise")
+    publication.publish!
+    jacob = person["Jacob Miller"] # rated 5: a 0% raise, not set aside
+    create(:salary_history, employee: jacob, job_title: latest("Jacob Miller").job_title, annual_salary: 200_000,
+                            added_on: cycle.raise_effective_on, reason: "annual_raise")
+
+    published = PublishedRound.new(cycle.reload)
+    expect(published.set_aside.map { |s| [ s.employee, s.reason ] }).to eq([ [ aarav, "Already has pay from 1 Apr 2027" ] ])
+    expect(published.unchanged_people.map(&:first)).to eq([ jacob ])
   end
 end

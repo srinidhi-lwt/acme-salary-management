@@ -20,6 +20,11 @@ class ReviewCycle < ApplicationRecord
 
   def draft? = status == "draft"
 
+  # Whole months from a day to the raise date; 0 once it is under a month away.
+  def months_until_raise(today = Date.current)
+    (1..).take_while { |months| today.advance(months:) <= raise_effective_on }.size
+  end
+
   # A draft cycle for the financial year starting in April of start_year:
   # FY 2026–27 rates 1 Apr 2026 – 31 Mar 2027 and raises from 1 Apr 2027.
   def self.for_year(start_year, created_by:)

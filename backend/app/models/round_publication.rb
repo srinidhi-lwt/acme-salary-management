@@ -11,10 +11,14 @@
 #     half of each. Amounts are exact, to 2 decimals.
 #   - a promotion moves to the next title up in the same department;
 #   - a 0% raise adds no line (and so no variable pay or RSUs);
-#   - no rating from the manager: rated RaiseRound::DEFAULT_SCORE, not promoted.
+#   - no rating from the manager: rated RaiseRound::DEFAULT_SCORE, not promoted;
+#   - someone whose raise can't be worked out (already has pay from the raise
+#     date, no pay recorded, or promoted past the top title) is set aside for
+#     HR, with the reason, and everyone else goes ahead (set_aside).
 #
-# Nothing is saved if any check fails, or if the save fails part way: the
-# lines and the status change are one transaction. problems says why. It
+# Nothing is saved if a check on the whole cycle fails, or if the save fails
+# part way: the lines and the status change are one transaction. problems
+# says why. It
 # runs straight away: 15,000 people take under 2 seconds on a laptop.
 class RoundPublication
   Line = Struct.new(:employee, :rating_level, :promoted, :rated, :base, :rule, :share, :percent, :job_title,
@@ -26,6 +30,13 @@ class RoundPublication
 
     def some(amount) = amount.positive? ? amount : nil
   end
+
+  # Someone in the round who gets no line until HR has looked, and why.
+  SetAside = Data.define(:employee, :reason)
+
+  # The reasons, in the same words before and after publishing.
+  def self.already_paid(line) = "Already has pay from #{line.added_on.strftime('%-d %b %Y')}"
+  def self.at_the_top(line) = "Promoted, but already #{line.job_title.title}, the top title"
 
   attr_reader :problems
 
@@ -48,6 +59,11 @@ class RoundPublication
   end
 
   def unchanged = unchanged_people.size
+
+  def set_aside
+    lines
+    @set_aside
+  end
 
   def ready?
     lines
@@ -84,6 +100,7 @@ class RoundPublication
 
   def build_lines
     @unchanged = []
+    @set_aside = []
     return [] unless cycle_can_publish?
 
     people = RaiseRound.in_round(@cycle).includes(:country)
@@ -121,9 +138,9 @@ class RoundPublication
   end
 
   def line_for(employee, level, promoted, rated, base, rules)
-    return problem("#{employee.full_name} has no pay recorded") unless base
+    return set_aside_for(employee, "Has no pay recorded") unless base
     if base.added_on >= raise_on
-      return problem("#{employee.full_name} already has pay from #{base.added_on.strftime('%-d %b %Y')}, on or after the raise date")
+      return set_aside_for(employee, self.class.already_paid(base))
     end
 
     department = base.job_title.department
@@ -139,14 +156,19 @@ class RoundPublication
     job_title = base.job_title
     if promoted
       job_title = JobTitle.find_by(department:, level: base.job_title.level + 1)
-      return problem("#{employee.full_name} is promoted but is already #{base.job_title.title}, the top title") unless job_title
+      return set_aside_for(employee, self.class.at_the_top(base)) unless job_title
     end
 
     Line.new(employee:, rating_level: level, promoted:, rated:, base:, rule:, share:, percent:, job_title:)
   end
 
   def problem(message)
-    @problems << message
+    @problems << message unless @problems.include?(message)
+    nil
+  end
+
+  def set_aside_for(employee, reason)
+    @set_aside << SetAside.new(employee:, reason:)
     nil
   end
 
