@@ -16,8 +16,10 @@ test:
 
 # Supabase's pooled address (transaction mode) suits a server that starts
 # and stops on demand; it can't keep prepared statements or advisory locks.
+# Vercel's Supabase connection names it POSTGRES_URL, with a supa= option
+# that only Supabase's own clients understand, so it is dropped here.
 production:
   <<: *default
-  url: <%= ENV["DATABASE_URL"] %>
+  url: <%= (ENV["DATABASE_URL"] || ENV["POSTGRES_URL"]).to_s.sub(/([?&])supa=[^&]*&?/, '\\1').sub(/[?&]\z/, "") %>
   prepared_statements: false
   advisory_locks: false
