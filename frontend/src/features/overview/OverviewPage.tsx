@@ -64,7 +64,7 @@ function Stats({ data }: { data: PeopleStats }) {
         <Tile
           label="Left · last 12 months"
           value={<Link to="/?status=left" c="dark" fz={30} fw={800}>{count(data.left_last_year)}</Link>}
-          note="opens everyone who left"
+          note="from Joining & Leaving"
         />
       </SimpleGrid>
 

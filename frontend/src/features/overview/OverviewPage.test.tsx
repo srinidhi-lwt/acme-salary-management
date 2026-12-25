@@ -27,6 +27,8 @@ describe('OverviewPage', () => {
 
     expect(await screen.findByTestId('stat-Active employees')).toHaveTextContent('Active employees8,8994 on notice')
     expect(screen.getByTestId('stat-Full-time · Contractors')).toHaveTextContent('7,847 · 1,05288% full-time')
+    expect(screen.getByTestId('stat-Left · last 12 months')).toHaveTextContent(/from Joining & Leaving$/)
+    expect(screen.queryByText(/opens everyone/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('table', { name: 'Pay by country' })).getAllByRole('row')[1]).toHaveTextContent(
       'India3,638₹14,02,870₹5,30,000₹80,90,000',
     )
