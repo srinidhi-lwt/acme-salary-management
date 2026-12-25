@@ -68,10 +68,12 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
 
   // A country and department another override for this rating already
   // names can't be picked again: greyed out, with the override that has it.
+  // Only once the other one is picked: "every" may still be narrowed, and a
+  // clash left at "every" shows in red below instead.
   const taken = takenPairs(set.exceptions, draft.rating_level_ids[0], editing)
   const clash = clashes(draft, taken)
-  const pickedCountries = draft.country_ids.length ? draft.country_ids : [0]
-  const pickedDepartments = draft.department_ids.length ? draft.department_ids : [0]
+  const pickedCountries = draft.country_ids
+  const pickedDepartments = draft.department_ids
   const takenBy = (keys: string[]) => keys.map((k) => taken.get(k)).find((i) => i !== undefined)
   const greyed = <T extends { id: number }>(list: T[], label: (x: T) => string, picked: number[], keys: (id: number) => string[]) =>
     list.map((x) => {
