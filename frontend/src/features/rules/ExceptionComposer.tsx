@@ -146,29 +146,20 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
                 </Text>
               )}
             </span>
-            <Dot />
-            {country ? (
-              <MoneyInput
-                label="Variable pay"
-                placeholder="keep"
-                currency={country.currency}
-                value={draft.pay}
-                onChange={(v) => update({ pay: num(v) })}
-              />
-            ) : (
-              // Grey while no country is picked; red once two or more are: variable pay can't apply.
-              <Text
-                component="span"
-                size="sm"
-                c={draft.country_ids.length > 1 ? 'red.7' : 'dimmed'}
-                fw={draft.country_ids.length > 1 ? 600 : undefined}
-                data-testid="pay-needs-country"
-                data-warn={draft.country_ids.length > 1}
-              >
-                variable pay: pick one country
-              </Text>
+            {/* Variable pay is an amount in one country's money. */}
+            {country && (
+              <>
+                <Dot />
+                <MoneyInput
+                  label="Variable pay"
+                  placeholder="keep"
+                  currency={country.currency}
+                  value={draft.pay}
+                  onChange={(v) => update({ pay: num(v) })}
+                />
+                <span>variable pay</span>
+              </>
             )}
-            {country && <span>variable pay</span>}
             <Dot />
             <span>RSUs</span>
             <PercentInput label="RSUs" placeholder="keep" value={draft.rsu} onChange={(v) => update({ rsu: num(v) })} />
@@ -176,6 +167,11 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
               of the yearly salary
             </Text>
           </Group>
+          {!country && (
+            <Text size="sm" c="dimmed" data-testid="pay-needs-country">
+              Variable pay is applicable only for a single country.
+            </Text>
+          )}
           <Text size="xs" c="dimmed">
             An empty box keeps what the rules above give · grey = stays the same · purple = changed by this rule · crossed out = what it replaces
           </Text>

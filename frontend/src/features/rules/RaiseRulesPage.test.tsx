@@ -266,9 +266,9 @@ describe('Appraisal rules page', () => {
 
     await pickOverride({ ratings: [9], countries: ['Germany', 'India'] })
     expect(screen.queryByRole('textbox', { name: 'Variable pay' })).not.toBeInTheDocument()
-    expect(screen.getByTestId('pay-needs-country')).toHaveTextContent('variable pay: pick one country')
-    // Two countries picked: the hint turns red.
-    expect(screen.getByTestId('pay-needs-country')).toHaveAttribute('data-warn', 'true')
+    // A plain line under the sentence, not a warning inside it.
+    expect(screen.getByTestId('pay-needs-country')).toHaveTextContent('Variable pay is applicable only for a single country.')
+    expect(screen.getByTestId('pay-needs-country').closest('.' + 'mantine-Group-root')).toBeNull()
     expect(screen.getByTestId('impact')).toHaveTextContent('Type at least one part')
   })
 
@@ -277,8 +277,8 @@ describe('Appraisal rules page', () => {
     renderWithProviders(<RaiseRulesPage />)
 
     await pickOverride({ ratings: [5], rsu: '5' })
-    // No country picked yet: the variable pay hint stays grey.
-    expect(screen.getByTestId('pay-needs-country')).toHaveAttribute('data-warn', 'false')
+    // No country picked yet: the same line shows.
+    expect(screen.getByTestId('pay-needs-country')).toBeInTheDocument()
     expect(screen.getByTestId('impact')).toHaveTextContent("Rating 5 gets no raise, so it can't get RSUs or variable pay")
     expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeDisabled()
   })
