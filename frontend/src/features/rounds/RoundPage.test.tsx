@@ -112,8 +112,8 @@ describe('Appraisal cycles', () => {
     expect(screen.queryByText('In the cycle, by department')).not.toBeInTheDocument()
     expect(screen.getByText('No appraisal rules set for FY 2026–27 yet.')).toBeInTheDocument()
 
-    // Publish sits beside Set appraisal rules, waiting for rules; no Publish panel.
-    const publish = screen.getByRole('button', { name: 'Publish cycle' })
+    // Review sits beside Set appraisal rules, waiting for rules; no Publish panel.
+    const publish = screen.getByRole('button', { name: 'Review' })
     expect(publish).toBeDisabled()
     expect(publish.parentElement).toContainElement(screen.getByRole('button', { name: 'Set appraisal rules' }))
     expect(screen.queryByText('Publish FY 2026–27')).not.toBeInTheDocument()
@@ -122,150 +122,29 @@ describe('Appraisal cycles', () => {
   })
 })
 
-describe('Publishing a cycle', () => {
-  const preview = {
-    published: null as { by: string; at: string } | null,
-    problems: [], all_people: 2, people: 2, promotions: 1, not_rated: 1, unchanged: 1,
-    countries: [{ id: 2, name: 'India', people: 2 }],
-    departments: [{ id: 1, name: 'Engineering', people: 2 }],
-    by_currency: [{ currency: 'INR', people: 2, salary_before: 2_000_000, salary_after: 2_215_000.5, variable_pay: 144_000, rsu: 72_000 }],
-    lines: [
-      { employee_id: 1, full_name: 'Aarav Sharma', country: 'India', department: 'Engineering', score: 9, rated: true, promoted: true, half: false, percent: 19,
-        job_title: 'Senior Software Engineer', currency: 'INR', salary_before: 1_200_000, salary_after: 1_428_000,
-        variable_pay: 144_000, rsu: 72_000 },
-      { employee_id: 5, full_name: 'Arjun Das', country: 'India', department: 'Engineering', score: 6, rated: false, promoted: false, half: true, percent: 2.5,
-        job_title: 'Software Engineer', currency: 'INR', salary_before: 800_000, salary_after: 787_000.5, variable_pay: null, rsu: null },
-    ],
-  }
-
-  function fakePublishApi(publication: typeof preview | { problems: string[] } = preview) {
-    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.includes('/publication')) return Response.json({ ...preview, ...publication })
-      if (url.endsWith('/publish') && init?.method === 'POST') return Response.json({ published: 2 }, { status: 201 })
-      return Response.json({ ...page, rules: { applied_by: 'Meera Iyer', applied_at: '2026-12-23T10:00:00Z' } })
-    })
-    vi.stubGlobal('fetch', fetchMock)
-    return fetchMock
-  }
-
-  it('shows what it adds, with exact amounts, and publishes only on yes', async () => {
-    const fetchMock = fakePublishApi()
+describe('Review and pay changes buttons', () => {
+  it('opens the review page from Review once rules are applied', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ...page, rules: { applied_by: 'Meera Iyer', applied_at: '2026-12-23T10:00:00Z' } })))
     renderWithProviders(<RoundPage id={15} />)
 
     // When the rules were applied, in India time: 10:00 UTC is 15:30 IST.
     expect(await screen.findByText(/last applied 23 Dec 2026, 15:30 IST/)).toBeInTheDocument()
-    await userEvent.click(await screen.findByRole('button', { name: 'Publish cycle' }))
-    expect(await screen.findByRole('heading', { name: 'Review FY 2026–27 before publishing' })).toBeInTheDocument()
-    const lines = await screen.findByRole('table', { name: 'New pay lines' })
-    expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('Aarav Sharma')
-    expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('Promoted')
-    expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('Half: joined 6–12 months before')
-    // No rating from the manager: counted as 6, said once on top and on the person.
-    expect(screen.getByTestId('publish-not-rated')).toHaveTextContent('Not rated by the manager: counted as 6 · 1 person below')
-    expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('Not rated: counted as 6')
-    expect(within(lines).getAllByRole('row')[1]).not.toHaveTextContent('Not rated')
-    expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('₹7,87,000.50')
-    // Now, the raise, then the new pay, side by side.
-    expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('₹12,00,000+19%₹14,28,000')
-    expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('₹8,00,000+2.5%₹7,87,000.50')
-    expect(screen.getByRole('table', { name: 'By currency' })).toHaveTextContent('₹22,15,000.50')
-    // Variable pay and RSUs, each in its own column; none shows a dash.
-    expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('₹14,28,000₹1,44,000₹72,000')
-    expect(within(lines).getAllByRole('row')[2]).toHaveTextContent('₹7,87,000.50——')
-    expect(screen.getByRole('table', { name: 'By currency' })).toHaveTextContent('₹22,15,000.50₹1,44,000₹72,000')
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
-
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, publish' }))
-    expect(fetchMock.mock.calls.filter(([url, init]) => url === '/api/review_cycles/15/publish' && init?.method === 'POST')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }))
+    expect(window.location.pathname).toBe('/cycles/15/review')
   })
 
-  it('filters everything from the top, by country and department, asking the server', async () => {
-    const fetchMock = fakePublishApi()
+  it('says Pay changes for a published cycle, opening the same page', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+      ...page,
+      review_cycle: { ...page.review_cycle, status: 'raised' },
+      rules: { applied_by: 'Meera Iyer', applied_at: '2026-12-23T10:00:00Z' },
+    })))
     renderWithProviders(<RoundPage id={15} />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Publish cycle' }))
-    const country = await screen.findByRole('combobox', { name: 'Country' })
-    const totals = screen.getByRole('table', { name: 'By currency' })
-    expect(country.compareDocumentPosition(totals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.queryByTestId('showing')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('combobox', { name: 'Country' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'India · 2' }))
-    await userEvent.click(screen.getByRole('combobox', { name: 'Department' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'Engineering · 2' }))
-
-    await waitFor(() =>
-      expect(fetchMock.mock.calls.map(([url]) => url)).toContain('/api/review_cycles/15/publication?country_id=2&department_id=1'),
-    )
-    expect(within(screen.getByRole('table', { name: 'New pay lines' })).getAllByRole('row')[1]).toHaveTextContent('India · Engineering')
-    expect(screen.getByTestId('showing')).toHaveTextContent('Showing 2 of 2 · publishing adds all 2')
-  })
-
-  it('shows a spinner and fades the figures while a new filter loads', async () => {
-    let release: () => void = () => {}
-    const fetchMock = vi.fn(async (url: string) => {
-      if (url.includes('/publication?')) {
-        await new Promise<void>((resolve) => (release = resolve))
-        return Response.json({ ...preview, people: 1 })
-      }
-      if (url.includes('/publication')) return Response.json(preview)
-      return Response.json({ ...page, rules: { applied_by: 'Meera Iyer', applied_at: '2026-12-23T10:00:00Z' } })
-    })
-    vi.stubGlobal('fetch', fetchMock)
-    renderWithProviders(<RoundPage id={15} />)
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Publish cycle' }))
-    await screen.findByRole('combobox', { name: 'Country' })
-    expect(screen.queryByTestId('filter-loading')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('combobox', { name: 'Country' }))
-    await userEvent.click(await screen.findByRole('option', { name: 'India · 2' }))
-
-    expect(await screen.findByTestId('filter-loading')).toHaveTextContent('Loading…')
-    expect(screen.getByTestId('preview-figures')).toHaveAttribute('aria-busy', 'true')
-    release()
-    await waitFor(() => expect(screen.queryByTestId('filter-loading')).not.toBeInTheDocument())
-    expect(screen.getByTestId('preview-figures')).toHaveAttribute('aria-busy', 'false')
-    expect(screen.getByTestId('showing')).toHaveTextContent('Showing 1 of 2')
-  })
-
-  it('says why it cannot publish, and keeps Yes off', async () => {
-    fakePublishApi({ problems: ['Aarav Sharma already has pay from 1 Apr 2027, on or after the raise date'] })
-    renderWithProviders(<RoundPage id={15} />)
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Publish cycle' }))
-    expect(await screen.findByTestId('problems')).toHaveTextContent('Aarav Sharma already has pay from 1 Apr 2027')
-    expect(screen.getByRole('button', { name: 'Yes, publish' })).toBeDisabled()
-  })
-
-  it('shows a published cycle its pay changes, read only: same figures, who published it and when, only Close', async () => {
-    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
-      if (url.includes('/publication')) return Response.json({ ...preview, published: { by: 'Meera Iyer', at: '2026-12-25T10:12:00Z' } })
-      return Response.json({
-        ...page,
-        review_cycle: { ...page.review_cycle, status: 'raised' },
-        rules: { applied_by: 'Meera Iyer', applied_at: '2026-12-23T10:00:00Z' },
-      })
-    })
-    vi.stubGlobal('fetch', fetchMock)
-    renderWithProviders(<RoundPage id={15} />)
-
-    // Published: no Publish button; See its pay changes beside the rules.
-    const open = await screen.findByRole('button', { name: 'See its pay changes' })
-    expect(screen.queryByRole('button', { name: 'Publish cycle' })).not.toBeInTheDocument()
+    const open = await screen.findByRole('button', { name: 'Pay changes' })
+    expect(screen.queryByRole('button', { name: 'Review' })).not.toBeInTheDocument()
     expect(open.parentElement).toContainElement(screen.getByRole('button', { name: 'See its appraisal rules' }))
-
     await userEvent.click(open)
-    expect(await screen.findByRole('heading', { name: 'FY 2026–27 pay changes' })).toBeInTheDocument()
-    expect(screen.getByTestId('published-by')).toHaveTextContent('Published by Meera Iyer on 25 Dec 2026, 15:42 IST · in force from 1 Apr 2027')
-    expect(screen.getByText('Published · read only')).toBeInTheDocument()
-    expect(screen.getByText('got a new pay line')).toBeInTheDocument()
-    expect(screen.getByRole('table', { name: 'By currency' })).toHaveTextContent('Yearly pay before')
-    const lines = screen.getByRole('table', { name: 'New pay lines' })
-    expect(within(lines).getAllByRole('row')[0]).toHaveTextContent('Before')
-    expect(within(lines).getAllByRole('row')[1]).toHaveTextContent('₹12,00,000+19%₹14,28,000₹1,44,000₹72,000')
-    // Read only: Close, no Yes.
-    expect(screen.queryByRole('button', { name: 'Yes, publish' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'FY 2026–27 pay changes' })).not.toBeInTheDocument())
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+    expect(window.location.pathname).toBe('/cycles/15/review')
   })
 })

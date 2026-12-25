@@ -7,6 +7,7 @@ import { EmployeePage } from './features/employee/EmployeePage'
 import { EmployeesPage } from './features/employees/EmployeesPage'
 import { OverviewPage } from './features/overview/OverviewPage'
 import { RoundPage } from './features/rounds/RoundPage'
+import { ReviewPage } from './features/rounds/ReviewPage'
 import { RoundsPage } from './features/rounds/RoundsPage'
 import { RaiseRulesPage } from './features/rules/RaiseRulesPage'
 import { Link } from './lib/Link'
@@ -25,7 +26,7 @@ export default function App() {
               <Group gap={4} component="nav" aria-label="Main" visibleFrom="sm">
                 <NavItem to="/overview" label="Overview" active={route.name === 'overview'} />
                 <NavItem to="/" label="People & salaries" active={route.name === 'list' || route.name === 'employee'} />
-                <NavItem to="/cycles" label="Appraisal cycles" active={route.name === 'rounds' || route.name === 'round'} />
+                <NavItem to="/cycles" label="Appraisal cycles" active={route.name === 'rounds' || route.name === 'round' || route.name === 'round_review'} />
                 <NavItem to="/appraisal-rules" label="Appraisal rules" active={route.name === 'raise_rules'} />
               </Group>
             </Group>
@@ -41,6 +42,7 @@ export default function App() {
           {route.name === 'rounds' && <RoundsPage />}
           {route.name === 'overview' && <OverviewPage />}
           {route.name === 'round' && <RoundPage key={route.id} id={route.id} />}
+          {route.name === 'round_review' && <ReviewPage key={route.id} id={route.id} />}
           {route.name === 'not_found' && <NotFound />}
         </Container>
       </AppShell.Main>

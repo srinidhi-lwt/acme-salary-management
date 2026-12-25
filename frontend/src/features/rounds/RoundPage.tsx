@@ -9,7 +9,6 @@ import { formatDateTime } from '../../lib/format'
 import { Link } from '../../lib/Link'
 import { navigate } from '../../lib/router'
 import { CountryWord, DepartmentWord } from '../rules/RuleWords'
-import { PayChanges, PublishRound } from './PublishRound'
 
 const count = (n: number) => n.toLocaleString('en-IN')
 
@@ -56,7 +55,10 @@ function RoundDetails({ page }: { page: Page }) {
           <Button variant={page.rules ? 'default' : 'filled'} onClick={() => navigate(`/appraisal-rules?cycle=${cycle.id}`)}>
             {page.rules ? 'See its appraisal rules' : 'Set appraisal rules'}
           </Button>
-          {draft ? <PublishRound cycle={cycle} hasRules={page.rules !== null} /> : <PayChanges cycle={cycle} />}
+          {/* Publishing happens on the review page; after, it shows the pay changes. */}
+          <Button color="grape" onClick={() => navigate(`/cycles/${cycle.id}/review`)} disabled={draft && !page.rules}>
+            {draft ? 'Review' : 'Pay changes'}
+          </Button>
         </Group>
       </Group>
 
