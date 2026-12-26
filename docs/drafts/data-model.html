@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACME salary data model</title>
+<meta name="claude:search" content="Data model for the ACME salary management app, as diagrams and tables: which ACME system sends which data, six built tables (countries, departments, job titles, users, employees, salary history), proposed performance ratings (one rating 6 to 10 per person per monthly review round, read from Performance management), proposed raise rules per country with versions, how a pay change is saved, one person's stored rows, stored versus worked out, rules the data protects, and row counts. Dark plum page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#24172a;--panel2:#2e1f35;--line:#43304b;--ink:#fff;--soft:#cdbfd6;--rose:#ff8fa3;--dusk:#8f7aa8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.alt{background:var(--panel)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;margin:0 0 14px}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+h3{font-size:16px;margin:26px 0 8px;font-weight:600}
+.soft{color:var(--soft)}.rose{color:var(--rose)}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav a{flex:none;color:var(--soft);text-decoration:none;padding:10px 12px;border-radius:8px;font-size:14px}
+nav a:hover,nav a:focus-visible{background:var(--panel2);color:var(--ink);outline:2px solid var(--rose);outline-offset:-2px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;height:auto}
+.diagram{min-width:880px}
+figure{margin:0}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--soft);margin:0 0 10px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{width:26px;height:14px;border-radius:4px;display:inline-block}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;border:1.5px dashed var(--rose);color:var(--rose);vertical-align:middle;margin-left:10px;font-family:Inter,sans-serif}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-weight:600;color:var(--soft);font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.now td{background:#3a2440}
+tr.now td:first-child{box-shadow:inset 3px 0 0 var(--rose)}
+.nw td{white-space:nowrap}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.pill.promo{background:var(--rose);color:#2a0d16;border-color:var(--rose)}
+.pill.adj{border-color:#fff}
+.pill.fix{border-style:dashed}
+.pill.calc{background:transparent;border-color:var(--dusk);color:var(--soft)}
+.pill.db{background:var(--dusk);border-color:var(--dusk);color:#1a0f1f}
+.rec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rec div{background:var(--panel2);padding:10px 12px}
+.rec label{display:block;font-size:12.5px;color:var(--soft)}
+.rec .hl{background:#3a2440}
+.figs{display:flex;flex-wrap:wrap;gap:20px 48px}
+.big{font-family:"Inter Tight",sans-serif;font-weight:300;font-size:clamp(34px,4.5vw,50px);line-height:1}
+.figs span{display:block;font-size:13px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#systems">Systems</a><a href="#map">Tables</a><a href="#ratings">Ratings</a><a href="#raise-rules">Raise rules</a><a href="#save">Pay change</a><a href="#example">One person</a><a href="#stored">Stored or worked out</a><a href="#rules">Rules</a><a href="#size">Size</a>
+</nav>
+
+<header class="band" id="systems">
+  <div class="wrap">
+    <h1>ACME salary data model</h1>
+    <div class="key">
+      <span><i style="background:#2e1f35;border:2px solid #8f7aa8"></i>built</span>
+      <span><i style="background:#24172a;border:2px dashed #ff8fa3"></i>proposed</span>
+      <span><i style="background:#24172a;border:2px solid #43304b"></i>list or other system</span>
+    </div>
+    <div class="scroll">
+      <figure class="diagram">
+        <svg id="sysSchema" viewBox="0 0 1110 290" role="img" aria-label="Where data comes from. Joining and Leaving sends people and their last working day to Employees, read only. Performance management sends ratings to Performance ratings, read only, proposed. HR records pay changes in this app into Salary history, only ever added. Payroll could read pay later."></svg>
+      </figure>
+    </div>
+  </div>
+</header>
+
+<section class="band alt" id="map">
+  <div class="wrap">
+    <h2>Six tables, built</h2>
+    <div class="scroll">
+      <figure class="diagram">
+        <svg id="schema" viewBox="0 20 1110 600" role="img" aria-label="Schema: a job title belongs to a department; an employee picks a country and has a last working day, read from the Joining and Leaving system; each employee has many salary history lines, each noting the country, currency and job title at the time; each line names the HR user who recorded it; lines are only ever added."></svg>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ratings">
+  <div class="wrap">
+    <h2>Performance ratings<span class="tag">proposed</span></h2>
+    <div class="scroll">
+      <figure class="diagram">
+        <svg id="ratingSchema" viewBox="0 20 1110 290" role="img" aria-label="Proposed performance ratings: one row per person per review round, which is a month. Each row has the employee ID, the review round, the rating from 6 to 10, promotion yes or no, and the day they were rated. The rating's label comes from the rating scale."></svg>
+      </figure>
+    </div>
+    <div class="grid2">
+      <div>
+        <h3>Rating scale</h3>
+        <div class="scroll"><table class="stack"><thead><tr><th>Rating</th><th>Label</th><th>Promotion allowed</th></tr></thead><tbody id="scaleRows"></tbody></table></div>
+      </div>
+      <div>
+        <h3>Example rows</h3>
+        <div class="scroll"><table class="stack nw"><thead><tr><th>Employee ID</th><th>Review round</th><th>Rating</th><th>Promotion</th><th>Rated on</th><th>Dec 2026 raise round</th></tr></thead><tbody id="ratingRows"></tbody></table></div>
+        <p class="note">5936 = Ben Harris · 8236 = Aarav Bhat, on notice</p>
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <h3>Checks</h3>
+        <div class="scroll"><table class="stack"><thead><tr><th>Rule</th><th>Example</th></tr></thead><tbody id="ratingChecks"></tbody></table></div>
+      </div>
+      <div>
+        <h3 class="rose">To decide</h3>
+        <div class="scroll"><table class="stack"><thead><tr><th>Question</th><th>Recommended</th></tr></thead><tbody id="ratingOpen"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="raise-rules">
+  <div class="wrap">
+    <h2>Raise rules<span class="tag">proposed</span></h2>
+    <div class="scroll">
+      <figure class="diagram">
+        <svg id="ruleSchema" viewBox="0 20 1110 560" role="img" aria-label="Proposed raise rule tables. Each raise rule has many versions, only ever added; the latest version is the rule today, and a deleted version removes it. Each version lists its countries and one raise per rating on the rating scale. Each version names the HR user who recorded it."></svg>
+      </figure>
+    </div>
+    <h3>Rule versions: example</h3>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>#</th><th>Rule</th><th>Version</th><th>Kind</th><th>Promotion adds</th><th>Recorded by</th><th>Recorded on</th><th>Today</th></tr></thead>
+        <tbody id="ruleVersions"></tbody>
+      </table>
+    </div>
+    <div class="grid2">
+      <div>
+        <h3>Rule countries</h3>
+        <div class="scroll"><table class="stack"><thead><tr><th>Version</th><th>Country</th></tr></thead><tbody id="ruleCountries"></tbody></table></div>
+      </div>
+      <div>
+        <h3>Rule rates: India, version 2 (#3)</h3>
+        <div class="scroll"><table class="stack"><thead><tr><th>Rating</th><th>Raise</th><th>With promotion</th></tr></thead><tbody id="ruleRates"></tbody></table></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <h3>Checks</h3>
+        <div class="scroll"><table class="stack"><thead><tr><th>Rule</th><th>Example</th></tr></thead><tbody id="ruleChecks"></tbody></table></div>
+      </div>
+      <div>
+        <h3 class="rose">To decide</h3>
+        <div class="scroll"><table class="stack"><thead><tr><th>Question</th><th>Options</th></tr></thead><tbody id="ruleOpen"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="save">
+  <div class="wrap">
+    <h2>Saving a pay change</h2>
+    <figure>
+      <svg viewBox="0 0 900 250" role="img" aria-label="An HR user records a pay change: the rules are checked, then one new line is added, recorded by that HR user. No earlier line is changed.">
+        <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff8fa3"/></marker></defs>
+        <g font-family="Inter,sans-serif" text-anchor="middle">
+          <rect x="20" y="85" width="190" height="80" rx="14" fill="#2e1f35" stroke="#8f7aa8" stroke-width="2"/>
+          <text x="115" y="118" fill="#fff" font-size="15" font-weight="600">An HR user records</text>
+          <text x="115" y="140" fill="#fff" font-size="15" font-weight="600">a pay change</text>
+          <rect x="290" y="16" width="360" height="218" rx="18" fill="none" stroke="#43304b" stroke-dasharray="6 5"/>
+          <text x="470" y="40" fill="#cdbfd6" font-size="12.5">only ever added: no earlier line is changed</text>
+          <rect x="320" y="56" width="300" height="70" rx="12" fill="#2e1f35" stroke="#43304b"/>
+          <text x="470" y="84" fill="#fff" font-size="14" font-weight="600">1. Check the rules</text>
+          <text x="470" y="106" fill="#cdbfd6" font-size="12.5">the 1st of a month, 2 back to 3 ahead; ±30%</text>
+          <rect x="320" y="146" width="300" height="70" rx="12" fill="#2e1f35" stroke="#ff8fa3" stroke-width="2"/>
+          <text x="470" y="174" fill="#fff" font-size="14" font-weight="600">2. Add the new line</text>
+          <text x="470" y="196" fill="#cdbfd6" font-size="12.5">recorded by: that HR user · Upcoming if ahead</text>
+          <path d="M210 125 H260 V91 H316" fill="none" stroke="#ff8fa3" stroke-width="2.5" marker-end="url(#a3)"/>
+          <path d="M260 125 V181 H316" fill="none" stroke="#ff8fa3" stroke-width="2.5" marker-end="url(#a3)"/>
+          <rect x="700" y="56" width="180" height="70" rx="12" fill="#24172a" stroke="#43304b"/>
+          <text x="790" y="84" fill="#fff" font-size="13.5">Growth chart,</text>
+          <text x="790" y="104" fill="#fff" font-size="13.5">pay changes list</text>
+          <rect x="700" y="146" width="180" height="70" rx="12" fill="#24172a" stroke="#43304b"/>
+          <text x="790" y="174" fill="#fff" font-size="13.5">Employee list,</text>
+          <text x="790" y="194" fill="#fff" font-size="13.5">insights</text>
+          <path d="M650 91 H696" stroke="#cdbfd6" stroke-width="1.6" marker-end="url(#a3)"/>
+          <path d="M620 181 H696" stroke="#cdbfd6" stroke-width="1.6" marker-end="url(#a3)"/>
+          <text x="673" y="82" fill="#cdbfd6" font-size="11.5">all lines</text>
+          <text x="658" y="172" fill="#cdbfd6" font-size="11.5">today's line</text>
+        </g>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="band alt" id="example">
+  <div class="wrap">
+    <h2>One person, as stored</h2>
+    <div class="grid2">
+      <div>
+        <h3>Employees</h3>
+        <div class="rec" role="img" aria-label="Example employee row">
+          <div><label>Employee code</label><b>ACM-00042</b></div>
+          <div><label>Full name</label><b>Ananya Rao</b></div>
+          <div><label>Email</label><b>ananya.rao@acme.example</b></div>
+          <div><label>Country</label><b>India</b></div>
+          <div><label>Type</label><b>Full-time</b></div>
+          <div><label>Joined on</label><b>3 Jun 2019</b></div>
+          <div><label>Last working day</label><b class="soft">empty</b></div>
+          <div><label>Status <span class="pill calc">worked out</span></label><b>Active</b></div>
+        </div>
+      </div>
+      <div>
+        <h3>Today's salary <span class="pill calc">worked out</span></h3>
+        <div class="rec" role="img" aria-label="Today's salary, read from her latest line">
+          <div class="hl"><label>Job title</label><b>Lead Engineer</b></div>
+          <div><label>Department</label><b>Engineering</b></div>
+          <div class="hl"><label>Current yearly salary</label><b>₹21,60,000</b></div>
+          <div class="hl"><label>Since</label><b>1 Apr 2025</b></div>
+        </div>
+      </div>
+    </div>
+    <h3>Salary history</h3>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Added on</th><th>Reason</th><th>Yearly salary</th><th>Job title</th><th>Note</th><th>Recorded by</th><th>Today's salary</th></tr></thead>
+        <tbody id="lines"></tbody>
+      </table>
+    </div>
+    <p class="note">Made-up example. Today: 23 Dec 2026.</p>
+  </div>
+</section>
+
+<section class="band" id="stored">
+  <div class="wrap">
+    <h2>Stored or worked out</h2>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>What</th><th></th><th>From</th></tr></thead>
+        <tbody id="storedRows"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="rules">
+  <div class="wrap">
+    <h2>Rules the data protects</h2>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Rule</th><th>Checked by</th><th>Example</th></tr></thead>
+        <tbody id="ruleRows"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="size">
+  <div class="wrap">
+    <h2>Size, in the sample data</h2>
+    <div class="figs" id="figs"></div>
+  </div>
+</section>
+
+<footer class="band alt"><div class="wrap note">Internal working page for the ACME salary app. Example names and numbers are made up.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C={ink:'#fff',soft:'#cdbfd6',rose:'#ff8fa3',dusk:'#8f7aa8',line:'#43304b',p1:'#24172a',p2:'#2e1f35'};
+const H=40,R=28;
+const rows=(id,data,hl)=>{$(id).innerHTML=data.map(r=>`<tr class="${hl&&hl(r)?'now':''}">${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')};
+const pill=(t,c='')=>`<span class="pill ${c}">${esc(t)}</span>`;
+const mk=(id,c)=>`<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`;
+const defs=p=>`<defs>${mk(p+'s',C.soft)}${mk(p+'r',C.rose)}</defs>`;
+const arrow=(p,d,c)=>`<path d="${d}" fill="none" stroke="${c||C.soft}" stroke-width="1.6" marker-end="url(#${p}${c===C.rose?'r':'s'})"/>`;
+const lab=(x,y,t,c=C.soft,a='middle')=>`<text x="${x}" y="${y}" fill="${c}" font-size="12" text-anchor="${a}">${esc(t)}</text>`;
+const rowY=(y,i)=>y+H+i*R+R/2;
+const stroke=style=>style==='propose'?`stroke="${C.rose}" stroke-dasharray="7 5"`:style==='later'?`stroke="${C.soft}" stroke-dasharray="7 5"`:style==='built'?`stroke="${C.dusk}" stroke-width="2"`:`stroke="${C.line}"`;
+
+// a table box: [field, hint] rows
+function box(x,y,w,title,tag,rs,style){
+  let s=`<rect x="${x}" y="${y}" width="${w}" height="${H+rs.length*R}" rx="12" fill="${style==='built'?C.p2:C.p1}" ${stroke(style)}/>`;
+  s+=`<text x="${x+14}" y="${y+26}" fill="${C.ink}" font-size="15" font-weight="600">${esc(title)}</text>`;
+  if(tag)s+=`<text x="${x+w-14}" y="${y+26}" fill="${style==='propose'?C.rose:C.soft}" font-size="11.5" text-anchor="end">${esc(tag)}</text>`;
+  rs.forEach(([f,hint],i)=>{const ry=y+H+i*R;
+    s+=`<line x1="${x}" x2="${x+w}" y1="${ry}" y2="${ry}" stroke="${C.line}"/>`;
+    s+=`<text x="${x+14}" y="${ry+19}" fill="${C.ink}" font-size="13">${esc(f)}</text>`;
+    if(hint)s+=`<text x="${x+w-14}" y="${ry+19}" fill="${C.soft}" font-size="11.5" text-anchor="end">${esc(hint)}</text>`;});
+  return s;
+}
+// a plain box: title + one line
+function node(x,y,w,title,sub,style){
+  return `<rect x="${x}" y="${y}" width="${w}" height="64" rx="12" fill="${style==='built'?C.p2:C.p1}" ${stroke(style)}/>`+
+    `<text x="${x+w/2}" y="${y+28}" fill="${C.ink}" font-size="15" font-weight="600" text-anchor="middle">${esc(title)}</text>`+
+    `<text x="${x+w/2}" y="${y+48}" fill="${C.soft}" font-size="12" text-anchor="middle">${esc(sub)}</text>`;
+}
+const many=(x1,y,x2)=>`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${C.ink}" stroke-width="2"/><line x1="${x1+10}" y1="${y-8}" x2="${x1+10}" y2="${y+8}" stroke="${C.ink}" stroke-width="2"/><path d="M${x2-16} ${y} L${x2} ${y-9} M${x2-16} ${y} L${x2} ${y+9}" stroke="${C.ink}" stroke-width="2"/>`;
+
+// ---- systems
+let s=defs('y')+`<g font-family="Inter,sans-serif">`;
+s+=lab(160,22,'ACME system')+lab(560,22,'our table');
+s+=node(30,40,260,'Joining and Leaving','people, last working day','list');
+s+=node(30,130,260,'Performance management','ratings','list');
+s+=node(30,220,260,'HR, in this app','pay changes','list');
+s+=node(430,40,260,'Employees','read only','built');
+s+=node(430,130,260,'Performance ratings','read only','propose');
+s+=node(430,220,260,'Salary history','only ever added','built');
+s+=node(830,220,250,'Payroll','later: reads pay from here','later');
+s+=arrow('y','M290 72 H426')+arrow('y','M290 162 H426',C.rose)+arrow('y','M290 252 H426')+arrow('y','M690 252 H826');
+s+=lab(358,64,'sends')+lab(358,154,'sends',C.rose)+lab(358,244,'records');
+s+=`</g>`;
+$('sysSchema').innerHTML=s;
+
+// ---- built tables
+let g=defs('a')+`<g font-family="Inter,sans-serif">`;
+g+=box(30,70,250,'Countries','6 rows',[['Name','India'],['Code','IN'],['Currency','INR']],'list');
+g+=box(30,240,250,'Departments','8 rows',[['Name','Engineering']],'list');
+g+=box(30,350,250,'Job titles','29 rows',[['Title','Lead Engineer'],['Department','Engineering'],['Level','order in the path']],'list');
+g+=box(370,70,300,'Employees','read only here',[['Employee code','ACM-00042'],['Full name',''],['Email','no repeats'],['Country','from list'],['Employment type','full-time / contractor'],['Joined on','date'],['Last working day','empty while they stay']],'built');
+g+=lab(520,70+H+7*R+20,'from Joining and Leaving');
+g+=box(760,70,310,'Salary history','only ever added',[['Employee','whose pay'],['Country','where paid at the time'],['Job title','from list'],['Yearly salary','whole amount, local'],['Currency','as paid at the time'],['Added on','the 1st it applies from'],['Recorded by','user who added it'],['Recorded on','day HR added it'],['Reason','raise, promotion, correction'],['Note','why, if needed']],'built');
+g+=lab(915,70+H+10*R+24,"today's salary = latest line on or before today");
+g+=box(370,430,300,'Users','3 HR people',[['Name','Meera Iyer'],['Email','no repeats'],['Role','HR Manager']],'built');
+g+=arrow('a',`M280 ${rowY(70,0)} H330 V${rowY(70,3)} H368`)+lab(325,rowY(70,0)-8,'picked from');
+g+=`<line x1="155" y1="308" x2="155" y2="350" stroke="${C.ink}" stroke-width="2"/><line x1="147" y1="318" x2="163" y2="318" stroke="${C.ink}" stroke-width="2"/><path d="M155 334 L146 350 M155 334 L164 350" stroke="${C.ink}" stroke-width="2"/>`+lab(170,334,'has many titles',C.ink,'start');
+g+=arrow('a',`M280 ${rowY(350,0)} H730 V${rowY(70,2)} H758`)+lab(505,rowY(350,0)-8,'each line picks a job title');
+g+=arrow('a','M155 70 V46 H1010 V68')+lab(585,38,'each line notes the country and currency at the time');
+const y1=rowY(70,0);
+g+=many(670,y1,760)+lab(715,y1-10,'one person,',C.ink)+lab(715,y1+22,'many lines',C.ink);
+g+=arrow('a',`M670 ${rowY(430,0)} H745 V${rowY(70,6)} H758`,C.rose)+lab(380,574,'one user records many lines',C.rose,'start');
+g+=`</g>`;
+$('schema').innerHTML=g;
+
+// ---- performance ratings
+let r=defs('p')+`<g font-family="Inter,sans-serif">`;
+r+=box(30,70,270,'Employees','built',[['ID','5936'],['Full name','Ben Harris'],['Last working day','empty while they stay']],'built');
+r+=box(400,70,320,'Performance ratings','proposed · read only',[['Employee ID','5936'],['Review round','a month: Dec 2026'],['Rating','6 to 10'],['Promotion','yes / no'],['Rated on','15 Dec 2026']],'propose');
+r+=box(820,70,260,'Rating scale','proposed · 5 rows',[['Rating','6 to 10'],['Label','Met all expectations'],['Promotion allowed','yes / no']],'propose');
+r+=arrow('p',`M398 ${rowY(70,0)} H302`)+lab(350,rowY(70,0)-10,'one person,')+lab(350,rowY(70,0)+22,'many rounds');
+r+=arrow('p',`M722 ${rowY(70,2)} H770 V${rowY(70,0)} H818`)+lab(728,rowY(70,2)+20,'its label','#cdbfd6','start');
+r+=lab(560,70+H+5*R+26,'from Performance management · one row per person per round',C.rose);
+r+=`</g>`;
+$('ratingSchema').innerHTML=r;
+const SCALE=[[6,'Below expectations',0],[7,'Met some expectations',0],[8,'Met all expectations',1],[9,'Beyond expectations',1],[10,'Needle mover',1]];
+const pairs=a=>a.map(([x,y])=>[`<b>${esc(x)}</b>`,`<span class="soft">${esc(y)}</span>`]);
+rows('scaleRows',SCALE.map(([n,l,p])=>[`<b>${n}</b>`,esc(l),p?'yes':'<span class="soft">no</span>']));
+rows('ratingRows',[
+ ['5936','Dec 2024','<span class="num">8</span>','no','13 Dec 2024','<span class="soft">earlier round</span>'],
+ ['5936','Dec 2025','<span class="num">9</span>','yes','12 Dec 2025','<span class="soft">earlier round</span>'],
+ ['5936','Dec 2026','<span class="num">10</span>','no','15 Dec 2026','<b class="rose">included</b>'],
+ ['8236','Dec 2026','<span class="num">7</span>','no','15 Dec 2026','<span class="soft">left out: on notice</span>']
+],x=>x[5].includes('included'));
+rows('ratingChecks',pairs([
+ ['One rating per person per round','a 2nd Dec 2026 row for 5936 is refused'],
+ ['Rating is 6 to 10','nothing stored below 6'],
+ ['Promotion only for 8, 9, 10','rating 7 + yes is refused'],
+ ['Rated within their time at ACME','not before joining, not after the last working day'],
+ ['Read only here','this app never changes a rating']
+]));
+rows('ratingOpen',pairs([
+ ['Who is rated in the sample data','full-time, joined before the round'],
+ ['Which month is the round','December, raise from 1 January'],
+ ['How many past rounds to seed','one per year at ACME']
+]));
+
+// ---- raise rules
+let q=defs('q')+`<g font-family="Inter,sans-serif">`;
+q+=box(30,70,250,'Rating scale','proposed · 5 rows',[['Rating','6 to 10'],['Label','Met all expectations'],['Promotion allowed','yes / no']],'propose');
+q+=box(30,300,250,'Users','built',[['Name','Meera Iyer']],'built');
+q+=box(370,70,300,'Raise rules','proposed · never changed',[['Created by','a user'],['Created on','date']],'propose');
+q+=box(370,230,300,'Rule versions','proposed · only added',[['Rule','which rule'],['Version','1, 2, 3 …'],['Kind','saved or deleted'],['Name','India'],['Promotion adds','5 points'],['Recorded by','a user'],['Recorded on','date']],'propose');
+q+=box(760,70,310,'Rule rates','proposed · only added',[['Version','which version'],['Rating','6 to 10'],['Raise','10%']],'propose');
+q+=box(760,270,310,'Rule countries','proposed · only added',[['Version','which version'],['Country','from the list']],'propose');
+q+=box(760,440,310,'Countries','built',[['Name','India'],['Currency','INR']],'built');
+q+=`<line x1="520" y1="166" x2="520" y2="230" stroke="${C.ink}" stroke-width="2"/><line x1="512" y1="176" x2="528" y2="176" stroke="${C.ink}" stroke-width="2"/><path d="M520 214 L511 230 M520 214 L529 230" stroke="${C.ink}" stroke-width="2"/>`+lab(536,204,'one rule, many versions',C.ink,'start');
+q+=arrow('q',`M670 ${rowY(230,0)} H715 V${rowY(70,0)} H758`)+lab(724,216,'one raise per rating','#cdbfd6','start');
+q+=arrow('q',`M670 ${rowY(230,1)} H735 V${rowY(270,0)} H758`)+lab(676,rowY(230,1)-8,'its countries','#cdbfd6','start');
+q+=arrow('q',`M155 70 V46 H915 V68`)+lab(535,38,'one raise for each rating on the scale');
+q+=arrow('q',`M915 440 V${270+H+2*R+4}`)+lab(925,428,'picked from','#cdbfd6','start');
+q+=arrow('q',`M280 ${rowY(300,0)} H340 V${rowY(230,5)} H368`,C.rose)+arrow('q',`M340 ${rowY(300,0)} V${rowY(70,0)} H368`,C.rose);
+q+=lab(30,420,'one user records many',C.rose,'start')+lab(30,438,'rules and versions',C.rose,'start');
+q+=`</g>`;
+$('ruleSchema').innerHTML=q;
+const yes='<b class="rose">yes</b>';
+rows('ruleVersions',[
+ ['1','India','1',pill('Saved'),'+5','Meera Iyer','22 Dec 2026','<span class="soft">replaced by #3</span>'],
+ ['2','North America','1',pill('Saved'),'+5','Meera Iyer','22 Dec 2026',yes],
+ ['3','India','2',pill('Saved'),'+5','Sara Lim','5 Jan 2027',yes],
+ ['4','Europe','1',pill('Saved'),'+5','Meera Iyer','6 Jan 2027','<span class="soft">replaced by #5</span>'],
+ ['5','Europe','2',pill('Deleted','fix'),'–','Sara Lim','7 Jan 2027','<span class="soft">hidden</span>']
+],x=>x[7]===yes);
+rows('ruleCountries',[['#1','India'],['#2','United States'],['#2','Canada'],['#3','India'],['#4','United Kingdom'],['#4','Germany']]);
+rows('ruleRates',SCALE.map(([n,l,p],i)=>{const v=[5,7,10,14,20][i];return [`<b>${n}</b> <span class="soft">${esc(l)}</span>`,`<span class="num">${v}%</span>`,p?`<span class="num">${v+5}%</span>`:'<span class="soft">–</span>']}));
+rows('ruleChecks',pairs([
+ ['A country follows one rule at most','India can\'t be in two rules'],
+ ['Ratings 6 to 10, once each per version','a higher rating never gets less'],
+ ['Edit = new version','#3 replaces #1'],
+ ['Delete = a Deleted version','#5 hides Europe; rows stay'],
+ ['No currency on a rule','raises are %; pay stays local']
+]));
+rows('ruleOpen',pairs([
+ ['Promotion points','per version, or one number for all'],
+ ['Promotion allowed','on the scale, or per rule'],
+ ['Rule names','unique, or not']
+]));
+
+// ---- one person
+const L=[
+ ['3 Jun 2019','Joining','₹8,00,000','Software Engineer','','Daniel Brooks'],
+ ['1 Apr 2020','Annual raise','₹8,80,000','Software Engineer','','Sara Lim'],
+ ['1 Apr 2021','Promotion','₹12,50,000','Senior Software Engineer','','Meera Iyer'],
+ ['1 Apr 2022','Annual raise','₹13,60,000','Senior Software Engineer','','Sara Lim'],
+ ['1 Nov 2022','Adjustment','₹15,20,000','Senior Software Engineer','Matched an offer','Meera Iyer'],
+ ['1 Apr 2023','Annual raise','₹1,64,000','Senior Software Engineer','','Sara Lim'],
+ ['3 Apr 2023','Correction','₹16,40,000','Senior Software Engineer','A zero was missing','Daniel Brooks'],
+ ['1 Jul 2024','Promotion','₹20,00,000','Lead Engineer','','Meera Iyer'],
+ ['1 Apr 2025','Annual raise','₹21,60,000','Lead Engineer','','Sara Lim'],
+ ['1 Mar 2027','Annual raise','₹23,76,000','Lead Engineer','December review','Meera Iyer']
+];
+const cls={Promotion:'promo',Adjustment:'adj',Correction:'fix'};
+const NOW=L.length-2;
+rows('lines',L.map((x,i)=>[esc(x[0]),pill(x[1],cls[x[1]]||''),`<span class="num">${esc(x[2])}</span>`,esc(x[3]),`<span class="soft">${esc(x[4])}</span>`,esc(x[5]),i===NOW?yes:i>NOW?pill('Upcoming','fix'):'<span class="soft">no</span>']),x=>x[6]===yes);
+
+// ---- stored or worked out
+const ST=pill('stored','db'),WO=pill('worked out','calc');
+rows('storedRows',[
+ ['Name, email, country, type, joined on',ST,'Joining and Leaving'],
+ ['Last working day',ST,'Joining and Leaving · empty while they stay'],
+ ['Every pay change',ST,'HR, in this app · only ever added'],
+ ['Who recorded each line',ST,'the HR user'],
+ ['Rating per round <span class="tag">proposed</span>',ST,'Performance management'],
+ ['Countries, departments, job titles',ST,'fixed lists'],
+ ['Employee code',WO,'record number → ACM-00042'],
+ ['Department',WO,'the job title'],
+ ['Today\'s salary and title',WO,'latest line on or before today'],
+ ['Upcoming',WO,'a line dated after today'],
+ ['Active · On notice · Left',WO,'last working day'],
+ ['Years at ACME',WO,'joined on'],
+ ['Headcount, raises, pay ranges',WO,'the pay lines']
+].map(([a,b,c])=>[`<b>${a}</b>`,b,`<span class="soft">${esc(c)}</span>`]));
+
+// ---- rules the data protects
+const DB=pill('database','db'),APP=pill('app','calc');
+rows('ruleRows',[
+ ['Pay lines are never changed or deleted',DB,'a fix is a new Correction line'],
+ ['No line dated before the latest one',DB,'no back-dating'],
+ ['Email is unique',DB,'one person per email'],
+ ['A change is the 1st of a month, 2 back to 3 ahead',APP,'1 Mar 2027 is allowed today'],
+ ['A raise or promotion is up to 30% more',APP,'a correction: within 30% either way'],
+ ['A promotion is a higher title, same department',APP,'Senior → Lead Engineer'],
+ ['Once a last working day is known: corrections only',APP,'Aarav Bhat, on notice'],
+ ['People\'s details are read only',APP,'no edit or exit buttons']
+].map(([a,b,c])=>[`<b>${esc(a)}</b>`,b,`<span class="soft">${esc(c)}</span>`]));
+
+// ---- size
+$('figs').innerHTML=[['10,000','employees'],['45,768','salary lines'],['6','countries'],['8','departments'],['29','job titles'],['3','HR users']].map(([n,t])=>`<div><div class="big">${n}</div><span>${t}</span></div>`).join('');
+}
+</script>
+</body>
+</html>

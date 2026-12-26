@@ -1,13 +1,13 @@
 # ACME Salary Manager
 
-A web app for an HR Manager to manage pay for 10,000 people in six countries, and answer how the company pays them.
+A web app for an HR Manager to manage pay for 10,000 employees in six countries, and answer how the company pays them.
 
-**Try it:** https://acme-salary-manager-jet.vercel.app (sample people only)
+**Try it:** https://acme-salary-manager-jet.vercel.app (sample employees only)
 
 ## What you can do
 
 - **Overview**: active employees month by month, and pay by country, department, job and years here
-- **People & salaries**: find anyone, see their pay history, record a pay change
+- **Employees & salaries**: find anyone, see their pay history, record a pay change
 - **Pay changes**: every raise, promotion and correction
 - **Appraisal cycles and rules**: set raises by rating, review them, publish them all at once
 - **Download to Excel** from the lists
@@ -21,6 +21,7 @@ A web app for an HR Manager to manage pay for 10,000 people in six countries, an
 | [Requirements](docs/01-requirements.md) | One page: goal, scope, what's left out and why |
 | [Design notes](docs/02-design.md) | Diagrams, decisions and their cost, pay rules, speed |
 | [How AI was used](docs/03-working-with-ai.md) | Prompts, and where the AI got it wrong |
+| [Early drafts](docs/drafts/README.md) | Pages used to agree on ideas before building |
 | [Demo script](docs/04-demo-script.md) | What the video shows |
 
 ## Run it yourself
@@ -28,7 +29,7 @@ A web app for an HR Manager to manage pay for 10,000 people in six countries, an
 You need Ruby 4.0.10, Node 22 and Postgres running locally.
 
 ```sh
-# The API, on port 3000. The first db:prepare also loads the 10,000 people.
+# The API, on port 3000. The first db:prepare also loads the 10,000 employees.
 cd backend
 bundle install
 bin/rails db:prepare
@@ -40,7 +41,7 @@ npm ci
 npm run dev
 ```
 
-To start over with fresh sample data, run `bin/rails db:seed` in `backend/`. It **replaces** all people and pay.
+To start over with fresh sample data, run `bin/rails db:seed` in `backend/`. It **replaces** all employees and pay.
 
 ## Tests
 

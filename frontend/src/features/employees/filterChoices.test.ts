@@ -43,7 +43,7 @@ describe('activeFilters', () => {
     const query = { ...DEFAULT_QUERY, q: ' rao ', status: 'left' as const, countries: ['IN'], departments: [1], jobTitles: [11], type: 'contractor' as const, tenure: '5' as const }
 
     expect(activeFilters(query, options).map((f) => f.label)).toEqual([
-      'Search: rao', 'People who left', 'India', 'Engineering', 'Lead Engineer', 'Contractors', 'At ACME 5+ years',
+      'Search: rao', 'Employees who left', 'India', 'Engineering', 'Lead Engineer', 'Contractors', 'At ACME 5+ years',
     ])
   })
 

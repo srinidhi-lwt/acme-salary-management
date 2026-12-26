@@ -20,7 +20,7 @@ module Api
           e.employment_type == "contractor" ? "Contractor" : "Full-time", e.joined_on, e.exited_on, e.current_salary.currency,
           e.current_salary.annual_salary ]
       end
-      send_spreadsheet("people-and-salaries", EXPORT_HEADINGS, rows)
+      send_spreadsheet("employees-and-salaries", EXPORT_HEADINGS, rows)
     end
 
     # One person with their whole pay history, oldest first, as recorded.

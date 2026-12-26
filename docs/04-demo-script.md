@@ -4,11 +4,11 @@ Before recording: load fresh sample data, open the app on **Overview**, and clos
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Overview | "ACME pays 10,000 people in six countries from Excel. This app replaces that for the HR Manager." |
+| 0:00 | Overview | "ACME pays 10,000 employees in six countries from Excel. This app replaces that for the HR Manager." |
 | 0:20 | Point at the *Active employees* line | "How many employees we have, and whether that is going up, down or flat. Joined and left are under each month." |
 | 0:45 | *Pay by country*, then click India and *Sales* | "Each country stays in its own currency. India: Engineering costs the most, and this is what each Sales job earns." |
 | 1:15 | Point at *Pay by years here* | "Do long-serving employees earn more? Yes." |
-| 1:30 | **People & salaries**: type `42`, open the person | "Any person in seconds, with every pay change they've had." |
+| 1:30 | **Employees & salaries**: type `42`, open the employee | "Any employee in seconds, with every pay change they've had." |
 | 1:50 | **Record pay change**: type a raise above 30% | "Raises are limited to 30% in 12 months. Nothing is ever overwritten; a mistake gets a correction." Cancel. |
 | 2:15 | **Appraisal rules**: set the default, open India's tab, add one override, apply | "Nobody types 10,000 raises. One rule per rating, and exceptions where needed." |
 | 2:55 | **Appraisal cycles** → FY 2026–27 → Review | "I check who gets what. It warns me that it's three months early." |

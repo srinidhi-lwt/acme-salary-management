@@ -2,7 +2,7 @@ module Api
   # GET /api/pay_changes: every pay change the filters find, 50 a page.
   # GET /api/pay_changes/export: all of them, for Excel.
   class PayChangesController < ApplicationController
-    HEADINGS = [ "Code", "Person", "Country", "Department", "Reason", "From", "Job before", "Job", "Currency", "Pay before",
+    HEADINGS = [ "Code", "Employee", "Country", "Department", "Reason", "From", "Job before", "Job", "Currency", "Pay before",
                  "Pay after", "Change %", "Appraisal cycle", "Recorded by", "Note" ].freeze
     REASONS = { "annual_raise" => "Annual raise", "promotion" => "Promotion",
                 "correction" => "Correction" }.freeze

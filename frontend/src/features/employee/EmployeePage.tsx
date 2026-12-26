@@ -29,7 +29,7 @@ export function EmployeePage({ id }: { id: number }) {
   return (
     <Stack gap="lg">
       <Link to={backToList()} fw={500} size="sm" style={{ alignSelf: 'flex-start' }}>
-        ← People &amp; salaries
+        ← Employees &amp; salaries
       </Link>
 
       {error instanceof ApiError && error.status === 404 ? (
@@ -194,7 +194,7 @@ function PayDetails({ details }: { details: EmployeeDetails }) {
   if (!summary) {
     return (
       <Alert color="gray" title="No pay recorded">
-        This person has no salary history yet.
+        This employee has no salary history yet.
       </Alert>
     )
   }

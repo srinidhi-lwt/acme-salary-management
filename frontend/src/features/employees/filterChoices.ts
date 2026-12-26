@@ -49,7 +49,7 @@ export function activeFilters(query: ListQuery, options: FilterOptions | undefin
   const q = query.q.trim()
   if (q) filters.push({ key: 'q', label: `Search: ${q}`, remove: { q: '' } })
   if (query.status !== 'active') {
-    const labels = { left: 'People who left', on_notice: 'On notice', all: 'Active and left' } as const
+    const labels = { left: 'Employees who left', on_notice: 'On notice', all: 'Active and left' } as const
     filters.push({ key: 'status', label: labels[query.status], remove: { status: 'active' } })
   }
   for (const code of query.countries) {

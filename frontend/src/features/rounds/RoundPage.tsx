@@ -130,7 +130,7 @@ function InTheCycle({ page }: { page: Page }) {
                   Rated {level.score}
                 </Table.Th>
               ))}
-              <Table.Th ta="right">People</Table.Th>
+              <Table.Th ta="right">Employees</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

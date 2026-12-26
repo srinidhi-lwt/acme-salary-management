@@ -99,7 +99,7 @@ export function PayChangesPage() {
             <Table verticalSpacing="sm" aria-label="Pay changes">
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Person</Table.Th>
+                  <Table.Th>Employee</Table.Th>
                   <Table.Th>Why</Table.Th>
                   <Table.Th>Job</Table.Th>
                   <Table.Th>From</Table.Th>

@@ -30,7 +30,7 @@ export function EmployeesPage() {
     <>
       <Group justify="space-between" align="baseline" mb="md">
         <div>
-          <Title order={2}>People &amp; salaries</Title>
+          <Title order={2}>Employees &amp; salaries</Title>
           <Text c="dimmed" size="sm">
             Everyone&apos;s current salary, by country, team and role
           </Text>
@@ -44,7 +44,7 @@ export function EmployeesPage() {
       {data && total > 0 && (
         <Text c="dimmed" size="sm" mt="sm" data-testid="showing">
           {((query.page - 1) * PER_PAGE + 1).toLocaleString()}–{Math.min(query.page * PER_PAGE, total).toLocaleString()} of{' '}
-          {total.toLocaleString()} {total === 1 ? 'person' : 'people'}
+          {total.toLocaleString()} {total === 1 ? 'employee' : 'employees'}
         </Text>
       )}
 

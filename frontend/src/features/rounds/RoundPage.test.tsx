@@ -105,7 +105,7 @@ describe('Appraisal cycles', () => {
     expect(within(inCycle).getAllByRole('row')[1]).toHaveTextContent('Canada000')
     await userEvent.click(screen.getByText('By department'))
     const rows = within(inCycle).getAllByRole('row')
-    expect(rows[0]).toHaveTextContent('DepartmentRated 6Rated 9People')
+    expect(rows[0]).toHaveTextContent('DepartmentRated 6Rated 9Employees')
     expect(rows[1]).toHaveTextContent('Engineering177,6007,617')
     expect(rows[2]).toHaveTextContent('Sales000')
     expect(rows[3]).toHaveTextContent('All departments177,6007,617')

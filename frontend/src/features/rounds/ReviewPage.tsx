@@ -116,7 +116,7 @@ function SetAside({ people, draft }: { people: Publication['set_aside']; draft: 
   return (
     <Alert
       color="blue"
-      title={`${count(people.length)} ${people.length === 1 ? 'person' : 'people'} set aside for you`}
+      title={`${count(people.length)} ${people.length === 1 ? 'employee' : 'employees'} set aside for you`}
       data-testid="set-aside"
     >
       <Text size="sm">
@@ -142,7 +142,7 @@ function SetAside({ people, draft }: { people: Publication['set_aside']; draft: 
 
 function Heading({ data, cycle }: { data: Publication; cycle: ReviewCycle }) {
   const draft = !data.published
-  const people = `${count(data.all_people)} ${draft ? 'people get' : 'people got'} a new pay line from ${formatDate(cycle.raise_effective_on)} · ${count(data.all_promotions)} promoted`
+  const people = `${count(data.all_people)} ${draft ? 'employees get' : 'employees got'} a new pay line from ${formatDate(cycle.raise_effective_on)} · ${count(data.all_promotions)} promoted`
   if (draft) return <Text c="dimmed">{people}</Text>
   return (
     <Group gap="sm">
@@ -221,7 +221,7 @@ function Body({ data, pick, onPick, loading, draft }: BodyProps) {
           <Text>
             <b>{count(data.people)}</b>{' '}
             <Text span c="dimmed">
-              {draft ? 'people' : 'people changed'}
+              {draft ? 'employees' : 'employees changed'}
             </Text>
           </Text>
           <Text>
@@ -271,7 +271,7 @@ function Body({ data, pick, onPick, loading, draft }: BodyProps) {
           <Table verticalSpacing="sm" horizontalSpacing="sm" aria-label={`${country?.name} · ${department?.name}`} layout="fixed">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th w="16%">Person</Table.Th>
+                <Table.Th w="16%">Employee</Table.Th>
                 <Table.Th w="15%">Rating</Table.Th>
                 <Table.Th w="15%">Promotion</Table.Th>
                 <Table.Th w="10%" ta="right" c="dimmed">

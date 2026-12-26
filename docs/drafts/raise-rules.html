@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annual raise rules</title>
+<meta name="claude:search" content="A proposal of the rules that turn each employee's performance rating into a new yearly salary in a bulk annual raise round. Pick a sample person to watch the rules apply one by one: rating, promotion, leadership and high-earner limits. Also covers six currencies and lists the decisions still open. A rules sheet or merit matrix for a salary review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16131a);--ink:light-dark(#1f1a24,#efeaf3);--soft:light-dark(#6b6475,#a69fb0);--line:light-dark(#e8e3ee,#2e2836);--tint:light-dark(#f8f0fc,#2a1f31);--acc:light-dark(#9c36b5,#da77f2);--acc2:light-dark(#be4bdb,#cc5de8);--ok:light-dark(#2b8a3e,#69db7c);--warn:light-dark(#c2410c,#ffa94d);--card:light-dark(#fbf9fc,#1d1922)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:18px;color:var(--soft)}
+.note{font-size:13px;color:var(--soft)}
+.top{background:var(--tint);border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:18px;font-size:15px;margin-top:18px;white-space:nowrap}
+nav a{color:var(--acc);text-decoration:none;font-weight:600}
+nav a:hover{text-decoration:underline}
+/* tracer */
+.tracer{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;margin-top:28px}
+@media(max-width:760px){.tracer{grid-template-columns:minmax(0,1fr)}}
+.people{display:flex;flex-direction:column;gap:8px}
+@media(max-width:760px){.people{flex-direction:row;overflow-x:auto;padding-bottom:6px}.people button{flex:0 0 220px}}
+.people button{all:unset;cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:44px}
+.people button:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.people button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.people b{display:block;font-size:15px}
+.people span{font-size:13px;color:var(--soft)}
+.steps{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px}
+.who{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.who b{font-size:20px}
+.step{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 64px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+@media(max-width:560px){.step{grid-template-columns:minmax(0,1fr) 56px}.step .bar{grid-column:1/-1;grid-row:2}}
+.step .name{font-weight:600;font-size:15px}
+.step .why{font-size:13px;color:var(--soft);font-weight:400}
+.bar{height:14px;background:var(--line);border-radius:7px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--acc2);border-radius:7px;transition:width .35s}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.step.same .bar i{background:light-dark(#d8c4e0,#5a4566)}
+.step.out .name{color:var(--warn)}
+.pct{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.result{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--tint)}
+.result .big{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.result.none{background:light-dark(#fff4e6,#3a2a1a)}
+/* rules */
+.rules{display:grid;gap:12px;margin-top:20px}
+.rule{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) minmax(0,220px);gap:18px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+@media(max-width:820px){.rule{grid-template-columns:minmax(0,1fr)}}
+.rule h3{color:var(--acc)}
+.rule .count{font-size:14px;color:var(--soft)}
+.rule .count b{display:block;font-size:22px;color:var(--ink)}
+.rule ul{margin:4px 0 0;padding-left:18px}
+.rule li{margin:2px 0}
+.rt{display:grid;gap:6px;margin-top:8px}
+.rt div{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px}
+.rt .bar{height:10px}
+/* money */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px;margin-top:20px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.r,th.r{text-align:right}
+.trap{border:1px solid var(--warn);border-radius:14px;padding:18px}
+.trap h3{color:var(--warn)}
+/* decisions */
+ol.dec{list-style:none;counter-reset:d;padding:0;margin:20px 0 0;display:grid;gap:10px}
+ol.dec li{counter-increment:d;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
+ol.dec li::before{content:counter(d);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--tint);color:var(--acc);font-weight:800}
+ol.dec b{display:block}
+.rec{font-size:14px;color:var(--ok);font-weight:600}
+.out-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:16px}
+.out-list div{padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.alt{background:var(--card);border-block:1px solid var(--line)}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+ <div class="wrap">
+  <h1>Annual raise rules</h1>
+  <p class="lead">Six rules, always applied in the same order, turn each person's rating into one new pay line. One review a year gives everyone a rating; one annual raise round a year uses it. Percentages work the same in every currency; money limits are set per country in its own currency. Leadership and high earners are still to discuss. There are 9 decisions at the end.</p>
+  <nav class="scroll" aria-label="Sections">
+   <a href="#rules">The rules</a><a href="#money">Six currencies</a><a href="#decide">Your decisions</a><a href="#later">Left out</a><a href="#data">What it adds to the data</a>
+  </nav>
+
+  <div class="tracer">
+   <div class="people" id="people" role="group" aria-label="Sample people"></div>
+   <div class="steps" aria-live="polite">
+    <div class="who" id="who"></div>
+    <div id="steps"></div>
+    <div id="result"></div>
+   </div>
+  </div>
+  <p class="note" style="margin-top:12px">Sample people for a round that applies from 1 Jan 2027. Ratings are made up; pay is like our sample data.</p>
+ </div>
+</header>
+
+<section class="band" id="rules">
+ <div class="wrap">
+  <h2>The rules, in order</h2>
+  <p>Each rule takes the raise from the rule before it. Counts are from our sample data: 8,867 people still at ACME.</p>
+  <div class="rules">
+   <div class="rule">
+    <div><h3>Who's in the round</h3><span class="note">Rule 1</span></div>
+    <div>Everyone gets a raise in the round except people who:
+     <ul><li>are on notice or have left</li><li>joined less than 6 months before the month it applies from</li><li>already have an upcoming pay change</li><li>have no rating for this review</li><li>are contractors (their pay is set when the contract is renewed)</li></ul></div>
+    <div class="count"><b>1,724 left out</b>1,081 contractors, 641 full-time people who joined in the last 6 months, 2 on notice or with an upcoming change</div>
+   </div>
+   <div class="rule">
+    <div><h3>Rating sets the raise</h3><span class="note">Rule 2</span></div>
+    <div>One review a year gives each person one rating, and one annual raise round a year uses it, so nobody gets two annual raises in a year. The levels we agreed earlier become the rating scale:
+     <div class="rt" id="ratings"></div></div>
+    <div class="count"><b>Assumed spread</b>5% · 25% · 30% · 25% · 10% · 5%, loaded with the sample data as this year's ratings</div>
+   </div>
+   <div class="rule">
+    <div><h3>Half a raise in the first year</h3><span class="note">Rule 3</span></div>
+    <div>People who joined <b>6 to 12 months</b> before the month the round applies from get <b>half</b> of their rating's raise: Good becomes 5%, Outstanding 9%. Under 6 months they're left out (rule 1); after a year, they get the full raise.</div>
+    <div class="count"><b>659 people</b>joined 6 to 12 months before 1 Jan 2027</div>
+   </div>
+   <div class="rule">
+    <div><h3>Promotion</h3><span class="note">Rule 4</span></div>
+    <div>The round <b>suggests</b> a promotion for people rated Excellent or Outstanding, at least 18 months in their title, and not yet at the top title of their department. <b>HR ticks each one.</b> A promotion moves them to the next title up in the same department and adds <b>+10 points</b>: Outstanding becomes 28%.</div>
+    <div class="count"><b>5,187 have the time</b>in their title and room to grow; with ratings as assumed, about 1 in 7 of them would be suggested</div>
+   </div>
+   <div class="rule">
+    <div><h3>Leadership limit</h3><span class="note">Rule 5 · to discuss</span></div>
+    <div>Leadership is the <b>top title of each department</b>: Engineering Director, Group Product Manager, Principal Designer, Sales Head, Marketing Head, Operations Head, HR Head, Finance Head. Their raise is <b>at most 12%</b>, since their pay is already the highest and most of their reward later comes from variable pay. They can't be promoted in the round: there's no title above them.</div>
+    <div class="count"><b>1,164 people</b>13% of the people still at ACME</div>
+   </div>
+   <div class="rule">
+    <div><h3>High-earner limit</h3><span class="note">Rule 6 · to discuss</span></div>
+    <div>People paid at or above their country's high-earner line, such as <b>₹40,00,000 (40 LPA) in India</b>, get <b>at most 8%</b>. Each country has its own line, in its own currency (see below). When both limits apply, <b>the lower one wins</b>. Limits cut only the rating part, never the +10 of a promotion.</div>
+    <div class="count"><b>About 1 in 100</b>in each country; 34 people in India</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="money">
+ <div class="wrap">
+  <h2>Six currencies: never convert, set each country's line</h2>
+  <p>Raises are percentages, so they mean the same in rupees and in dollars. Only money limits need care: each country gets its own line, set by HR in that country's currency. I've put each line at about the top 1% of that country's pay, so the rule hits the same share of people everywhere.</p>
+  <div class="cols">
+   <div class="scroll">
+    <table>
+     <thead><tr><th>Country</th><th class="r">High-earner line</th></tr></thead>
+     <tbody id="lines"></tbody>
+    </table>
+    <p class="note" style="margin-top:8px">Lines from the sample data's top 1% per country, rounded. HR can change them when starting a round.</p>
+   </div>
+   <div class="trap">
+    <h3>Why not convert 40 LPA?</h3>
+    <p>₹40,00,000 is under $50,000 at today's exchange rate. Every US salary in our data is at least $63,000, so a converted line would make <b>everyone in the US</b> a high earner and cap all their raises at 8%.</p>
+    <p style="margin:0">Pay levels differ by country, and exchange rates move every day. A line in local currency stays fair and doesn't change with the rate.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="decide">
+ <div class="wrap">
+  <h2>Your decisions</h2>
+  <p>My recommendation is under each one. Tell me yes, or what to change, by number.</p>
+  <ol class="dec">
+   <li><div><b>Rating scale: six ratings, from Below expectations (0%) to Outstanding (18%)</b><span class="rec">Recommend: yes, the levels we already agreed. One rating per person per yearly review, never edited.</span></div></li>
+   <li><div><b>Below expectations gets no new pay line at all</b><span class="rec">Recommend: yes. A 0% line would say "pay changed" when it didn't.</span></div></li>
+   <li><div><b>Who's left out: on notice, joined in the last 6 months, upcoming change, no rating, contractors. Joined 6 to 12 months ago: half the raise</b><span class="rec">Half a raise from 6 to 12 months: decided. The rest, recommend yes: they show in a "left out, and why" list so HR can check.</span></div></li>
+   <li><div><b>Promotion: suggested by rule, ticked by HR, +10 points, next title up</b><span class="rec">Recommend: yes. A promotion is a real role change, so a person confirms it.</span></div></li>
+   <li><div><b>Leadership: the top title of each department, at most 12%</b><span class="rec">To discuss together. Check Principal Designer: it's the top design title but not a people manager.</span></div></li>
+   <li><div><b>High earners: about the top 1% in each country, line in local currency, at most 8%</b><span class="rec">To discuss together, starting from 40 LPA in India and the lines above.</span></div></li>
+   <li><div><b>HR can change one person's raise before recording, with a note</b><span class="rec">Recommend: yes. Rules cover most people; HR handles the exceptions and the note explains them.</span></div></li>
+   <li><div><b>Rule numbers can be changed when starting the year's round, and the round keeps its own copy</b><span class="rec">Recommend: yes. Next year's numbers can differ, and old rounds still explain themselves.</span></div></li>
+   <li><div><b>Cost shown per country in its own currency, with no combined total</b><span class="rec">Recommend: yes. A combined total needs an exchange rate, which brings back the problem above.</span></div></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band alt" id="later">
+ <div class="wrap">
+  <h2>Left out for now</h2>
+  <div class="out-list">
+   <div><b>Variable pay and ESOPs</b><br><span class="note">As you said. Only yearly base salary changes.</span></div>
+   <div><b>Different raises per department or country</b><br><span class="note">Same rule numbers everywhere, as agreed. Engineering getting more could be added later.</span></div>
+   <div><b>A budget limit per country</b><br><span class="note">HR sees the cost but the app doesn't stop the round at a budget.</span></div>
+   <div><b>Approval by a second person</b><br><span class="note">Needs sign-in, which is on the roadmap.</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="data">
+ <div class="wrap">
+  <h2>What it adds to the data</h2>
+  <p>Once you've decided, I'll update the data model diagram before any code. In short:</p>
+  <div class="out-list">
+   <div><b>Ratings</b><br><span class="note">One row per person per review. New rows only, never edited.</span></div>
+   <div><b>Raise rounds</b><br><span class="note">The month it applies from, who recorded it, and its own copy of the rule numbers and country lines.</span></div>
+   <div><b>People in a round</b><br><span class="note">Each person's raise and which rules changed it, so every number can be explained.</span></div>
+   <div><b>Pay lines</b><br><span class="note">One new line per person, marked with the round that added it. Nothing edited.</span></div>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const R=[["Below expectations",0],["Meets expectations",8],["Good",10],["Very good",12],["Excellent",15],["Outstanding",18]];
+const LINES=[["India","IN","₹40,00,000","₹1,000"],["United States","US","$440,000","100"],["United Kingdom","GB","£250,000","100"],["Germany","DE","€275,000","100"],["Canada","CA","C$360,000","100"],["Singapore","SG","S$325,000","100"]];
+const HIGH={IN:4000000,US:440000,GB:250000,DE:275000,CA:360000,SG:325000};
+const SYM={IN:"₹",US:"$",GB:"£",DE:"€",CA:"C$",SG:"S$"};
+const P=[
+ {n:"Software Engineer",c:"IN",pay:1200000,r:3,next:null,note:"India · 3 years in title"},
+ {n:"Lead Engineer",c:"US",pay:180000,r:5,promo:"Engineering Manager",note:"United States · 2 years in title"},
+ {n:"Engineering Director",c:"IN",pay:4800000,r:4,lead:true,note:"India · leadership"},
+ {n:"Sales Head",c:"GB",pay:120000,r:5,lead:true,note:"United Kingdom · leadership"},
+ {n:"Account Manager",c:"SG",pay:88000,r:0,note:"Singapore"},
+ {n:"Marketing Executive",c:"CA",pay:62000,r:2,half:true,note:"Canada · joined Apr 2026"},
+ {n:"Product Designer",c:"DE",pay:52000,r:2,out:"Joined on 1 Sept 2026: less than 6 months before 1 Jan 2027",note:"Germany · joined Sept 2026"}
+];
+const $=id=>document.getElementById(id);
+const money=(c,v)=>SYM[c]+Math.round(v).toLocaleString(c==="IN"?"en-IN":"en-GB");
+
+function trace(p){
+ const s=[];
+ if(p.out){s.push({name:"Who's in the round",why:p.out,pct:null,out:true});return {s,none:"Left out of the round. No new pay line."}}
+ s.push({name:"Who's in the round",why:"Full-time, active, rated, no upcoming change",pct:null});
+ const [rn,rp]=R[p.r];let pct=rp;
+ s.push({name:"Rating",why:rn,pct});
+ if(rp===0){return {s,none:"Below expectations: no raise, so no new pay line."}}
+ if(p.half){pct=rp/2;s.push({name:"Time at ACME",why:"9 months: half the rating's raise",pct})}
+ else s.push({name:"Time at ACME",why:"Over a year: full raise",pct,same:true});
+ let promo=0;
+ if(p.promo){promo=10;s.push({name:"Promotion",why:`Suggested and ticked by HR · to ${p.promo} · +10 points`,pct:pct+promo})}
+ else s.push({name:"Promotion",why:p.lead?"Top title already":"Not suggested",pct:pct+promo,same:true});
+ let lim=[];
+ if(p.lead)lim.push(["leadership",12]);
+ if(p.pay>=HIGH[p.c])lim.push(["high earner",8]);
+ const cap=Math.min(...lim.map(l=>l[1]),Infinity);
+ const before=pct;pct=Math.min(pct,cap);
+ const why=lim.length?lim.map(l=>`${l[0]} at most ${l[1]}%`).join(" · ")+(before>cap?` · ${before}% cut to ${cap}%`:" · within it"):"No limit applies";
+ s.push({name:"Leadership and high-earner limits",why,pct:pct+promo,same:before<=cap});
+ const total=pct+promo;
+ const nw=Math.round(p.pay*(1+total/100));
+ return {s,total,nw};
+}
+
+function show(i){
+ const p=P[i];
+ [...$("people").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
+ $("who").innerHTML=`<div><b>${p.n}</b><br><span class="note">${p.note}</span></div><div style="text-align:right"><span class="note">Today's pay</span><br><b>${money(p.c,p.pay)}</b></div>`;
+ const t=trace(p);
+ $("steps").innerHTML=t.s.map(x=>`<div class="step${x.same?" same":""}${x.out?" out":""}"><div class="name">${x.name}<br><span class="why">${x.why}</span></div><div class="bar">${x.pct==null?"":`<i style="width:${x.pct/30*100}%"></i>`}</div><div class="pct">${x.pct==null?(x.out?"Out":"In"):x.pct+"%"}</div></div>`).join("");
+ $("result").innerHTML=t.none?`<div class="result none"><b>${t.none}</b></div>`:`<div class="result"><span>New pay from 1 Jan 2027</span><span class="big">${money(p.c,t.nw)}</span><span class="note">+${t.total}%${p.promo?" · as "+p.promo:""}</span></div>`;
+}
+
+$("people").innerHTML=P.map((p,i)=>`<button type="button" id="p${i}"><b>${p.n}</b><span>${p.note} · ${R[p.r][0]}</span></button>`).join("");
+$("people").addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(+b.id.slice(1))});
+$("ratings").innerHTML=R.map(([n,v])=>`<div><span>${n}</span><span class="bar"><i style="width:${v/18*100}%"></i></span><b style="text-align:right">${v}%</b></div>`).join("");
+$("lines").innerHTML=LINES.map(l=>`<tr><td>${l[0]}</td><td class="r">${l[2]}</td></tr>`).join("");
+show(2);
+}
+</script>
+</body>
+</html>

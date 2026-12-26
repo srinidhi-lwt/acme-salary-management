@@ -64,15 +64,15 @@ describe('Review page', () => {
     renderWithProviders(<ReviewPage id={15} />)
 
     expect(await screen.findByRole('heading', { name: 'Review FY 2026–27 before publishing' })).toBeInTheDocument()
-    expect(await screen.findByText('7,386 people get a new pay line from 1 Apr 2027 · 938 promoted')).toBeInTheDocument()
+    expect(await screen.findByText('7,386 employees get a new pay line from 1 Apr 2027 · 938 promoted')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'India 3,026' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('button', { name: 'Engineering · 120' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
 
     expect(screen.getByTestId('review-summary')).toHaveTextContent(
-      '120 people14 promotedpay ₹20,00,000 → ₹22,15,000.50RSUs held ₹60,000 → ₹1,50,0001 not rated: counted as 63 with a 0% raise: no change',
+      '120 employees14 promotedpay ₹20,00,000 → ₹22,15,000.50RSUs held ₹60,000 → ₹1,50,0001 not rated: counted as 63 with a 0% raise: no change',
     )
-    expect(rows()[0]).toHaveTextContent('PersonRatingPromotionSalary nowRaiseNew salaryRSUs heldNew RSUsVariable pay')
+    expect(rows()[0]).toHaveTextContent('EmployeeRatingPromotionSalary nowRaiseNew salaryRSUs heldNew RSUsVariable pay')
     // Promoted: title before under the name, the new title in Promotion.
     // RSUs carry forward: held before, then the grant and what they hold after.
     expect(rows()[1]).toHaveTextContent('Aarav SharmaSoftware Engineer9→ Senior Software Engineer₹9,00,000+25%₹11,25,000₹40,000+₹90,000₹1,30,000 held₹5,00,000')
@@ -163,7 +163,7 @@ describe('Review page', () => {
     renderWithProviders(<ReviewPage id={15} />)
 
     const aside = await screen.findByTestId('set-aside')
-    expect(aside).toHaveTextContent('1 person set aside for you')
+    expect(aside).toHaveTextContent('1 employee set aside for you')
     expect(aside).toHaveTextContent('Asha Rao · Already has pay from 1 Apr 2027')
     expect(within(aside).getByRole('link', { name: 'Asha Rao' })).toHaveAttribute('href', '/employees/9')
     expect(screen.queryByTestId('early')).not.toBeInTheDocument()
@@ -187,12 +187,12 @@ describe('Review page', () => {
 
     expect(await screen.findByRole('heading', { name: 'FY 2026–27 pay changes' })).toBeInTheDocument()
     expect(await screen.findByTestId('published-by')).toHaveTextContent(
-      'Published by Meera Iyer on 25 Dec 2026, 15:42 IST · 7,386 people got a new pay line from 1 Apr 2027 · 938 promoted',
+      'Published by Meera Iyer on 25 Dec 2026, 15:42 IST · 7,386 employees got a new pay line from 1 Apr 2027 · 938 promoted',
     )
     expect(screen.getByText('Published · read only')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Publish cycle' })).not.toBeInTheDocument()
     expect(rows()[0]).toHaveTextContent('Salary before')
-    expect(screen.getByTestId('review-summary')).toHaveTextContent('120 people changed')
+    expect(screen.getByTestId('review-summary')).toHaveTextContent('120 employees changed')
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
   })
 })

@@ -105,7 +105,7 @@ describe('EmployeePage', () => {
     window.history.replaceState({ listSearch: '?country=IN' }, '', '/employees/5936')
     renderWithProviders(<EmployeePage id={5936} />)
 
-    expect(screen.getByRole('link', { name: '← People & salaries' })).toHaveAttribute('href', '/?country=IN')
+    expect(screen.getByRole('link', { name: '← Employees & salaries' })).toHaveAttribute('href', '/?country=IN')
   })
 
   it('says so when there is no such employee', async () => {

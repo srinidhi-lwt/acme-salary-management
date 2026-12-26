@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACME salary app requirements</title>
+<meta name="claude:search" content="A visual requirements overview for a salary management web app for an HR Manager at a 10,000-person company across six countries. It shows the employee record, how pay history and promotions work, what the HR Manager can do, the pay questions the app answers, what is left out and why, priorities, and a line-by-line check against the assignment brief. Dark plum page with diagrams and simple bar charts; a product requirements one-pager in pictures.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#24172a;--panel2:#2e1f35;--line:#43304b;--ink:#fff;--soft:#cdbfd6;--rose:#ff8fa3;--dusk:#8f7aa8}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;margin:0 0 14px}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+h3{font-size:17px;margin:0 0 8px;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}
+.soft{color:var(--soft)}
+.rose{color:var(--rose)}
+small,.note{font-size:13px;color:var(--soft)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav a{flex:none;color:var(--soft);text-decoration:none;padding:10px 12px;border-radius:8px;font-size:14px}
+nav a:hover,nav a:focus-visible{background:var(--panel2);color:var(--ink);outline:2px solid var(--rose);outline-offset:-2px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.figs{display:flex;flex-wrap:wrap;gap:22px 36px;margin-top:22px}
+.figs b{display:block;font-family:"Inter Tight",sans-serif;font-weight:300;font-size:clamp(30px,4vw,44px);line-height:1}
+.figs span{font-size:13px;color:var(--soft)}
+svg{display:block;width:100%;height:auto;max-width:100%}
+figure{margin:0}
+figcaption{font-size:13px;color:var(--soft);margin-top:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+@media(max-width:1000px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.grid4{grid-template-columns:minmax(0,1fr)}}
+.full{grid-column:1/-1}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--soft);margin:4px 0 8px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media(max-width:860px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.alt{background:var(--panel)}
+.alt .card{background:var(--panel2)}
+/* employee card */
+.emp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--line);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.emp div{background:var(--panel);padding:12px 16px}
+.emp .wide{grid-column:1/-1}
+.emp label{display:block;font-size:13px;color:var(--soft)}
+.emp b{font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--panel2);color:var(--rose);border:1px solid var(--line);margin-left:6px;vertical-align:2px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--dusk);display:grid;place-items:center;font-weight:600;font-size:18px;color:var(--bg)}
+/* bars */
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(90px,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.track{height:14px;background:var(--panel2);border-radius:7px;overflow:hidden}
+.alt .track{background:#3a2a42}
+.fill{height:100%;background:var(--dusk);border-radius:7px}
+.fill.hi{background:var(--rose)}
+/* range rows */
+.range{display:grid;grid-template-columns:minmax(80px,7.5em) minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.range:last-child{border-bottom:0}
+.rline{position:relative;height:30px}
+.rline i{position:absolute;top:13px;left:0;right:0;height:3px;background:var(--line);border-radius:2px}
+.rline .dot{position:absolute;top:8px;width:13px;height:13px;margin-left:-6px;border-radius:50%;background:var(--dusk)}
+.rline .avg{background:var(--rose)}
+.rvals{display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft);gap:6px;flex-wrap:wrap}
+/* steps */
+.steps{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.step{flex:1 1 150px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.step b{display:block;margin-bottom:4px}
+/* lists */
+ul.clean{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ul.clean li{padding-left:22px;position:relative}
+ul.clean li::before{content:"";position:absolute;left:2px;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--dusk)}
+ul.out li::before{background:none;border:2px solid var(--rose);width:8px;height:8px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:860px){.cols3{grid-template-columns:minmax(0,1fr)}}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600}
+.must{background:var(--rose);color:#2a0d16}
+.should{background:var(--dusk);color:#170b1c}
+.later{border:1px solid var(--soft);color:var(--soft)}
+/* checklist table */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-weight:600;color:var(--soft);font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.st{white-space:nowrap}
+.ok{color:#7fe0b0}
+.big{font-family:"Inter Tight",sans-serif;font-weight:300;font-size:clamp(36px,5vw,56px);line-height:1}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.sec-head p{margin:0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#who">Who it's for</a><a href="#employee">The employee</a><a href="#pay-history">Pay history</a><a href="#actions">What HR does</a><a href="#insights">Questions it answers</a><a href="#rules">Rules</a><a href="#left-out">Left out</a><a href="#priorities">Priorities</a><a href="#brief-check">Brief check</a><a href="#additions">Our additions</a>
+</nav>
+
+<header class="band">
+  <div class="wrap hero">
+    <div>
+      <h1>One place for ACME's salary data, instead of a pile of spreadsheets</h1>
+      <p class="soft">The HR Manager finds any employee in seconds, records pay changes safely, and sees how the company pays people.</p>
+      <div class="figs" id="who">
+        <div><b>10,000</b><span>employees</span></div>
+        <div><b>6</b><span>countries, 6 currencies</span></div>
+        <div><b>1</b><span>user: the HR Manager</span></div>
+      </div>
+    </div>
+    <figure>
+      <svg viewBox="0 0 640 380" role="img" aria-label="Six country spreadsheets move into one app with three jobs: find people, record pay changes, see how we pay.">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff8fa3"/></marker></defs>
+        <g font-family="Inter,sans-serif" font-size="12" fill="#cdbfd6">
+          <text x="10" y="22" font-size="13" fill="#fff">Today</text>
+          <g id="sheets"></g>
+          <text x="10" y="350">Separate Excel files,</text>
+          <text x="10" y="366">copied and re-typed</text>
+        </g>
+        <line x1="196" y1="190" x2="262" y2="190" stroke="#ff8fa3" stroke-width="3" marker-end="url(#ar)"/>
+        <text x="229" y="178" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" fill="#ff8fa3">moves into</text>
+        <g font-family="Inter,sans-serif">
+          <text x="276" y="22" font-size="13" fill="#fff">Our app</text>
+          <rect x="276" y="34" width="356" height="320" rx="14" fill="#24172a" stroke="#43304b"/>
+          <rect x="276" y="34" width="356" height="30" rx="14" fill="#2e1f35"/>
+          <circle cx="294" cy="49" r="4" fill="#8f7aa8"/><circle cx="308" cy="49" r="4" fill="#8f7aa8"/><circle cx="322" cy="49" r="4" fill="#ff8fa3"/>
+          <!-- find people -->
+          <text x="292" y="90" font-size="13" fill="#fff">Find people</text>
+          <rect x="292" y="100" width="150" height="18" rx="9" fill="#2e1f35" stroke="#43304b"/>
+          <text x="302" y="113" font-size="10" fill="#cdbfd6">Search name, email, code</text>
+          <g fill="#43304b"><rect x="292" y="126" width="150" height="8" rx="4"/><rect x="292" y="140" width="130" height="8" rx="4"/><rect x="292" y="154" width="142" height="8" rx="4"/><rect x="292" y="168" width="118" height="8" rx="4"/></g>
+          <!-- pay changes -->
+          <text x="462" y="90" font-size="13" fill="#fff">Record pay changes</text>
+          <polyline points="464,176 490,176 490,164 516,164 516,140 542,140 542,132 568,132 568,106 610,106" fill="none" stroke="#8f7aa8" stroke-width="3"/>
+          <circle cx="516" cy="140" r="5" fill="#ff8fa3"/><circle cx="568" cy="106" r="5" fill="#ff8fa3"/>
+          <text x="572" y="124" font-size="10" fill="#ff8fa3">promoted</text>
+          <!-- insights -->
+          <text x="292" y="218" font-size="13" fill="#fff">See how we pay</text>
+          <g id="heroBars"></g>
+        </g>
+      </svg>
+      <figcaption>Six country spreadsheets become one app with three jobs.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<section class="band alt">
+  <div class="wrap">
+    <div class="sec-head"><h2>People in each country</h2><p class="note">Example headcount from the 10,000 sample employees</p></div>
+    <div class="bars" id="countryBars"></div>
+    <p class="note" style="margin-top:12px">Each person's salary is kept in their country's currency. The currency is picked automatically from the country.</p>
+  </div>
+</section>
+
+<section class="band" id="employee">
+  <div class="wrap grid2" style="align-items:start">
+    <div>
+      <h2>What we keep about each employee</h2>
+      <p class="soft">Ten facts per person. Two are filled in by the app, so HR can't get them wrong.</p>
+      <ul class="clean">
+        <li><b>Employee code</b> is given automatically, since two people can share a name</li>
+        <li><b>Currency</b> follows the country</li>
+        <li><b>Current salary</b> is simply the latest line in their pay history</li>
+        <li><b>Job titles, departments and countries</b> come from fixed lists, so "Sr. Engineer" and "Senior Engineer" never count as different jobs</li>
+        <li>Not kept: PAN or other government ID numbers (see <a class="rose" href="#left-out">left out</a>)</li>
+      </ul>
+    </div>
+    <figure>
+      <div class="emp" role="img" aria-label="Example employee record with ten fields">
+        <div class="wide top"><span class="avatar">AR</span><div><b style="font-size:19px">Ananya Rao</b><br><span class="soft">ananya.rao@acme.example</span></div></div>
+        <div><label>Employee code</label><b>ACM-00042</b><span class="tag">automatic</span></div>
+        <div><label>Status</label><b>Active</b></div>
+        <div><label>Department</label><b>Engineering</b></div>
+        <div><label>Job title</label><b>Lead Engineer</b></div>
+        <div><label>Country</label><b>India</b></div>
+        <div><label>Currency</label><b>INR</b><span class="tag">automatic</span></div>
+        <div><label>Employment type</label><b>Full-time</b></div>
+        <div><label>Joined</label><b>3 Jun 2019</b> <span class="soft">· 7 years</span></div>
+        <div class="wide"><label>Current salary (yearly, before tax)</label><b style="font-size:22px">₹21,60,000</b> <span class="soft">· from pay history</span></div>
+      </div>
+      <figcaption>Example employee (made-up sample person).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band alt" id="pay-history">
+  <div class="wrap">
+    <div class="sec-head"><h2>Pay history only ever grows</h2><p class="soft">Ananya: 2 promotions, 3 raises and 1 adjustment in 7 years</p></div>
+    <figure class="card">
+      <svg id="growth" role="img" aria-label="Ananya's salary over time, rising from 8 lakh in 2019 to 21.6 lakh in 2025, with promotions in 2021 and 2024 and an adjustment in 2022."></svg>
+      <figcaption>Each step is one pay change. Pink dots are promotions, where the job title changed too. The white ring is an adjustment.</figcaption>
+    </figure>
+    <div class="grid4" style="margin-top:20px">
+      <div class="card"><h3>Raise</h3><p class="soft">Salary goes up, job title stays the same.</p><small>e.g. yearly raise</small></div>
+      <div class="card"><h3 class="rose">Promotion</h3><p class="soft">Salary <b>and</b> job title change together. A raise without a new title is not a promotion.</p></div>
+      <div class="card"><h3>Adjustment</h3><p class="soft">A real raise outside the yearly cycle, agreed by management: to keep an unhappy employee, match an offer, or fix unfair pay.</p><small>needs a note</small></div>
+      <div class="card"><h3>Correction</h3><p class="soft">Fixes a typing mistake, like a missing zero. The wrong line stays visible. Never counted as a raise.</p><small>needs a note</small></div>
+    </div>
+    <p style="margin-top:16px"><b>Past lines can't be edited.</b> <span class="soft">Once a salary has been paid, its record is final. Management decides pay; the HR Manager records it.</span></p>
+  </div>
+</section>
+
+<section class="band" id="actions">
+  <div class="wrap">
+    <h2>What the HR Manager can do</h2>
+    <div class="steps" style="margin:18px 0 26px">
+      <div class="step"><b>Search and filter</b><span class="soft">by name, email or code; country, department, job title, full-time or contractor</span></div>
+      <div class="step"><b>Open a person</b><span class="soft">details, current salary and pay history chart</span></div>
+      <div class="step"><b>Add or edit</b><span class="soft">new joiners and changed details, checked before saving</span></div>
+      <div class="step"><b>Record a pay change</b><span class="soft">raise, promotion or correction, with the date it starts</span></div>
+      <div class="step"><b>Mark as exited</b><span class="soft">when someone leaves, with the last working day</span></div>
+      <div class="step"><b>Check pay changes</b><span class="soft">every change across the company, e.g. all adjustments this year</span></div>
+    </div>
+    <figure class="card">
+      <svg viewBox="0 0 760 170" role="img" aria-label="An employee is added, becomes active, gets pay changes while active, and can be marked as exited, which hides them but keeps their record.">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#cdbfd6"/></marker></defs>
+        <g font-family="Inter,sans-serif" font-size="14" text-anchor="middle">
+          <rect x="20" y="70" width="140" height="50" rx="12" fill="#2e1f35" stroke="#43304b"/><text x="90" y="100" fill="#fff">Added</text>
+          <rect x="300" y="70" width="160" height="50" rx="12" fill="#2e1f35" stroke="#8f7aa8" stroke-width="2"/><text x="380" y="100" fill="#fff">Active</text>
+          <rect x="600" y="70" width="140" height="50" rx="12" fill="#2e1f35" stroke="#ff8fa3" stroke-width="2"/><text x="670" y="100" fill="#fff">Exited</text>
+          <line x1="160" y1="95" x2="296" y2="95" stroke="#cdbfd6" stroke-width="2" marker-end="url(#a2)"/><text x="228" y="86" font-size="12" fill="#cdbfd6">first salary</text>
+          <line x1="460" y1="95" x2="596" y2="95" stroke="#cdbfd6" stroke-width="2" marker-end="url(#a2)"/><text x="528" y="86" font-size="12" fill="#cdbfd6">mark as exited</text>
+          <path d="M350 70 C350 20 410 20 410 66" fill="none" stroke="#cdbfd6" stroke-width="2" marker-end="url(#a2)"/><text x="380" y="22" font-size="12" fill="#cdbfd6">pay changes</text>
+          <text x="528" y="114" font-size="12" fill="#cdbfd6">exit date saved</text><text x="670" y="146" font-size="12" fill="#cdbfd6">hidden from lists and numbers,</text>
+          <text x="670" y="162" font-size="12" fill="#cdbfd6">record and history kept</text>
+        </g>
+      </svg>
+      <figcaption>An employee's life in the app. Leaving hides a person; it never erases them. A "former employees" filter comes later.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band alt" id="insights">
+  <div class="wrap">
+    <div class="sec-head"><h2>Questions the HR Manager can answer</h2><p class="note">All numbers in this section are made-up examples</p></div>
+    <div class="grid2">
+      <div class="card full">
+        <h3>Is the organization growing?</h3>
+        <p class="note">People joining and leaving each month, and total headcount. Can be narrowed to a country or department.</p>
+        <div class="figs" id="orgFigs" style="margin:8px 0 14px"></div>
+        <div class="key"><span><i style="background:#fff"></i>headcount</span><span><i style="background:var(--dusk)"></i>joined</span><span><i style="background:var(--rose)"></i>left</span></div>
+        <svg id="org" role="img" aria-label="Headcount grew from about 8,000 to 10,000 over two years; every month more people joined than left."></svg>
+      </div>
+      <div class="card">
+        <h3>What's the pay range in each country?</h3>
+        <p class="note">Lowest, middle, <span class="rose">average</span> and highest yearly salary, plus total yearly payroll. Each country uses its own currency and scale.</p>
+        <div id="ranges"></div>
+      </div>
+      <div class="card">
+        <h3>What do we pay for each job in India?</h3>
+        <p class="note">Average yearly salary per job title, within one country</p>
+        <div class="bars" id="jobBars"></div>
+      </div>
+      <div class="card">
+        <h3>Where does India's payroll go?</h3>
+        <p class="note">Share of yearly payroll by department</p>
+        <div class="bars" id="deptBars"></div>
+      </div>
+      <div class="card">
+        <h3>How many people have stayed long?</h3>
+        <p class="note">People in India who have completed at least this many years</p>
+        <div class="bars" id="tenureBars"></div>
+      </div>
+      <div class="card">
+        <h3>Are people growing?</h3>
+        <p class="note">Last 12 months, India</p>
+        <div class="figs" style="margin-top:6px">
+          <div><b class="rose">480</b><span>promotions · 11% of people</span></div>
+          <div><b>60</b><span>adjustments</span></div>
+          <div><b>8.4%</b><span>average raise (corrections not counted)</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Every view can be narrowed down</h3>
+        <ul class="clean" style="margin-top:10px">
+          <li>by country</li><li>by department</li><li>by full-time or contractor</li>
+        </ul>
+        <p class="note" style="margin-top:12px">Money is never added across countries: rupees and dollars don't mix without exchange rates.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="rules">
+  <div class="wrap">
+    <h2>Rules we agreed</h2>
+    <div class="grid3" style="margin-top:18px">
+      <div class="card"><h3>Salary</h3><p class="soft">Yearly pay before tax, in the local currency.</p></div>
+      <div class="card"><h3>Country</h3><p class="soft">Where the person works and is paid, not where they live.</p></div>
+      <div class="card"><h3>Contractors</h3><p class="soft">Included: the company pays them. Their salary is their yearly contract value.</p></div>
+      <div class="card"><h3>Promotion</h3><p class="soft">New job title and new salary together.</p></div>
+      <div class="card"><h3>History</h3><p class="soft">Never edited. Mistakes get a correction line.</p></div>
+      <div class="card"><h3>Who sees salaries</h3><p class="soft">The HR Manager sees everything: setting pay is their job. Limiting other staff needs logins, which come later.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="left-out">
+  <div class="wrap">
+    <h2>Left out on purpose</h2>
+    <p class="soft">Saying no to these keeps the app focused on the HR Manager's real questions.</p>
+    <div class="scroll" style="margin-top:14px">
+      <table class="stack">
+        <thead><tr><th>Left out</th><th>Why</th></tr></thead>
+        <tbody id="outRows"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="priorities">
+  <div class="wrap">
+    <h2>What we build first</h2>
+    <div class="cols3" style="margin-top:18px">
+      <div class="card"><span class="pill must">Must have</span><ul class="clean" style="margin-top:14px">
+        <li>Find, add, edit employees</li><li>Mark as exited</li><li>Pay history with raises, promotions, corrections</li><li>Pay range per country</li><li>Average pay per job in a country</li><li>10,000 sample employees, created in seconds</li><li>Live link anyone can open</li></ul></div>
+      <div class="card"><span class="pill should">Should have</span><ul class="clean" style="margin-top:14px">
+        <li>Pay growth chart per person</li><li>Payroll by department</li><li>Long-serving people (tenure)</li><li>Promotions, adjustments, average raise</li><li>Joining, leaving and headcount by month</li><li>Pay changes list</li></ul></div>
+      <div class="card"><span class="pill later">Later</span><ul class="clean out" style="margin-top:14px">
+        <li>Former employees filter</li><li>Logins and who-sees-what</li><li>Excel import and export</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="brief-check">
+  <div class="wrap">
+    <div class="sec-head"><h2>Checked against the brief, line by line</h2><p class="note">The brief we received was cut off after "How to Succeed"</p></div>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>The brief asks for</th><th>How we cover it</th><th>When</th></tr></thead>
+        <tbody id="briefRows"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="additions">
+  <div class="wrap">
+    <h2>What we added beyond the brief</h2>
+    <p class="soft">The brief only says "manage salary data" and "answer questions about how the org pays people". These are our product decisions.</p>
+    <div class="grid2" style="margin-top:18px" id="addCards"></div>
+  </div>
+</section>
+
+<footer class="band alt"><div class="wrap note">Internal working page for planning the ACME salary app. Sample names and numbers are made up.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const countries=[
+  {n:'India',cur:'INR',hc:4200,min:4.2,med:15,avg:18,max:85,f:v=>'₹'+v+'L',tot:'₹756 Cr'},
+  {n:'United States',cur:'USD',hc:2300,min:52,med:112,avg:118,max:310,f:v=>'$'+v+'k',tot:'$271M'},
+  {n:'United Kingdom',cur:'GBP',hc:1200,min:32,med:64,avg:68,max:190,f:v=>'£'+v+'k',tot:'£82M'},
+  {n:'Germany',cur:'EUR',hc:1000,min:38,med:66,avg:70,max:180,f:v=>'€'+v+'k',tot:'€70M'},
+  {n:'Canada',cur:'CAD',hc:700,min:48,med:92,avg:97,max:240,f:v=>'C$'+v+'k',tot:'C$68M'},
+  {n:'Singapore',cur:'SGD',hc:600,min:42,med:96,avg:102,max:280,f:v=>'S$'+v+'k',tot:'S$61M'}
+];
+const maxHc=4200;
+$('countryBars').innerHTML=countries.map(c=>`<div class="bar"><span>${esc(c.n)} <small>${esc(c.cur)}</small></span><div class="track"><div class="fill${c.n==='India'?' hi':''}" style="width:${c.hc/maxHc*100}%"></div></div><span>${c.hc.toLocaleString('en-US')}</span></div>`).join('');
+
+$('ranges').innerHTML=countries.map(c=>{const p=v=>((v-c.min)/(c.max-c.min)*100).toFixed(1);return `<div class="range"><span>${esc(c.n)}</span><div><div class="rline"><i></i><span class="dot" style="left:0"></span><span class="dot" style="left:${p(c.med)}%"></span><span class="dot avg" style="left:${p(c.avg)}%"></span><span class="dot" style="left:100%"></span></div><div class="rvals"><span>low ${esc(c.f(c.min))}</span><span>middle ${esc(c.f(c.med))}</span><span class="rose">avg ${esc(c.f(c.avg))}</span><span>high ${esc(c.f(c.max))}</span><span>total ${esc(c.tot)}</span></div></div></div>`}).join('');
+
+const bars=(id,rows,fmt,max,hi)=>{$(id).innerHTML=rows.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><div class="track"><div class="fill${k===hi?' hi':''}" style="width:${v/max*100}%"></div></div><span>${esc(fmt(v))}</span></div>`).join('')};
+bars('jobBars',[['Eng. Manager',38],['Product Manager',30],['Senior Engineer',22],['Designer',14],['Engineer',12],['Sales Executive',9]],v=>'₹'+v+'L',38,'Senior Engineer');
+bars('deptBars',[['Engineering',52],['Sales',18],['Product',11],['Operations',10],['HR and Finance',9]],v=>v+'%',52,'Engineering');
+bars('tenureBars',[['1+ years',3600],['3+ years',2480],['5+ years',1430],['6+ years',1130],['10+ years',380]],v=>v.toLocaleString('en-US')+' people',3600,'5+ years');
+
+// hero
+let s='';['India','United States','United Kingdom','Germany','Canada','Singapore'].forEach((n,i)=>{const y=42+i*48;s+=`<rect x="${10+i*4}" y="${y}" width="160" height="40" rx="6" fill="#24172a" stroke="#43304b"/><line x1="${22+i*4}" y1="${y+28}" x2="${150+i*4}" y2="${y+28}" stroke="#43304b"/><line x1="${70+i*4}" y1="${y+18}" x2="${70+i*4}" y2="${y+36}" stroke="#43304b"/><text x="${22+i*4}" y="${y+18}" fill="#cdbfd6" font-size="12">${n}.xlsx</text>`});
+$('sheets').innerHTML=s;
+let hb='';[['India',100],['US',62],['UK',48],['DE',44],['CA',40],['SG',38]].forEach(([k,v],i)=>{const y=232+i*18;hb+=`<text x="292" y="${y+10}" font-size="10" fill="#cdbfd6">${k}</text><rect x="330" y="${y}" width="${v*2.7}" height="12" rx="6" fill="${i===0?'#ff8fa3':'#8f7aa8'}"/>`});
+$('heroBars').innerHTML=hb;
+
+// growth chart
+const hist=[[2019.42,8,'Joined · Engineer'],[2020.25,8.8,'Raise'],[2021.25,12.5,'Promoted · Senior Engineer',1],[2022.25,13.6,'Raise'],[2022.83,15.2,'Adjustment',2],[2023.25,16.4,'Raise'],[2024.5,20,'Promoted · Lead Engineer',1],[2025.25,21.6,'Raise']];
+const svg=$('growth');
+const draw=()=>{const W=Math.max(svg.clientWidth,320),H=W<560?300:280,L=48,R=W<560?16:24,T=26,B=36;
+  const x=t=>L+(t-2019)/(2027-2019)*(W-L-R),y=v=>T+(1-v/24)*(H-T-B);
+  let g=`<g font-family="Inter,sans-serif" font-size="12" fill="#cdbfd6">`;
+  [0,5,10,15,20].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#43304b"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">₹${v}L</text>`});
+  for(let yr=2019;yr<=2026;yr++){if(W<560&&yr%2)continue;g+=`<text x="${x(yr+.5)}" y="${H-12}" text-anchor="middle">${yr}</text>`}
+  let pts='';hist.forEach((h,i)=>{const nx=i<hist.length-1?hist[i+1][0]:2026.96;pts+=`${x(h[0])},${y(h[1])} ${x(nx)},${y(h[1])} `});
+  g+=`<polyline points="${pts}" fill="none" stroke="#8f7aa8" stroke-width="3"/>`;
+  hist.forEach(h=>{const cx=x(h[0]),cy=y(h[1]);if(h[3]===2){g+=`<circle cx="${cx}" cy="${cy}" r="6" fill="#24172a" stroke="#fff" stroke-width="2.5"/><text x="${cx}" y="${cy+24}" text-anchor="middle" fill="#fff">Adjustment</text>`}else if(h[3]){g+=`<circle cx="${cx}" cy="${cy}" r="7" fill="#ff8fa3"/><text x="${cx-8}" y="${cy-12}" text-anchor="end" fill="#ff8fa3">${W<560?'Promoted':h[2]}</text>`}else{g+=`<circle cx="${cx}" cy="${cy}" r="4" fill="#8f7aa8"/>`}});
+  g+=`<text x="${x(2026.96)}" y="${y(21.6)-12}" text-anchor="end" fill="#fff">now ₹21.6L</text></g>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+// organization growth
+const J=[210,180,240,260,230,200,190,220,250,270,210,160,230,200,260,280,240,210,200,230,260,290,220,170];
+const Lv=[120,110,140,130,150,160,140,130,120,140,150,170,130,120,150,140,160,170,150,140,130,150,160,180];
+const mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const net=J.map((j,i)=>j-Lv[i]);const start=10000-net.reduce((a,b)=>a+b,0);
+const HC=[];net.reduce((h,n)=>{h+=n;HC.push(h);return h},start);
+const sum=a=>a.reduce((x,y)=>x+y,0),fmt=n=>n.toLocaleString('en-US');
+const j12=sum(J.slice(12)),l12=sum(Lv.slice(12));
+$('orgFigs').innerHTML=`<div><b>${fmt(HC[23])}</b><span>people now</span></div><div><b>+${fmt(j12-l12)}</b><span>growth in the last 12 months</span></div><div><b>${fmt(j12)}</b><span>joined</span></div><div><b class="rose">${fmt(l12)}</b><span>left</span></div>`;
+const osvg=$('org');
+const drawOrg=()=>{const W=Math.max(osvg.clientWidth,320),H=W<560?320:300,L=54,R=12,T=14,B=26;
+  const mid=T+(H-T-B)*0.52,top2=mid+10,bot=H-B;
+  const n=J.length,bw=(W-L-R)/n,x=i=>L+bw*i+bw/2;
+  const hmin=7800,hmax=10200,hy=v=>T+(1-(v-hmin)/(hmax-hmin))*(mid-T-16);
+  const bmid=(top2+bot)/2,bs=(bot-top2)/2/300;
+  let g='<g font-family="Inter,sans-serif" font-size="12" fill="#cdbfd6">';
+  [8000,9000,10000].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${hy(v)}" y2="${hy(v)}" stroke="#43304b"/><text x="${L-8}" y="${hy(v)+4}" text-anchor="end">${fmt(v)}</text>`});
+  g+=`<line x1="${L}" x2="${W-R}" y1="${bmid}" y2="${bmid}" stroke="#43304b"/><text x="${L-8}" y="${bmid-bs*200+4}" text-anchor="end">+200</text><text x="${L-8}" y="${bmid+bs*200+4}" text-anchor="end">−200</text>`;
+  J.forEach((j,i)=>{const w=Math.max(bw*0.62,2);g+=`<rect x="${x(i)-w/2}" y="${bmid-j*bs}" width="${w}" height="${j*bs}" rx="2" fill="#8f7aa8"/><rect x="${x(i)-w/2}" y="${bmid}" width="${w}" height="${Lv[i]*bs}" rx="2" fill="#ff8fa3"/>`});
+  g+=`<polyline points="${HC.map((h,i)=>x(i)+','+hy(h)).join(' ')}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+  HC.forEach((h,i)=>{if(i%(W<560?6:3)===0||i===n-1)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${mon[i%12]} ${i<12?'25':'26'}</text>`});
+  g+=`<circle cx="${x(n-1)}" cy="${hy(HC[n-1])}" r="4" fill="#fff"/></g>`;
+  osvg.setAttribute('viewBox',`0 0 ${W} ${H}`);osvg.innerHTML=g};
+const ro2=new ResizeObserver(drawOrg);ro2.observe(osvg);
+
+const out=[
+  ['Tax sheets, deductions, payslips','That is payroll, a different product. Tax rules differ by country and change every year; a rough calculator would be wrong for real people.'],
+  ['PAN and other government ID numbers','Very sensitive, a different format in every country, and not needed to answer pay questions.'],
+  ['Monthly money going out, totals across countries','A finance question, not an HR one. Needs bonuses and exits we don\'t store, and adding rupees to dollars needs exchange rates.'],
+  ['Logins and who-sees-what','One user for now. Must come before real salary data goes in; first on the later list.'],
+  ['Excel import and export','Useful for moving off Excel, but cut for time. Second on the later list.'],
+  ['Bonuses, shares, benefits','Different kinds of pay; base salary answers the brief\'s questions.'],
+  ['Approvals and notifications','Need several users working together; this is a one-person tool.'],
+  ['Birthday emails','About team spirit, not salary. Needs dates of birth (personal, and many people prefer not to share them) plus an email service. Belongs in an HR engagement tool.']
+];
+$('outRows').innerHTML=out.map(([a,b])=>`<tr><td><b>${esc(a)}</b></td><td class="soft">${esc(b)}</td></tr>`).join('');
+
+const brief=[
+  ['Salary software for an org of 10,000 employees','Everything is tested with 10,000 sample employees; lists and numbers stay fast at that size','Build'],
+  ['User: the HR Manager','One user, designed around their daily questions','This page'],
+  ['Several countries, replacing Excel','6 countries, each in its own currency','This page'],
+  ['Manage salary data in a web app','Find, add, edit, mark as exited, record pay changes','This page'],
+  ['Answer questions about how the org pays people','Pay range per country, pay per job in a country, department, tenure, promotions, organization growth','This page'],
+  ['One-page requirements written before building: goal, scope and features, what\'s left out and why','docs/01-requirements.md, committed first','Done'],
+  ['Working backend and screens, end to end','Ruby on Rails server with React screens, one app','Build'],
+  ['Backend in the language of the role, with a relational database','Ruby on Rails (role: Lead Software Craftsperson) with SQLite','Build'],
+  ['Screens in React or Next.js, any component library','React with Mantine (ready-made tables, forms and charts)','Build'],
+  ['Seed script with 10,000 employees','Creates 10,000 people with pay history in seconds, same result every run','Build'],
+  ['Fully working deployed software','Live link on Render; sample data refreshed on every restart','Build'],
+  ['A video demo','Short walkthrough recorded at the end','End'],
+  ['Use AI tools to build, keep quality high','Claude Code used throughout; we check its work and log how we used it','Ongoing'],
+  ['Meaningful unit tests for the core','Pay rules, promotions, validation and the numbers on the insights pages','Build'],
+  ['Tests that are fast, repeatable, easy to read','Fixed sample data in tests, no network, no waiting','Build'],
+  ['Good structure, readable, easy to maintain','Simple layers, clear names, reviewed before each commit','Build'],
+  ['Small commits that show how the work evolved','Requirements first, then one small step per commit','Ongoing'],
+  ['Artifacts: requirements, planning notes, diagrams, AI prompts, trade-offs, performance','A docs folder with each of these','Ongoing'],
+  ['"How to Succeed" (cut off in our copy)','Asked HR for the full text. Likely: clear reasoning, right-sized design, meaningful tests, product judgment, step-by-step delivery, open about AI use','Waiting'],
+  ['Possibly in the cut-off part: at least name, job title, country, salary; lowest, highest and average pay per country; average pay per job in a country; names from first and last name lists','All already covered. Seed builds names from first_names.txt and last_names.txt','Covered']
+];
+$('briefRows').innerHTML=brief.map(([a,b,c])=>`<tr><td>${esc(a)}</td><td class="soft">${esc(b)}</td><td class="st ${c==='Done'||c==='Covered'?'ok':''}">${esc(c)}</td></tr>`).join('');
+
+const adds=[
+  ['Pay history instead of one salary number','Every change is kept; the current salary is the latest line. Past lines can\'t be edited.'],
+  ['Promotions, and a growth chart per person','A promotion means a new title and new salary; the chart marks each one.'],
+  ['Mark as exited instead of deleting','People who leave disappear from lists and numbers but their record is kept. Former employees filter later.'],
+  ['Extra facts per employee','Employee code, email, department, date of joining, full-time or contractor.'],
+  ['Contractors counted','The company pays them, so they appear everywhere, with a filter to separate them.'],
+  ['Currency picked from the country','HR never types a currency; it can\'t mismatch.'],
+  ['Fixed lists for jobs, departments, countries','So the same job is never counted twice under two spellings.'],
+  ['More pay numbers','Middle salary, total yearly payroll per country, payroll by department.'],
+  ['Tenure','How many people have completed 1, 3, 5, 6 and 10+ years, and what they earn.'],
+  ['Growth numbers','Promotions, adjustments and average raise in the last 12 months.'],
+  ['Adjustments, with a note','Real raises outside the yearly cycle, kept apart from typo corrections so the numbers stay honest.'],
+  ['Pay changes list','Every change across the company in one list, filtered by reason, country, department and date.'],
+  ['Organization growth','People joining and leaving each month, with headcount month by month. Possible because leavers are kept, not deleted.'],
+  ['Clear "left out" list','Tax, ID numbers, cross-country money totals and more, each with a reason.'],
+  ['Live link with ready data','Reviewers open it and try it straight away, no setup.']
+];
+$('addCards').innerHTML=adds.map(([a,b])=>`<div class="card"><h3>${esc(a)}</h3><p class="soft" style="margin:0">${esc(b)}</p></div>`).join('');
+}
+</script>
+</body>
+</html>

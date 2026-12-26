@@ -46,6 +46,18 @@ Publishing became all or nothing, with a test that breaks it part way.
 
 > When you override it should get scratched. That is more intuitive, right?
 
+**One tab per country**
+> There is a default rule. … You can import from the default for any given country in multiple tabs. In that tab for that particular country, you can override for that particular department.
+
+One long list of overrides became a tab per country, so variable pay and RSUs always have their currency.
+
+> If I use the default, but I need to override for one department in a country, I will not have to import from the default. … Can directly add an override, right?
+
+The AI's first version made HR import before adding an override. That step was taken out.
+
+**One word for one thing**
+> Please have one term every time. It is not "people," it's "employee."
+
 ## Where the AI got it wrong
 
 A separate AI review tested the finished app and found problems the first build had missed:

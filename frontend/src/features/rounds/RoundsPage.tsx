@@ -57,7 +57,7 @@ export function RoundsPage() {
                 <Table.Th>Ratings for</Table.Th>
                 <Table.Th>Raise from</Table.Th>
                 <Table.Th>Status</Table.Th>
-                <Table.Th ta="right">People rated</Table.Th>
+                <Table.Th ta="right">Employees rated</Table.Th>
                 <Table.Th ta="right">In the cycle</Table.Th>
                 <Table.Th>Rules</Table.Th>
               </Table.Tr>

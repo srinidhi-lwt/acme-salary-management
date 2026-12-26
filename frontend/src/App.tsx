@@ -19,7 +19,7 @@ import { navigate, useRoute } from './lib/router'
 // The screens, in menu order, and the pages each one covers.
 const SCREENS: { to: string; label: string; routes: Route['name'][] }[] = [
   { to: '/overview', label: 'Overview', routes: ['overview'] },
-  { to: '/', label: 'People & salaries', routes: ['list', 'employee'] },
+  { to: '/', label: 'Employees & salaries', routes: ['list', 'employee'] },
   { to: '/pay-changes', label: 'Pay changes', routes: ['pay_changes'] },
   { to: '/cycles', label: 'Appraisal cycles', routes: ['rounds', 'round', 'round_review'] },
   { to: '/appraisal-rules', label: 'Appraisal rules', routes: ['raise_rules'] },
@@ -126,7 +126,7 @@ function NotFound() {
     <Stack align="center" gap="xs" py="xl">
       <Title order={2}>Page not found</Title>
       <Text c="dimmed">There is nothing at this address.</Text>
-      <Link to="/">Go to People &amp; salaries</Link>
+      <Link to="/">Go to Employees &amp; salaries</Link>
     </Stack>
   )
 }

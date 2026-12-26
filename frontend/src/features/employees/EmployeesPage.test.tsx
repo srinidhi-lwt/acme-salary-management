@@ -54,8 +54,8 @@ describe('EmployeesPage', () => {
     renderWithProviders(<EmployeesPage />)
 
     expect(await screen.findByText('Ananya Rao')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'People & salaries' })).toBeInTheDocument()
-    expect(screen.getByTestId('showing')).toHaveTextContent('1–1 of 1 person')
+    expect(screen.getByRole('heading', { name: 'Employees & salaries' })).toBeInTheDocument()
+    expect(screen.getByTestId('showing')).toHaveTextContent('1–1 of 1 employee')
     expect(screen.getByText('₹21,60,000')).toBeInTheDocument()
     expect(employeeRequests(fetchMock)[0]).toContain('status=active')
     expect(employeeRequests(fetchMock)[0]).toContain('per_page=50')
@@ -82,7 +82,7 @@ describe('EmployeesPage', () => {
 
     await waitFor(() => expect(employeeRequests(fetchMock).at(-1)).toContain('status=left'))
     expect(window.location.search).toBe('?status=left')
-    expect(screen.getByRole('button', { name: 'Remove People who left' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove Employees who left' })).toBeInTheDocument()
   })
 
   it('downloads everyone the filters find', async () => {
