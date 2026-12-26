@@ -8,8 +8,7 @@ A web app for an HR Manager to manage pay for 10,000 employees in six countries,
 
 - **Overview**: active employees month by month, and pay by country, department, job and years here
 - **Employees & salaries**: find anyone, see their pay history, record a pay change
-- **Pay changes**: every raise, promotion and correction
-- **Appraisal cycles and rules**: set raises by rating, review them, publish them all at once
+- **Appraisal cycles**: set raises by rating, review them, publish them all at once, and see who got what
 - **Download to Excel** from the lists
 
 **No login, on purpose.** There is one user and only made-up data. Anyone with the link can change the sample data. Login is required before real salaries go in.

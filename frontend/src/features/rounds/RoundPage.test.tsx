@@ -47,8 +47,8 @@ describe('Appraisal cycles', () => {
     const table = await screen.findByRole('table', { name: 'Appraisal cycles' })
     const [, first, second] = within(table).getAllByRole('row')
     expect(first).toHaveTextContent('FY 2026–27')
-    expect(first).toHaveTextContent('Draft7,8477,617Not set yet')
-    expect(second).toHaveTextContent('Published7,8477,617✓ Set')
+    expect(first).toHaveTextContent('Draft7,8477,617Set rulesReview')
+    expect(second).toHaveTextContent('Published7,8477,617See rulesPay changes')
     expect(within(first).getByRole('link', { name: 'FY 2026–27' })).toHaveAttribute('href', '/cycles/15')
   })
 
@@ -77,6 +77,26 @@ describe('Appraisal cycles', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/cycles/21'))
   })
 
+  it('takes each cycle to its rules and its pay changes; a draft needs rules before its review', async () => {
+    const withRules = { ...cycle, id: 16, name: 'FY 2027–28', batches: 1 }
+    const published = { ...cycle, id: 14, name: 'FY 2025–26', status: 'raised', batches: 1 }
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ years_to_create: [], review_cycles: [withRules, cycle, published] })))
+    window.history.pushState(null, '', '/cycles')
+    renderWithProviders(<RoundsPage />)
+    const press = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
+    const address = () => window.location.pathname + window.location.search
+
+    expect(await screen.findByRole('button', { name: 'Review, FY 2026–27' })).toBeDisabled()
+    await press('Set rules, FY 2026–27')
+    expect(address()).toBe('/appraisal-rules?cycle=15')
+    await press('Review, FY 2027–28')
+    expect(address()).toBe('/cycles/16/review')
+    await press('See rules, FY 2025–26')
+    expect(address()).toBe('/appraisal-rules?cycle=14')
+    await press('Pay changes, FY 2025–26')
+    expect(address()).toBe('/cycles/14/review')
+  })
+
   it('opens a cycle from anywhere on its row', async () => {
     fakeApi()
     window.history.pushState(null, '', '/cycles')
@@ -84,7 +104,7 @@ describe('Appraisal cycles', () => {
 
     const table = await screen.findByRole('table', { name: 'Appraisal cycles' })
     const second = within(table).getAllByRole('row')[2]
-    await userEvent.click(within(second).getByText('Published'))
+    await userEvent.click(within(second).getByText('1 Apr 2026 – 31 Mar 2027'))
     expect(window.location.pathname).toBe('/cycles/14')
   })
 

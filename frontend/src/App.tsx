@@ -16,13 +16,13 @@ import { Link } from './lib/Link'
 import type { Route } from './lib/router'
 import { navigate, useRoute } from './lib/router'
 
-// The screens, in menu order, and the pages each one covers.
+// The screens, in menu order, and the pages each one covers. Each cycle has
+// its rules and its pay changes, so neither is in the menu; the list of every
+// pay change is still at /pay-changes.
 const SCREENS: { to: string; label: string; routes: Route['name'][] }[] = [
   { to: '/overview', label: 'Overview', routes: ['overview'] },
   { to: '/', label: 'Employees & salaries', routes: ['list', 'employee'] },
-  { to: '/pay-changes', label: 'Pay changes', routes: ['pay_changes'] },
-  { to: '/cycles', label: 'Appraisal cycles', routes: ['rounds', 'round', 'round_review'] },
-  { to: '/appraisal-rules', label: 'Appraisal rules', routes: ['raise_rules'] },
+  { to: '/cycles', label: 'Appraisal cycles', routes: ['rounds', 'round', 'round_review', 'raise_rules'] },
 ]
 
 export default function App() {

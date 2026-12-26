@@ -25,7 +25,7 @@ It owns one thing: **pay**. Who works here and until when, ratings, and payroll 
 | **Record a pay change**: raise, promotion or correction, up to 30% in 12 months | Safe changes. Nothing is ever overwritten |
 | **Yearly appraisal cycle**: rules by rating, country and team; review; publish | One rule per group, not 10,000 typed raises |
 | **Overview**: active employees month by month; average pay, yearly total, variable pay and RSUs by country; pay by department, job and years here | The main question: how do we pay our employees? |
-| **Pay changes**: every change, filtered | "Who got promoted in Sales?" |
+| **A cycle's pay changes**: who got what, by country and department | "Who got promoted in Sales?" |
 | **Download to Excel** | HR still shares sheets |
 | **10,000 sample employees** with realistic pay history | Tried at real size |
 

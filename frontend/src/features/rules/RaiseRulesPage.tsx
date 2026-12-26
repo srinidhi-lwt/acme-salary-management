@@ -64,6 +64,9 @@ export function RaiseRulesPage() {
 
   return (
     <Stack gap="lg">
+      <Link to="/cycles" size="sm">
+        ← Appraisal cycles
+      </Link>
       <Group justify="space-between" align="flex-end">
         <div>
           <Group gap="sm">
