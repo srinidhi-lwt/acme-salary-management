@@ -7,7 +7,7 @@ import { currencySymbol } from '../../lib/format'
 import { percent } from './ruleSet'
 
 // Light for the lowest rating, darker as it rises.
-const SHADES = ['grape.1', 'grape.2', 'grape.3', 'grape.4', 'grape.7', 'grape.9']
+const SHADES = ['grape.1', 'grape.2', 'grape.3', 'grape.7', 'grape.9']
 
 export function RatingChip({ score, index }: { score: number; index: number }) {
   const shade = SHADES[Math.min(index, SHADES.length - 1)]
@@ -17,7 +17,7 @@ export function RatingChip({ score, index }: { score: number; index: number }) {
       fw={800}
       size="sm"
       bg={shade}
-      c={index >= 4 ? 'white' : 'dark.8'}
+      c={index >= 3 ? 'white' : 'dark.8'}
       w={34}
       h={34}
       style={{ borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}

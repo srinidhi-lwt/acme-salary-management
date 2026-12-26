@@ -5,7 +5,7 @@
 # at least once, for FY 2026–27:
 #   - a full raise, four promotions (ratings 8 to 10);
 #   - a half raise: Arjun Das joined 1 Jul 2026, 6 to 12 months before;
-#   - rated 5: a 0% rule, so no new line;
+#   - the lowest rating, 6, once in each country;
 #   - left out: two contractors, one on notice, one who joined under
 #     6 months before the raise, one who has left.
 # Each gets a full history from joining: ratings in earlier cycles are
@@ -32,7 +32,7 @@ module PlayPeople
     { name: "Arjun Das", country: "IN", department: "Engineering", level: 1, salary: 800_000, joined_on: "2026-07-01", rating: 10,
       promoted: true },
     { name: "Emily Carter", country: "US", department: "Engineering", level: 2, salary: 105_000, joined_on: "2020-03-09", rating: 8 },
-    { name: "Jacob Miller", country: "US", department: "Sales", level: 1, salary: 72_000, joined_on: "2021-10-04", rating: 5 },
+    { name: "Jacob Miller", country: "US", department: "Sales", level: 1, salary: 72_000, joined_on: "2021-10-04", rating: 6 },
     { name: "Olivia Brown", country: "US", department: "Sales", level: 2, salary: 80_000, joined_on: "2022-05-16", rating: 9 },
     { name: "Noah Wilson", country: "US", department: "Engineering", level: 2, salary: 100_000, joined_on: "2023-01-09", contractor: true },
     { name: "Ananya Rao", country: "IN", department: "Product", level: 1, salary: 1_000_000, joined_on: "2020-11-02", rating: 7 },

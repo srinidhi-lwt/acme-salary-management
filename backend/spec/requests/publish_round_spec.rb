@@ -7,7 +7,12 @@ RSpec.describe "Publish a raise round", type: :request do
     ReferenceData.load!
     SampleData::Generator.new(count: 20, as_of: Date.new(2026, 12, 23), random: Random.new(42), people: PlayPeople::LIST).write!
     RaiseRuleSet.new(review_cycle: cycle, user: User.first, default: SampleData.past_default,
-                     exceptions: SampleData.past_overrides).save
+                     exceptions: [ no_raise, *SampleData.past_overrides ]).save
+  end
+
+  # Rated 6 in the United States: Jacob Miller.
+  let(:no_raise) do
+    { rating_level_ids: [ RatingLevel.find_by!(score: 6).id ], country_ids: [ Country.find_by!(code: "US").id ], department_ids: [], raise_percent: 0 }
   end
 
   let(:cycle) { ReviewCycle.find_by!(status: "draft") }
@@ -51,7 +56,7 @@ RSpec.describe "Publish a raise round", type: :request do
     expect(body["by_currency"].first["rsu_held"]).to eq(body["lines"].sum { |l| l["rsu_held"].to_f }.round(2))
 
     us = review(country_id: Country.find_by!(code: "US").id, department_id: Department.find_by!(name: "Sales").id)
-    expect(us).to include("people" => 1, "unchanged" => 1) # Olivia Brown; Jacob Miller, rated 5, gets no line
+    expect(us).to include("people" => 1, "unchanged" => 1) # Olivia Brown; Jacob Miller's raise is 0%, so no line
   end
 
   it "pages the lines, 50 at a time" do

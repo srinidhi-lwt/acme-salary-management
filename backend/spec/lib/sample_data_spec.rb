@@ -161,9 +161,17 @@ RSpec.describe SampleData do
       in_running = built[2].select { |r| r[:review_cycle_id] == running[:id] }
       expect(in_running.size).to eq(17)
       by_name = in_running.to_h { |r| [ employees[r[:employee_id] - 1][:full_name], r ] }
-      expect(RatingLevel.find(by_name["Jacob Miller"][:rating_level_id]).score).to eq(5)
+      expect(RatingLevel.find(by_name["Jacob Miller"][:rating_level_id]).score).to eq(6)
       expect(by_name.select { |_, r| r[:promoted] }.keys).to match_array([ "Priya Nair", "Kavya Iyer", "Neha Gupta", "Arjun Das" ])
       expect(built[2].count { |r| r[:promoted] }).to eq(4)
+    end
+
+    it "clears a rating the scale no longer has, left over from older sample data" do
+      RatingLevel.insert!({ score: 5, out_of: 10, label: "Did not meet expectations" })
+
+      SampleData::Generator.new(count: 20, as_of:, random: Random.new(42), people: PlayPeople::LIST).write!
+
+      expect(RatingLevel.by_score.pluck(:score)).to eq((6..10).to_a)
     end
 
     it "keeps only the rounds from rounds_from, with their ratings and rules; earlier raises have no round" do
@@ -227,7 +235,7 @@ RSpec.describe SampleData do
 
       raised = ReviewCycle.where(status: "raised")
       expect(RaiseRuleBatch.distinct.pluck(:review_cycle_id)).to match_array(raised.pluck(:id))
-      expect(RaiseRule.where(review_cycle: raised.first).count).to eq(288)
+      expect(RaiseRule.where(review_cycle: raised.first).count).to eq(240)
       expect(RaiseRule.joins(:rating_level).where(rating_levels: { score: 9 })
                       .distinct.pluck(:raise_percent, :promotion_extra_percent, :rsu_amount, :variable_pay_amount))
         .to eq([ [ 14, 5, 0, 0 ] ])
@@ -235,7 +243,7 @@ RSpec.describe SampleData do
       expect(top.distinct.pluck("countries.code", :raise_percent, :rsu_amount, :variable_pay_amount))
         .to contain_exactly([ "IN", 18, 200_000, 500_000 ], [ "US", 18, 10_000, 8_000 ], [ "GB", 18, 7_000, 6_000 ],
                             [ "DE", 18, 8_000, 7_000 ], [ "CA", 18, 12_000, 10_000 ], [ "SG", 18, 12_000, 10_000 ])
-      expect(RaiseRuleLine.where(kind: "default").count).to eq(raised.count * 6)
+      expect(RaiseRuleLine.where(kind: "default").count).to eq(raised.count * 5)
       expect(RaiseRuleLine.where(kind: "exception").count).to eq(raised.count * 6)
       expect(RaiseRuleBatch.where(review_cycle: ReviewCycle.find_by!(status: "draft"))).to be_empty
     end

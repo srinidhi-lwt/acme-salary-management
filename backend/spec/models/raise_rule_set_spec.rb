@@ -10,7 +10,7 @@ RSpec.describe RaiseRuleSet do
   let(:germany) { Country.find_by!(code: "DE") }
   let(:engineering) { Department.find_by!(name: "Engineering") }
   let(:default) do
-    { 5 => [ 0, nil ], 6 => [ 5, nil ], 7 => [ 7, nil ], 8 => [ 10, 5 ], 9 => [ 14, 5 ], 10 => [ 18, 5 ] }.map do |score, (raise, promo)|
+    { 6 => [ 5, nil ], 7 => [ 7, nil ], 8 => [ 10, 5 ], 9 => [ 14, 5 ], 10 => [ 18, 5 ] }.map do |score, (raise, promo)|
       { rating_level_id: level[score].id, raise_percent: raise, promotion_extra_percent: promo }
     end
   end
@@ -34,12 +34,12 @@ RSpec.describe RaiseRuleSet do
     [ rule.raise_percent.to_f, rule.promotion_extra_percent&.to_f ]
   end
 
-  it "applies the default to every country, department and rating: one batch, 6 lines, 288 rules" do
+  it "applies the default to every country, department and rating: one batch, 5 lines, 240 rules" do
     set = apply
 
-    expect(set.result.rules_changed).to eq(288)
+    expect(set.result.rules_changed).to eq(240)
     expect(RaiseRuleBatch.count).to eq(1)
-    expect(set.result.batch.lines.map(&:kind)).to eq(%w[default] * 6)
+    expect(set.result.batch.lines.map(&:kind)).to eq(%w[default] * 5)
     expect(in_force(germany, engineering, 9)).to eq([ 14.0, 5.0 ])
     expect(in_force(india, engineering, 7)).to eq([ 7.0, nil ])
   end
@@ -90,10 +90,11 @@ RSpec.describe RaiseRuleSet do
   end
 
   it "refuses RSUs or variable pay where there is no raise" do
-    set = apply([ { rating_level_ids: [ level[5].id ], country_ids: [ india.id ], department_ids: [], variable_pay_amount: 1_000 },
-                  { rating_level_ids: [ level[5].id ], country_ids: [ germany.id ], department_ids: [], rsu_amount: 5_000 } ])
+    no_raise = default.map { |row| row[:rating_level_id] == level[6].id ? row.merge(raise_percent: 0) : row }
+    set = apply([ { rating_level_ids: [ level[6].id ], country_ids: [ india.id ], department_ids: [], variable_pay_amount: 1_000 },
+                  { rating_level_ids: [ level[6].id ], country_ids: [ germany.id ], department_ids: [], rsu_amount: 5_000 } ], default: no_raise)
 
-    expect(set.errors[:base]).to eq([ "Rating 5 gets no raise, so it can't get RSUs or variable pay" ])
+    expect(set.errors[:base]).to eq([ "Rating 6 gets no raise, so it can't get RSUs or variable pay" ])
     expect(RaiseRuleBatch.count).to eq(0)
   end
 
@@ -109,8 +110,8 @@ RSpec.describe RaiseRuleSet do
     expect(in_force(germany, engineering, 9)).to eq([ 16.0, 6.0 ])
     expect(in_force(germany, Department.find_by!(name: "Sales"), 9)).to eq([ 12.0, 5.0 ])
     expect(in_force(india, Department.find_by!(name: "Sales"), 9)).to eq([ 14.0, 5.0 ])
-    expect(RaiseRule.current.find_by!(country: india, department: engineering, rating_level: level[10]).raise_rule_line.position).to eq(10)
-    expect(RaiseRule.count).to eq(288 + 11)
+    expect(RaiseRule.current.find_by!(country: india, department: engineering, rating_level: level[10]).raise_rule_line.position).to eq(9)
+    expect(RaiseRule.count).to eq(240 + 11)
   end
 
   it "puts tiles back to the default when an exception is taken out, by adding rows" do
@@ -155,7 +156,7 @@ RSpec.describe RaiseRuleSet do
   end
 
   it "needs a raise for every rating in the default" do
-    set = apply(default: default.first(5))
+    set = apply(default: default.first(4))
 
     expect(set.errors[:default][10]).to include("Raise percent can't be blank")
   end

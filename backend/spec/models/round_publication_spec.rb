@@ -11,9 +11,10 @@ RSpec.describe RoundPublication do
   let(:level) { RatingLevel.all.index_by(&:score) }
   let(:person) { ->(name) { Employee.find_by!(full_name: name) } }
 
-  # Last year's default: the raise, promotion and RSU % per rating.
+  # Last year's default, and no raise for rated 6 in the United States: Jacob Miller.
   def apply_last_years_rules(exceptions: [])
-    expect(RaiseRuleSet.new(review_cycle: cycle, user: hr, default: SampleData.past_default, exceptions:).save).to be(true)
+    no_raise = { rating_level_ids: [ level[6].id ], country_ids: [ Country.find_by!(code: "US").id ], department_ids: [], raise_percent: 0 }
+    expect(RaiseRuleSet.new(review_cycle: cycle, user: hr, default: SampleData.past_default, exceptions: [ no_raise, *exceptions ]).save).to be(true)
   end
 
   def publication = described_class.new(cycle:, user: hr)
@@ -30,7 +31,7 @@ RSpec.describe RoundPublication do
     apply_last_years_rules
     preview = publication
     expect(preview.lines.size).to eq(14)
-    expect(preview.unchanged).to eq(1) # Jacob Miller, rated 5
+    expect(preview.unchanged).to eq(1) # Jacob Miller
 
     expect { expect(publication.publish!).to be(true) }.to change(SalaryHistory, :count).by(14)
     expect(cycle.reload.status).to eq("raised")
@@ -136,7 +137,7 @@ RSpec.describe RoundPublication do
     title = latest("Aarav Sharma").job_title
     create(:salary_history, employee: aarav, job_title: title, annual_salary: 2_000_000, added_on: cycle.raise_effective_on, reason: "annual_raise")
     publication.publish!
-    jacob = person["Jacob Miller"] # rated 5: a 0% raise, not set aside
+    jacob = person["Jacob Miller"] # a 0% raise, not set aside
     create(:salary_history, employee: jacob, job_title: latest("Jacob Miller").job_title, annual_salary: 200_000,
                             added_on: cycle.raise_effective_on, reason: "annual_raise")
 

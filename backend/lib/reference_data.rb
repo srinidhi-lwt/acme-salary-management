@@ -25,9 +25,8 @@ module ReferenceData
     "Finance" => [ "Accountant", "Finance Manager", "Finance Head" ]
   }.freeze
 
-  # The rating scale, out of 10, as Performance management sends it.
+  # The rating scale, 6 to 10 out of 10, as Performance management sends it.
   RATING_LEVELS = [
-    [ 5, "Did not meet expectations" ],
     [ 6, "Below expectations" ],
     [ 7, "Met some expectations" ],
     [ 8, "Met all expectations" ],

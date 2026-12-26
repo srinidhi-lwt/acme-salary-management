@@ -45,11 +45,11 @@ module SampleData
 
   # Ratings, as Performance management sends them. Only people rated 8 or
   # more can be promoted.
-  RATING_WEIGHTS = { 5 => 4, 6 => 8, 7 => 23, 8 => 38, 9 => 20, 10 => 7 }.freeze
+  RATING_WEIGHTS = { 6 => 12, 7 => 23, 8 => 38, 9 => 20, 10 => 7 }.freeze
   PROMOTED_RATING_WEIGHTS = { 8 => 45, 9 => 38, 10 => 17 }.freeze
   # What past rounds gave for each rating; a promotion adds 5 more. Rules
   # for these raised cycles are not seeded: HR adds rules from the app.
-  PAST_RAISE_PERCENT = { 5 => 0, 6 => 5, 7 => 7, 8 => 10, 9 => 14, 10 => 18 }.freeze
+  PAST_RAISE_PERCENT = { 6 => 5, 7 => 7, 8 => 10, 9 => 14, 10 => 18 }.freeze
   PROMOTION_EXTRA_PERCENT = 5
   # Variable pay and RSUs past rounds gave the top rating: fixed amounts in
   # each country's money (one rule override per country). Variable pay is
@@ -171,6 +171,8 @@ module SampleData
         SalaryHistory.without_guard { SalaryHistory.delete_all }
         Employee.delete_all
         ReviewCycle.delete_all
+        # A rating the scale no longer has.
+        RatingLevel.where.not(score: ReferenceData::RATING_LEVELS.map(&:first)).delete_all
         reset_id_sequences
         ReviewCycle.insert_all!(kept_cycles) if kept_cycles.any?
         employees.each_slice(BATCH_SIZE) { |batch| Employee.insert_all!(batch) }

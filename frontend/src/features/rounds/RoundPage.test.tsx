@@ -18,11 +18,11 @@ const page: Page = {
   round: {
     rated: 7847, in_round: 7617, not_rated: 12, promoted: 931, left_out: { on_notice: 4, too_new: 226 }, contractors: 1052,
     joined_before: '2026-10-01', notice_days: 60,
-    by_country: [{ country_id: 2, people: 7617, by_score: { 5: 17, 9: 7600 } }],
-    by_department: [{ department_id: 1, people: 7617, by_score: { 5: 17, 9: 7600 } }],
+    by_country: [{ country_id: 2, people: 7617, by_score: { 6: 17, 9: 7600 } }],
+    by_department: [{ department_id: 1, people: 7617, by_score: { 6: 17, 9: 7600 } }],
   },
   rules: null,
-  rating_levels: [{ id: 1, score: 5, label: 'Did not meet expectations' }, { id: 5, score: 9, label: 'Beyond expectations' }],
+  rating_levels: [{ id: 1, score: 6, label: 'Below expectations' }, { id: 5, score: 9, label: 'Beyond expectations' }],
   countries: [{ id: 1, name: 'Canada' }, { id: 2, name: 'India' }],
   departments: [{ id: 1, name: 'Engineering' }, { id: 2, name: 'Sales' }],
 }
@@ -105,7 +105,7 @@ describe('Appraisal cycles', () => {
     expect(within(inCycle).getAllByRole('row')[1]).toHaveTextContent('Canada000')
     await userEvent.click(screen.getByText('By department'))
     const rows = within(inCycle).getAllByRole('row')
-    expect(rows[0]).toHaveTextContent('DepartmentRated 5Rated 9People')
+    expect(rows[0]).toHaveTextContent('DepartmentRated 6Rated 9People')
     expect(rows[1]).toHaveTextContent('Engineering177,6007,617')
     expect(rows[2]).toHaveTextContent('Sales000')
     expect(rows[3]).toHaveTextContent('All departments177,6007,617')

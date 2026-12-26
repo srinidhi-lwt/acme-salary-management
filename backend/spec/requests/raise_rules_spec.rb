@@ -10,7 +10,7 @@ RSpec.describe "Raise rules", type: :request do
   let(:india) { Country.find_by!(code: "IN") }
   let(:engineering) { Department.find_by!(name: "Engineering") }
   let(:default) do
-    { 5 => [ 0, nil ], 6 => [ 5, nil ], 7 => [ 7, nil ], 8 => [ 10, 5 ], 9 => [ 14, 5 ], 10 => [ 18, 5 ] }.map do |score, (raise, promo)|
+    { 6 => [ 5, nil ], 7 => [ 7, nil ], 8 => [ 10, 5 ], 9 => [ 14, 5 ], 10 => [ 18, 5 ] }.map do |score, (raise, promo)|
       { rating_level_id: level[score].id, raise_percent: raise, promotion_extra_percent: promo }
     end
   end
@@ -24,10 +24,10 @@ RSpec.describe "Raise rules", type: :request do
   end
 
   it "applies a rule set: one batch, by the HR user, and no pay changes" do
-    expect { apply }.to change(RaiseRuleBatch, :count).by(1).and change(RaiseRule, :count).by(288)
+    expect { apply }.to change(RaiseRuleBatch, :count).by(1).and change(RaiseRule, :count).by(240)
 
     expect(response).to have_http_status(:created)
-    expect(response.parsed_body).to include("rules_changed" => 288)
+    expect(response.parsed_body).to include("rules_changed" => 240)
     expect(RaiseRuleBatch.last.created_by).to eq(User.first)
     expect(SalaryHistory.count).to eq(0)
   end
@@ -39,7 +39,7 @@ RSpec.describe "Raise rules", type: :request do
     get "/api/review_cycles/#{cycle.id}/raise_rules"
 
     body = response.parsed_body
-    expect(body["rule_set"]["default"].map { |d| d["raise_percent"] }).to eq([ 0.0, 5.0, 7.0, 10.0, 14.0, 18.0 ])
+    expect(body["rule_set"]["default"].map { |d| d["raise_percent"] }).to eq([ 5.0, 7.0, 10.0, 14.0, 18.0 ])
     expect(body["rule_set"]["exceptions"].map { |e| e.except("added") })
       .to eq([ exception.stringify_keys.merge("raise_percent" => 16.0, "promotion_extra_percent" => 6.0,
                                               "rsu_amount" => 300_000.0, "variable_pay_amount" => nil) ])
@@ -83,7 +83,7 @@ RSpec.describe "Raise rules", type: :request do
   end
 
   it "says what is wrong, by default rating and by exception" do
-    apply(exceptions: [ exception.merge(country_ids: [], variable_pay_amount: 1_000) ], default: default.first(5))
+    apply(exceptions: [ exception.merge(country_ids: [], variable_pay_amount: 1_000) ], default: default.first(4))
 
     expect(response).to have_http_status(:unprocessable_content)
     body = response.parsed_body

@@ -35,7 +35,7 @@ Pay history became add-only, and the database now enforces it.
 **The appraisal cycle**
 > If you have 5 countries tell me how many countries we have, how many departments we have, and how a person can keep adding a rule for every tile. Just calculate how many tiles there are.
 
-288, so the first design was dropped for one default plus a few overrides.
+288 at the time, so the first design was dropped for one default plus a few overrides.
 
 > What if there is an error in between? Will it roll back everything? Check this for 15,000 people.
 

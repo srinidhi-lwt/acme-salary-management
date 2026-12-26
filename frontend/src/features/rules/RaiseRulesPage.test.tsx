@@ -35,7 +35,7 @@ const batch = (id: number, set: RuleSet, over: Partial<RuleBatch> = {}): RuleBat
 const page = (cycle: ReviewCycleSummary, batches: RuleBatch[] = [], previous: Page['previous'] = null): Page => ({
   review_cycle: cycle,
   rating_levels: [
-    { id: 1, score: 5, out_of: 10, label: 'Did not meet expectations', promotion_allowed: false },
+    { id: 1, score: 6, out_of: 10, label: 'Below expectations', promotion_allowed: false },
     { id: 3, score: 7, out_of: 10, label: 'Met some expectations', promotion_allowed: false },
     { id: 5, score: 9, out_of: 10, label: 'Beyond expectations', promotion_allowed: true },
   ],
@@ -142,21 +142,21 @@ describe('Appraisal rules page', () => {
     expect(screen.queryByText('Rule overrides')).not.toBeInTheDocument()
     await userEvent.click(openDefault)
     // One sentence per rating, like the overrides; no promotion box below 8.
-    expect(screen.getByTestId('default-5')).toHaveTextContent('no promotion at this rating')
+    expect(screen.getByTestId('default-6')).toHaveTextContent('no promotion at this rating')
     expect(screen.getByTestId('default-9')).toHaveTextContent('more if promoted')
-    expect(screen.queryByRole('textbox', { name: 'Rating 5 promotion adds' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Rating 6 promotion adds' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open: Add a rule override' })).toBeInTheDocument()
-    await userEvent.type(screen.getByRole('textbox', { name: 'Rating 5 raise' }), '0')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rating 6 raise' }), '0')
     expect(screen.getByText('Fill in the default for ratings 7 and 9')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Apply rules' })).toBeDisabled()
     expect(posted(fetchMock)).toHaveLength(0)
 
     // × closes the default and clears what was typed.
     await userEvent.click(screen.getByRole('button', { name: 'Close: Default rule' }))
-    expect(screen.queryByRole('textbox', { name: 'Rating 5 raise' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Rating 6 raise' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Open: Add a rule override' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Open: Add the default rule' }))
-    expect(screen.getByRole('textbox', { name: 'Rating 5 raise' })).toHaveValue('')
+    expect(screen.getByRole('textbox', { name: 'Rating 6 raise' })).toHaveValue('')
   })
 
   it('opens a rule override with + and closes it with ×, clearing it', async () => {
@@ -283,7 +283,7 @@ describe('Appraisal rules page', () => {
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Germany' }))
     const rows = within(screen.getByTestId('review-Germany')).getAllByRole('row').slice(1)
     expect(rows.map((r) => r.textContent)).toEqual([
-      '5every department0%–––',
+      '6every department0%–––',
       '7every department7%–––',
       '9every department14%+5%––',
       'Engineering16%+5%––',
@@ -319,8 +319,8 @@ describe('Appraisal rules page', () => {
     fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
     renderWithProviders(<RaiseRulesPage />)
 
-    await pickOverride({ ratings: [5], countries: ['Germany'], rsu: '5000' })
-    expect(screen.getByTestId('impact')).toHaveTextContent("Rating 5 gets no raise, so it can't get RSUs or variable pay")
+    await pickOverride({ ratings: [6], countries: ['Germany'], rsu: '5000' })
+    expect(screen.getByTestId('impact')).toHaveTextContent("Rating 6 gets no raise, so it can't get RSUs or variable pay")
     expect(screen.getByRole('button', { name: '+ Add rule override' })).toBeDisabled()
   })
 

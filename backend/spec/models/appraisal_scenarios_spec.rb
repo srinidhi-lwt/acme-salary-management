@@ -4,20 +4,22 @@ require "rails_helper"
 # our own (the app takes any): what each person gets from publishing a
 # cycle, part by part, and from which rule.
 #
-#   Default: 5 → no raise · 6 → 4% · 7 → 6% · 8 → 11% (+6% if promoted)
+#   Default: 6 → 4% · 7 → 6% · 8 → 11% (+6% if promoted)
 #            9 → 16% (+6% if promoted) · 10 → 22% (+6% if promoted)
 #   Override 1: rated 10 in India gets ₹4,00,000 variable pay and ₹3,00,000 RSUs
 #   Override 2: rated 10 in the United States gets $9,000 variable pay and $12,000 RSUs
+#   Override 3: rated 6 in the United States gets no raise
 RSpec.describe "Appraisal scenarios" do
   before do
     ReferenceData.load!
     SampleData::Generator.new(count: 20, as_of: Date.new(2026, 12, 23), random: Random.new(42), people: PlayPeople::LIST).write!
-    default = { 5 => [ 0, nil ], 6 => [ 4, nil ], 7 => [ 6, nil ], 8 => [ 11, 6 ], 9 => [ 16, 6 ], 10 => [ 22, 6 ] }
+    default = { 6 => [ 4, nil ], 7 => [ 6, nil ], 8 => [ 11, 6 ], 9 => [ 16, 6 ], 10 => [ 22, 6 ] }
               .map { |score, (raise, promo)| { rating_level_id: level[score].id, raise_percent: raise, promotion_extra_percent: promo } }
     overrides = { "IN" => [ 400_000, 300_000 ], "US" => [ 9_000, 12_000 ] }.map do |code, (pay, rsu)|
       { rating_level_ids: [ level[10].id ], country_ids: [ Country.find_by!(code:).id ], department_ids: [],
         variable_pay_amount: pay, rsu_amount: rsu }
     end
+    overrides << { rating_level_ids: [ level[6].id ], country_ids: [ Country.find_by!(code: "US").id ], department_ids: [], raise_percent: 0 }
     expect(RaiseRuleSet.new(review_cycle: cycle, user: User.first, default:, exceptions: overrides).save).to be(true)
     expect(RoundPublication.new(cycle:, user: User.first).publish!).to be(true)
   end
@@ -36,7 +38,7 @@ RSpec.describe "Appraisal scenarios" do
     [ raised.to_f, line.variable_pay_amount&.to_f, line.rsu_amount&.to_f ]
   end
 
-  it "A · rated 5: no raise, no variable pay, no RSUs (no new line)" do
+  it "A · rated 6, with a 0% rule: no raise, no variable pay, no RSUs (no new line)" do
     expect(new_line("Jacob Miller")).to be_nil
   end
 
