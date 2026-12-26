@@ -160,19 +160,19 @@ function ByJobAndYears({ data, department }: { data: PayInsights; department: Pa
   const money = (amount: number) => formatMoneyWords(amount, country.currency)
   return (
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-      <Card title={`Average pay by role · ${department.name}, ${country.name}`} note="Per employee, a year">
+      <Card title={`Average pay per year by job role · ${department.name}, ${country.name}`}>
         <BarRows
-          label="Average pay by role"
+          label="Average pay per year by job role"
           rows={data.by_job
             .filter((job) => job.department_id === department.id)
             .map((job) => ({ key: job.id, name: job.title, employees: job.employees, value: job.average, text: money(job.average) }))}
         />
       </Card>
-      <Card title={`Average pay by years here · ${country.name}`} note="Per employee, a year. Do long-serving employees earn more?">
+      <Card title={`Average pay per year by time at ACME · ${country.name}`} note="Do long-serving employees earn more?">
         <BarRows
-          label="Average pay by years here"
+          label="Average pay per year by time at ACME"
           rows={data.by_years.map((y) => ({
-            key: y.years, name: y.years, employees: y.employees, value: y.average ?? 0, text: y.average === null ? '—' : money(y.average),
+            key: y.years, name: `${y.years} ${y.years === 'Under 1' ? 'year' : 'years'}`, employees: y.employees, value: y.average ?? 0, text: y.average === null ? '—' : money(y.average),
           }))}
         />
       </Card>
@@ -199,15 +199,17 @@ function Faded({ when, children }: { when: boolean; children: ReactNode }) {
   )
 }
 
-function Card({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+function Card({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <Paper withBorder radius="md" p="md" component="section" aria-label={title}>
-      <Title order={3} fz={17}>
+      <Title order={3} fz={17} mb={note ? undefined : 'xs'}>
         {title}
       </Title>
-      <Text size="sm" c="dimmed" mb="xs">
-        {note}
-      </Text>
+      {note && (
+        <Text size="sm" c="dimmed" mb="xs">
+          {note}
+        </Text>
+      )}
       {children}
     </Paper>
   )
