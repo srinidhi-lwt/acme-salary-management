@@ -19,8 +19,8 @@ RSpec.describe "Raise rules", type: :request do
       raise_percent: 16, promotion_extra_percent: 6, rsu_amount: 300_000 }
   end
 
-  def apply(cycle_id = cycle.id, exceptions: [ exception ], default: self.default)
-    post "/api/review_cycles/#{cycle_id}/raise_rule_batches", params: { default:, exceptions: }, as: :json
+  def apply(cycle_id = cycle.id, exceptions: [ exception ], default: self.default, countries: [])
+    post "/api/review_cycles/#{cycle_id}/raise_rule_batches", params: { default:, countries:, exceptions: }, as: :json
   end
 
   it "applies a rule set: one batch, by the HR user, and no pay changes" do
@@ -65,6 +65,20 @@ RSpec.describe "Raise rules", type: :request do
       { "by" => "Arjun Rao", "at" => "2026-12-20T10:00:00+05:30" },
       { "by" => "Meera Iyer", "at" => "2026-12-10T10:00:00+05:30" }
     ])
+  end
+
+  it "keeps what a country changes, and says who last changed that country" do
+    india_nine = { country_id: india.id, rating_level_id: level[9].id, raise_percent: 16 }
+    travel_to(Time.zone.parse("2026-12-01 10:00")) { apply(countries: [ india_nine ]) }
+    travel_to(Time.zone.parse("2026-12-10 10:00")) { apply(countries: [ india_nine ], exceptions: []) }
+
+    get "/api/review_cycles/#{cycle.id}/raise_rules"
+
+    expect(response.parsed_body["rule_set"]["countries"]).to eq([
+      { "country_id" => india.id, "rating_level_id" => level[9].id, "raise_percent" => 16.0, "promotion_extra_percent" => nil,
+        "added" => { "by" => "Meera Iyer", "at" => "2026-12-01T10:00:00+05:30" } }
+    ])
+    expect(response.parsed_body["rule_set"]["exceptions"]).to eq([])
   end
 
   it "offers the previous cycle's rule set to start from" do

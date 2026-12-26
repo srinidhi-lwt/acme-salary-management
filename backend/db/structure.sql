@@ -293,7 +293,7 @@ CREATE TABLE public.raise_rule_lines (
     created_at timestamp(6) without time zone NOT NULL,
     variable_pay_amount numeric(14,2),
     rsu_amount numeric(14,2),
-    CONSTRAINT raise_rule_line_kind_allowed CHECK (((kind)::text = ANY ((ARRAY['default'::character varying, 'exception'::character varying])::text[]))),
+    CONSTRAINT raise_rule_line_kind_allowed CHECK (((kind)::text = ANY ((ARRAY['default'::character varying, 'country'::character varying, 'exception'::character varying])::text[]))),
     CONSTRAINT raise_rule_line_lists_are_json CHECK (((jsonb_typeof((rating_level_ids)::jsonb) = 'array'::text) AND (jsonb_typeof((country_ids)::jsonb) = 'array'::text) AND (jsonb_typeof((department_ids)::jsonb) = 'array'::text))),
     CONSTRAINT raise_rule_line_promotion_in_range CHECK (((promotion_extra_percent IS NULL) OR ((promotion_extra_percent >= (0)::numeric) AND (promotion_extra_percent <= (100)::numeric)))),
     CONSTRAINT raise_rule_line_raise_in_range CHECK (((raise_percent >= (0)::numeric) AND (raise_percent <= (100)::numeric))),
@@ -1173,6 +1173,7 @@ ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261226190000'),
 ('20261226130000'),
 ('20261225160000'),
 ('20261225150000'),

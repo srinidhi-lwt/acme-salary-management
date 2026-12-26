@@ -1,7 +1,7 @@
 import { Alert, Button, Group, MultiSelect, Paper, Select, Stack, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 
-import type { ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
+import type { Country, ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
 import type { ExceptionDraft } from './ruleSet'
 import {
   andList,
@@ -12,8 +12,7 @@ import {
   extrasWithoutRaise,
   fromDraft,
   needsPromotion,
-  oneCountry,
-  peopleLabel,
+  employeesLabel,
   summarize,
   takenPairs,
   toDraft,
@@ -26,9 +25,11 @@ import { WillGet } from './WillGet'
 type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 
 type Props = {
+  // The country whose tab this is; its lists hold only that country.
+  country: Country
   lists: Lists
   people: Map<string, number>
-  // The rule set as it stands on screen, before this exception.
+  // The country's rules as they stand on screen, before this exception.
   set: RuleSet
   // The exception being changed, or null for a new one.
   editing: number | null
@@ -39,17 +40,18 @@ type Props = {
 // Write an exception by picking each part, as one sentence like the
 // default; see what it would change before adding it. Closed
 // until + opens it; × closes it and clears it (and stops an edit).
-// Changing an override opens it straight away.
-export function ExceptionComposer({ lists, people, set, editing, onSave, onCancel }: Props) {
+// Changing an override opens it straight away. The country is the tab's,
+// so variable pay and RSUs are always there, in its money.
+export function ExceptionComposer({ country, lists, people, set, editing, onSave, onCancel }: Props) {
+  const empty = { ...emptyException, country_ids: [country.id] }
   const [draft, setDraft] = useState<ExceptionDraft>(() =>
-    editing === null ? emptyException : toDraft(set.exceptions[editing]),
+    editing === null ? empty : toDraft(set.exceptions[editing]),
   )
   const [opened, setOpened] = useState(editing !== null)
   const update = (patch: Partial<ExceptionDraft>) => setDraft((d) => ({ ...d, ...patch }))
 
   const { line } = fromDraft(draft, lists)
   const promo = needsPromotion(draft, lists)
-  const country = oneCountry(draft, lists)
   const before = evaluate(set, lists)
   const without = editing === null ? set.exceptions : set.exceptions.filter((_, i) => i !== editing)
   const at = editing ?? without.length
@@ -66,37 +68,28 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
   const options = <T extends { id: number }>(list: T[], label: (x: T) => string) =>
     list.map((x) => ({ value: String(x.id), label: label(x) }))
 
-  // A country and department another override for this rating already
-  // names can't be picked again: greyed out, with the override that has it.
-  // Only once the other one is picked: "every" may still be narrowed, and a
-  // clash left at "every" shows in red below instead.
+  // A department another override for this rating already names can't be
+  // picked again: greyed out, with the override that has it. A clash left
+  // at "every department" shows in red below instead.
   const taken = takenPairs(set.exceptions, draft.rating_level_ids[0], editing)
   const clash = clashes(draft, taken)
-  const pickedCountries = draft.country_ids
-  const pickedDepartments = draft.department_ids
-  const takenBy = (keys: string[]) => keys.map((k) => taken.get(k)).find((i) => i !== undefined)
-  const greyed = <T extends { id: number }>(list: T[], label: (x: T) => string, picked: number[], keys: (id: number) => string[]) =>
-    list.map((x) => {
-      const by = picked.includes(x.id) ? undefined : takenBy(keys(x.id))
-      return by === undefined
-        ? { value: String(x.id), label: label(x) }
-        : { value: String(x.id), label: `${label(x)} · in override ${by + 1}`, disabled: true }
-    })
-  const nameOf = (key: string) => {
-    const [c, d] = key.split('-').map(Number)
-    const country = lists.countries.find((x) => x.id === c)?.name ?? 'every country'
-    const department = lists.departments.find((x) => x.id === d)?.name ?? 'every department'
-    return `${country} · ${department}`
-  }
+  const departments = lists.departments.map((d) => {
+    const by = draft.department_ids.includes(d.id) ? undefined : taken.get(`${country.id}-${d.id}`)
+    return by === undefined
+      ? { value: String(d.id), label: d.name }
+      : { value: String(d.id), label: `${d.name} · in override ${by + 1}`, disabled: true }
+  })
+  const nameOf = (key: string) =>
+    lists.departments.find((d) => d.id === Number(key.split('-')[1]))?.name ?? 'every department'
 
   const save = () => {
     if (!line || !change?.any || clash.length) return
     onSave(line)
-    setDraft(emptyException)
+    setDraft(empty)
     setOpened(false)
   }
   const close = () => {
-    setDraft(emptyException)
+    setDraft(empty)
     setOpened(false)
     onCancel()
   }
@@ -121,7 +114,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
           {draft.rating_level_ids.length > 0 && <WillGet who={draft} was={was} now={now} lists={lists} />}
           <Group gap={10} className={classes.sentence}>
             <span>Everyone rated</span>
-            {/* One rating and one country (or every country) per override; departments can be several. */}
+            {/* One rating per override; departments can be several. */}
             <Select
               aria-label="Rating"
               placeholder="pick a rating"
@@ -131,21 +124,11 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
               onChange={(v) => update({ rating_level_ids: v ? [Number(v)] : [] })}
             />
             <span>in</span>
-            <Select
-              aria-label="Country"
-              placeholder="every country"
-              w={230}
-              data={greyed(lists.countries, (c) => c.name, draft.country_ids, (id) => pickedDepartments.map((d) => `${id}-${d}`))}
-              value={draft.country_ids.length ? String(draft.country_ids[0]) : null}
-              onChange={(v) => update({ country_ids: v ? [Number(v)] : [] })}
-              clearable
-            />
-            <span>and</span>
             <MultiSelect
               aria-label="Departments"
               placeholder="every department"
               w={230}
-              data={greyed(lists.departments, (d) => d.name, draft.department_ids, (id) => pickedCountries.map((c) => `${c}-${id}`))}
+              data={departments}
               value={idList(draft.department_ids)}
               onChange={(v) => update({ department_ids: toIds(v) })}
               clearable
@@ -168,29 +151,19 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
                 </Text>
               )}
             </span>
-            {/* Variable pay and RSUs are amounts in one country's money. */}
-            {country && (
-              <>
-                <Dot />
-                <MoneyInput
-                  label="Variable pay"
-                  placeholder="keep"
-                  currency={country.currency}
-                  value={draft.pay}
-                  onChange={(v) => update({ pay: num(v) })}
-                />
-                <span>variable pay</span>
-                <Dot />
-                <MoneyInput label="RSUs" placeholder="keep" currency={country.currency} value={draft.rsu} onChange={(v) => update({ rsu: num(v) })} />
-                <span>more RSUs</span>
-              </>
-            )}
+            <Dot />
+            <MoneyInput
+              label="Variable pay"
+              placeholder="keep"
+              currency={country.currency}
+              value={draft.pay}
+              onChange={(v) => update({ pay: num(v) })}
+            />
+            <span>variable pay</span>
+            <Dot />
+            <MoneyInput label="RSUs" placeholder="keep" currency={country.currency} value={draft.rsu} onChange={(v) => update({ rsu: num(v) })} />
+            <span>more RSUs</span>
           </Group>
-          {!country && (
-            <Text size="sm" c="dimmed" data-testid="pay-needs-country">
-              Variable pay and RSUs are applicable only for a single country.
-            </Text>
-          )}
         </Stack>
 
         {/* Nothing to say until the override is complete: the sentence above shows it. */}
@@ -212,7 +185,7 @@ export function ExceptionComposer({ lists, people, set, editing, onSave, onCance
           </Alert>
         ) : (
           <Text size="sm" data-testid="impact">
-            Changes the rules for <b>{peopleLabel(change.people)}</b>
+            Changes the rules for <b>{employeesLabel(change.people)}</b>
           </Text>
         )}
 

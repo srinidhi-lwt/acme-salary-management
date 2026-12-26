@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import type { ExceptionLine, RaiseRulesPage, ReviewCycleSummary, RuleSet } from '../../api/raiseRules'
 import {
+  changesIn,
   clashes,
+  countryDraft,
+  countryLines,
   countryRules,
   defaultCycle,
   defaultLines,
@@ -10,7 +13,7 @@ import {
   evaluate,
   extrasWithoutRaise,
   fromDraft,
-  oneRatingEach,
+  oneCountryEach,
   peopleByTile,
   percent,
   rangeLabel,
@@ -47,6 +50,7 @@ const base: RuleSet = {
     { rating_level_id: 3, raise_percent: 14, promotion_extra_percent: 5 },
     { rating_level_id: 4, raise_percent: 18, promotion_extra_percent: 5 },
   ],
+  countries: [],
   exceptions: [],
 }
 
@@ -80,6 +84,30 @@ describe('evaluate', () => {
     expect(tiles.get(tileKey(1, 2, 4))).toMatchObject({ raise: 18, promo: 5, rsu: 0, pay: 500_000, from: 0 })
     expect(tiles.get(tileKey(2, 2, 4))).toMatchObject({ raise: 18, promo: 5, rsu: 0, pay: 0, from: -1 })
     expect(tiles.get(tileKey(1, 1, 3))).toMatchObject({ raise: 14, promo: 5, rsu: 200_000, pay: 0 })
+  })
+})
+
+describe('what a country changes', () => {
+  const typed = { '1-3': { raise: 16, promo: '' }, '1-2': { raise: 10, promo: 7 }, '2-1': { raise: '', promo: '' } } as const
+  const draft = Object.fromEntries(base.default.map((d) => [d.rating_level_id, { raise: d.raise_percent, promo: d.promotion_extra_percent ?? ('' as const) }]))
+
+  it('keeps only what differs from the default', () => {
+    const lines = countryLines(typed, draft, lists)
+    expect(lines).toEqual([
+      { country_id: 1, rating_level_id: 2, raise_percent: null, promotion_extra_percent: 7 },
+      { country_id: 1, rating_level_id: 3, raise_percent: 16, promotion_extra_percent: null },
+    ])
+    expect(countryDraft(lines)['1-3']).toEqual({ raise: 16, promo: '' })
+    expect(changesIn({ ...base, countries: lines, exceptions: [ex({ country_ids: [1] })] }, 1)).toBe(3)
+    expect(sameRuleSet({ ...base, countries: lines }, base)).toBe(false)
+  })
+
+  it('wins over the default in that country, follows it for the rest, and gives way to an override', () => {
+    const higher = base.default.map((d) => (d.rating_level_id === 3 ? { ...d, raise_percent: 15, promotion_extra_percent: 6 } : d))
+    const tiles = evaluate({ default: higher, countries: countryLines(typed, draft, lists), exceptions: [ex({ country_ids: [1], department_ids: [2], raise_percent: 18, promotion_extra_percent: null })] }, lists)
+    expect(tiles.get(tileKey(1, 1, 3))).toMatchObject({ raise: 16, promo: 6 })
+    expect(tiles.get(tileKey(1, 2, 3))).toMatchObject({ raise: 18, promo: 6 })
+    expect(tiles.get(tileKey(2, 1, 3))).toMatchObject({ raise: 15, promo: 6 })
   })
 })
 
@@ -190,13 +218,12 @@ describe('summarize', () => {
     const tiles = evaluate(set, lists)
     // Rated 10 in India, Engineering: 12% from override 2, +8% from 3, pay from 1.
     expect(summarize(tiles, { rating_level_ids: [4], country_ids: [1], department_ids: [1] }, lists)).toEqual({
-      raise: { low: 12, high: 12 }, promo: { low: 8, high: 8 }, rsu: { low: 0, high: 0 }, pay: { low: 500000, high: 500000 }, currencies: ['INR'],
+      raise: { low: 12, high: 12 }, promo: { low: 8, high: 8 }, rsu: { low: 0, high: 0 }, pay: { low: 500000, high: 500000 },
     })
     // Rated 7 to 10 in every country: promotion only where it can apply.
     const all = summarize(tiles, { rating_level_ids: [1, 2, 3, 4], country_ids: [], department_ids: [] }, lists)
     expect(all.raise).toEqual({ low: 7, high: 18 })
     expect(all.promo).toEqual({ low: 5, high: 8 })
-    expect(all.currencies).toEqual(['INR', 'EUR', 'GBP'])
     expect(rangeLabel(all.raise!, percent)).toBe('7–18%')
     expect(rangeLabel({ low: 12, high: 12 }, percent)).toBe('12%')
   })
@@ -206,14 +233,21 @@ describe('summarize', () => {
   })
 })
 
-describe('oneRatingEach', () => {
+describe('oneCountryEach', () => {
   it('splits an older override for several ratings and countries into one each, with the same raises', () => {
     const old = ex({ rating_level_ids: [3, 4], country_ids: [1, 2], department_ids: [1], raise_percent: 16 })
-    const split = oneRatingEach([old])
-    expect(split.map((l) => [l.rating_level_ids, l.country_ids])).toEqual([[[3], [1]], [[3], [2]], [[4], [1]], [[4], [2]]])
-    expect(oneRatingEach([ex({ country_ids: [] })])[0].country_ids).toEqual([])
+    const split = oneCountryEach([old], lists.countries)
+    expect(split.map((l) => [l.rating_level_ids, l.country_ids])).toEqual([[[3], [1]], [[4], [1]], [[3], [2]], [[4], [2]]])
     const raises = (set: RuleSet) => [...evaluate(set, lists).values()].map(({ from: _from, ...rest }) => rest)
     expect(raises({ ...base, exceptions: split })).toEqual(raises({ ...base, exceptions: [old] }))
+  })
+
+  it('puts an older override for every country in each country’s tab, with the same raises', () => {
+    const old = [ex({ country_ids: [], department_ids: [2], raise_percent: 15 }), ex({ country_ids: [2], raise_percent: 11 })]
+    const split = oneCountryEach(old, lists.countries)
+    expect(split.map((l) => [l.country_ids, l.raise_percent])).toEqual([[[1], 15], [[2], 15], [[2], 11], [[3], 15]])
+    const raises = (exceptions: ExceptionLine[]) => [...evaluate({ ...base, exceptions }, lists).values()].map((t) => t.raise)
+    expect(raises(split)).toEqual(raises(old))
   })
 })
 

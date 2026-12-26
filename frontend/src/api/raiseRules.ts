@@ -41,6 +41,17 @@ export type DefaultLine = {
   variable_pay_amount?: null
 }
 
+// What one country changes in the default for a rating, for every
+// department. Only what it changes (null = follow the default).
+export type CountryLine = {
+  country_id: number
+  rating_level_id: number
+  raise_percent: number | null
+  promotion_extra_percent: number | null
+  // Who last changed this country's own numbers, and when.
+  added?: Added
+}
+
 // An override of the default. An empty country or department list means
 // every one. It sets only the parts it names (null = keep what comes
 // before); a later override wins where they overlap. RSUs and variable pay
@@ -61,7 +72,7 @@ export type ExceptionLine = {
 // The Apply a rule first came in, unchanged since.
 export type Added = { by: string; at: string }
 
-export type RuleSet = { default: DefaultLine[]; exceptions: ExceptionLine[] }
+export type RuleSet = { default: DefaultLine[]; countries: CountryLine[]; exceptions: ExceptionLine[] }
 
 // One Apply: the whole rule set as it stood then.
 export type RuleBatch = RuleSet & {
@@ -100,6 +111,7 @@ export function fetchRaiseRules(cycleId: number) {
 // Saves the whole rule set as one batch, and a rule for each country,
 // department and rating whose raise changes. Nothing else: no pay changes.
 export function applyRuleSet(cycleId: number, ruleSet: RuleSet) {
-  const body = { default: ruleSet.default, exceptions: ruleSet.exceptions.map((line) => ({ ...line, added: undefined })) }
+  const unsigned = <T extends { added?: Added }>(line: T) => ({ ...line, added: undefined })
+  const body = { default: ruleSet.default, countries: ruleSet.countries.map(unsigned), exceptions: ruleSet.exceptions.map(unsigned) }
   return postJson<{ batch_id: number }>(`/api/review_cycles/${cycleId}/raise_rule_batches`, body)
 }

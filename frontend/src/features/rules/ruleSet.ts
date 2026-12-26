@@ -1,4 +1,5 @@
 import type {
+  CountryLine,
   DefaultLine,
   ExceptionLine,
   RaiseRulesPage,
@@ -13,7 +14,7 @@ type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 // RSUs and variable pay (amounts in the country's money; 0 = none).
 export type Raise = { raise: number; promo: number | null; rsu: number; pay: number }
 // What one country, department and rating gets, in which money, and the
-// last line that covers it: -1 for the default, else the override's index.
+// last override that covers it: -1 for none, else the override's index.
 export type Tile = Raise & { from: number; currency: string }
 
 export const tileKey = (countryId: number, departmentId: number, levelId: number) =>
@@ -43,21 +44,23 @@ export function covers(line: Who, countryId: number, departmentId: number, level
   )
 }
 
-// Every country, department and rating, from the default and then each
-// override in order: each part comes from the last line that covers the
+// Every country, department and rating, from the default, then what the
+// country changes in it, then each override in order: each part comes from the last line that covers the
 // tile and sets that part. Tiles whose default isn't filled in yet are
 // left out.
 export function evaluate(set: RuleSet, lists: Lists): Map<string, Tile> {
   const out = new Map<string, Tile>()
   const byLevel = new Map(set.default.map((d) => [d.rating_level_id, d]))
+  const byCountry = new Map(set.countries.map((l) => [`${l.country_id}-${l.rating_level_id}`, l]))
   for (const country of lists.countries) {
     for (const department of lists.departments) {
       for (const level of lists.rating_levels) {
         const base = byLevel.get(level.id)
         if (!base) continue
+        const own = byCountry.get(`${country.id}-${level.id}`)
         const tile: Tile = {
-          raise: base.raise_percent,
-          promo: level.promotion_allowed ? (base.promotion_extra_percent ?? 0) : null,
+          raise: own?.raise_percent ?? base.raise_percent,
+          promo: level.promotion_allowed ? (own?.promotion_extra_percent ?? base.promotion_extra_percent ?? 0) : null,
           rsu: 0,
           pay: 0,
           from: -1,
@@ -84,14 +87,14 @@ const same = (a: Raise | undefined, b: Raise | undefined) =>
 // Lowest and highest value of one part over a group of tiles; null when
 // no tile has it (promotion where no picked rating can be promoted).
 export type Range = { low: number; high: number } | null
-export type Summary = { raise: Range; promo: Range; rsu: Range; pay: Range; currencies: string[] }
+export type Summary = { raise: Range; promo: Range; rsu: Range; pay: Range }
 
 const widen = (r: Range, v: number | null): Range =>
   v === null ? r : r ? { low: Math.min(r.low, v), high: Math.max(r.high, v) } : { low: v, high: v }
 
 // What everyone a draft override picks gets, part by part, from these tiles.
 export function summarize(tiles: Map<string, Tile>, who: Who, lists: Lists): Summary {
-  const out: Summary = { raise: null, promo: null, rsu: null, pay: null, currencies: [] }
+  const out: Summary = { raise: null, promo: null, rsu: null, pay: null }
   for (const c of lists.countries)
     for (const d of lists.departments)
       for (const l of lists.rating_levels) {
@@ -102,7 +105,6 @@ export function summarize(tiles: Map<string, Tile>, who: Who, lists: Lists): Sum
         out.promo = widen(out.promo, t.promo)
         out.rsu = widen(out.rsu, t.rsu)
         out.pay = widen(out.pay, t.pay)
-        if (!out.currencies.includes(t.currency)) out.currencies.push(t.currency)
       }
   return out
 }
@@ -165,8 +167,8 @@ export function peopleByTile(rated: RaiseRulesPage['rated']): Map<string, number
   return new Map(rated.map((r) => [tileKey(r.country_id, r.department_id, r.rating_level_id), r.people]))
 }
 
-export function peopleLabel(people: number): string {
-  return people === 1 ? '1 person' : `${people.toLocaleString('en-IN')} people`
+export function employeesLabel(count: number): string {
+  return count === 1 ? '1 employee' : `${count.toLocaleString('en-IN')} employees`
 }
 
 // For each exception, how many of its tiles later exceptions replace,
@@ -233,6 +235,52 @@ export function defaultLines(draft: DefaultDraft, levels: RatingLevel[]) {
     })
   }
   return { lines, missing }
+}
+
+// What countries change in the default, as typed: "country-rating" keys.
+// An empty box follows the default.
+export type CountryDraft = Record<string, { raise: number | ''; promo: number | '' }>
+
+export const countryKey = (countryId: number, levelId: number) => `${countryId}-${levelId}`
+
+export const countryDraft = (lines: CountryLine[]): CountryDraft =>
+  Object.fromEntries(
+    lines.map((l) => [
+      countryKey(l.country_id, l.rating_level_id),
+      { raise: l.raise_percent ?? '', promo: l.promotion_extra_percent ?? '' },
+    ]),
+  )
+
+// The country lines typed: only the parts that differ from the default.
+export function countryLines(draft: CountryDraft, defaults: DefaultDraft, lists: Lists): CountryLine[] {
+  const differs = (own: number | '', base: number | '') => (own === '' || own === base ? null : own)
+  return lists.countries.flatMap((c) =>
+    lists.rating_levels.flatMap((l) => {
+      const own = draft[countryKey(c.id, l.id)]
+      if (!own) return []
+      const raise = differs(own.raise, defaults[l.id].raise)
+      const promo = l.promotion_allowed ? differs(own.promo, defaults[l.id].promo) : null
+      if (raise === null && promo === null) return []
+      return [{ country_id: c.id, rating_level_id: l.id, raise_percent: raise, promotion_extra_percent: promo }]
+    }),
+  )
+}
+
+// One country's part of a rule set: its own numbers and its overrides.
+export const forCountry = (set: RuleSet, countryId: number): RuleSet => ({
+  ...set,
+  countries: set.countries.filter((l) => l.country_id === countryId),
+  exceptions: set.exceptions.filter((l) => l.country_ids.includes(countryId)),
+})
+
+// The place of a country's override on the page; its number counts within the country.
+export const overrideId = (countryId: number, index: number) => `rule-override-${countryId}-${index + 1}`
+
+// How many numbers a country changes, and overrides it has.
+export function changesIn(set: RuleSet, countryId: number): number {
+  const own = forCountry(set, countryId)
+  const numbers = own.countries.flatMap((l) => [l.raise_percent, l.promotion_extra_percent]).filter((v) => v !== null)
+  return numbers.length + own.exceptions.length
 }
 
 // An override as it is being written. An empty box means keep.
@@ -314,11 +362,18 @@ const plainDefault = (lines: RuleSet['default']) =>
 export const sameDefault = (a: RuleSet['default'] | undefined, b: RuleSet['default']) =>
   !!a && JSON.stringify(plainDefault(a)) === JSON.stringify(plainDefault(b))
 
+const sameCountries = (a: CountryLine[], b: CountryLine[]) => {
+  const parts = (lines: CountryLine[]) =>
+    lines.map((l) => [l.country_id, l.rating_level_id, l.raise_percent, l.promotion_extra_percent])
+  return JSON.stringify(parts(a)) === JSON.stringify(parts(b))
+}
+
 // The same lines, in the same order?
 export function sameRuleSet(a: RuleSet | null, b: RuleSet): boolean {
   if (!a) return false
   return (
     sameDefault(a.default, b.default) &&
+    sameCountries(a.countries, b.countries) &&
     a.exceptions.length === b.exceptions.length &&
     a.exceptions.every((line, i) => sameLine(line, b.exceptions[i]))
   )
@@ -347,19 +402,26 @@ export function takenPairs(exceptions: ExceptionLine[], ratingId: number | undef
 export const clashes = (who: Who, taken: Map<string, number>) =>
   pairs(who).flatMap((key) => (taken.has(key) ? [{ key, override: taken.get(key)! }] : []))
 
-// Older overrides could name several ratings or countries; now each is for
-// one of each. The same override once per rating and country, in the same
-// place, gives the same raises.
-export const oneRatingEach = (lines: ExceptionLine[]): ExceptionLine[] =>
-  lines.flatMap((line) =>
+// Overrides in the order of the tabs. Only the order within a country
+// matters to what its employees get.
+export const inTabOrder = (lines: ExceptionLine[], countries: { id: number }[]): ExceptionLine[] =>
+  countries.flatMap((c) => lines.filter((line) => line.country_ids.includes(c.id)))
+
+// Older overrides could name several ratings or countries, or every
+// country; now each is for one rating, in one country's tab. The same
+// override once per rating and country gives the same raises.
+export const oneCountryEach = (lines: ExceptionLine[], countries: { id: number }[]): ExceptionLine[] => {
+  const each = lines.flatMap((line) =>
     line.rating_level_ids.flatMap((id) =>
-      (line.country_ids.length ? line.country_ids.map((c) => [c]) : [[]]).map((country_ids) => ({
+      (line.country_ids.length ? line.country_ids : countries.map((c) => c.id)).map((id) => [id]).map((country_ids) => ({
         ...line,
         rating_level_ids: [id],
         country_ids,
       })),
     ),
   )
+  return inTabOrder(each, countries)
+}
 
 // "9 and 10", "8, 9 and 10"
 export function andList(items: string[]): string {

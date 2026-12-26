@@ -57,6 +57,41 @@ RSpec.describe RaiseRuleSet do
     expect(parts(germany, Department.find_by!(name: "Sales"), 10)).to eq([ 18.0, 5.0, 0.0, 0.0 ])
   end
 
+  describe "what a country changes" do
+    let(:sales) { Department.find_by!(name: "Sales") }
+
+    def apply_with(countries, exceptions = [], default: self.default)
+      described_class.new(review_cycle: cycle, user: hr, default:, countries:, exceptions:).tap(&:save)
+    end
+
+    it "wins over the default in that country only, and an override wins over it, wherever each was typed" do
+      set = apply_with([ { country_id: india.id, rating_level_id: level[9].id, raise_percent: 16 } ],
+                       [ exception([ 9 ], 18, countries: [ india ], departments: [ engineering ]) ])
+
+      expect(set.result.batch.lines.map(&:kind)).to eq(%w[default] * 5 + %w[country exception])
+      expect(in_force(india, sales, 9)).to eq([ 16.0, 5.0 ])
+      expect(in_force(india, engineering, 9)).to eq([ 18.0, 5.0 ])
+      expect(in_force(germany, sales, 9)).to eq([ 14.0, 5.0 ])
+    end
+
+    it "keeps only what it changes: the rest follows the default when that changes later" do
+      india_nine = [ { country_id: india.id, rating_level_id: level[9].id, raise_percent: 16, promotion_extra_percent: "" } ]
+      apply_with(india_nine)
+      higher = default.map { |row| row[:rating_level_id] == level[9].id ? row.merge(raise_percent: 15, promotion_extra_percent: 7) : row }
+      apply_with(india_nine, default: higher)
+
+      expect(in_force(india, sales, 9)).to eq([ 16.0, 7.0 ])
+      expect(in_force(germany, sales, 9)).to eq([ 15.0, 7.0 ])
+    end
+
+    it "says which country and rating is wrong, and saves nothing" do
+      set = apply_with([ { country_id: india.id, rating_level_id: level[9].id, raise_percent: 12.345 } ])
+
+      expect(set.errors[:base]).to eq([ "India, rating 9: Raise percent can have at most 2 decimals" ])
+      expect(RaiseRuleBatch.count).to eq(0)
+    end
+  end
+
   it "takes variable pay only in an override for exactly one country" do
     with_pay = default.map { |row| row.merge(variable_pay_amount: 100) }
     two = { rating_level_ids: [ level[10].id ], country_ids: [ india.id, germany.id ], department_ids: [], variable_pay_amount: 100 }

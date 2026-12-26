@@ -1,5 +1,4 @@
 import {
-  ActionIcon,
   Alert,
   Badge,
   Button,
@@ -8,6 +7,7 @@ import {
   Select,
   Skeleton,
   Stack,
+  Tabs,
   Text,
   Title,
 } from '@mantine/core'
@@ -18,32 +18,37 @@ import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import type { ExceptionLine, RaiseRulesPage as Page, RuleSet } from '../../api/raiseRules'
 import { applyRuleSet, fetchRaiseRules, fetchReviewCycles } from '../../api/raiseRules'
+import { currencySymbol } from '../../lib/format'
 import { Link } from '../../lib/Link'
-import { ExceptionComposer } from './ExceptionComposer'
+import { CountryRules } from './CountryRules'
 import { ReviewRules } from './ReviewRules'
 import { RuleAudit } from './RuleAudit'
 import { CycleNotes } from './CycleNotes'
-import { ExceptionSentence } from './RuleWords'
 import { Dot, GivenSentence, PercentInput, RatingWho } from './DefaultRow'
 import classes from './DefaultRow.module.css'
-import type { DefaultDraft } from './ruleSet'
+import type { CountryDraft, DefaultDraft } from './ruleSet'
 import { OpenCloseButton } from './OpenCloseButton'
 import {
   andList,
+  changesIn,
+  countryDraft,
+  countryLines,
   defaultCycle,
   defaultDraft,
   defaultLines,
   diff,
+  employeesLabel,
   evaluate,
-  oneRatingEach,
+  forCountry,
+  inTabOrder,
+  oneCountryEach,
   peopleByTile,
-  peopleLabel,
-  replacedBy,
   sameRuleSet,
 } from './ruleSet'
 
 // The raise for each rating in a review cycle: a default for every country
-// and department, and exceptions to it. Applying saves the rule set; no
+// and department, then one tab per country for what that country changes
+// and its overrides. Applying saves the rule set; no
 // pay changes. Earlier cycles show how their rounds were set.
 export function RaiseRulesPage() {
   const cycles = useQuery({ queryKey: ['review-cycles'], queryFn: fetchReviewCycles })
@@ -107,18 +112,31 @@ export function RaiseRulesPage() {
 type ServerErrors = { base: string[]; default: Record<string, string[]>; exceptions: Record<string, string[]> }
 const noErrors: ServerErrors = { base: [], default: {}, exceptions: {} }
 
+// No rules yet.
+const nothing: RuleSet = { default: [], countries: [], exceptions: [] }
+
 function CycleRules({ page }: { page: Page }) {
   const cycle = page.review_cycle
   const draft = cycle.status === 'draft'
   const queryClient = useQueryClient()
   const [defaults, setDefaults] = useState<DefaultDraft>(() => defaultDraft(page.rule_set, page.rating_levels))
-  const [exceptions, setExceptions] = useState<ExceptionLine[]>(() => page.rule_set?.exceptions ?? [])
-  const [editing, setEditing] = useState<number | null>(null)
+  // Every override sits in one country's tab, older ones too.
+  const perCountry = <T extends RuleSet>(from: T): T => ({ ...from, exceptions: oneCountryEach(from.exceptions, page.countries) })
+  const inForce = page.rule_set && perCountry(page.rule_set)
+  const [countries, setCountries] = useState<CountryDraft>(() => countryDraft(page.rule_set?.countries ?? []))
+  const [exceptions, setExceptions] = useState<ExceptionLine[]>(() => inForce?.exceptions ?? [])
+  // Countries that have their own rules, or were opened with Import. One
+  // that ends up changing nothing isn't saved: it still uses the default.
+  const withRules = (from: RuleSet) => page.countries.map((c) => c.id).filter((id) => changesIn(from, id) > 0)
+  const [imported, setImported] = useState<number[]>(() => (inForce ? withRules(inForce) : []))
+  const [tab, setTab] = useState('default')
   // A rule picked in the audit: scrolled to and lit up for a moment.
   const [flash, setFlash] = useState<string | null>(null)
-  const pick = (id: string) => {
-    document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  const pick = (inTab: string, id: string) => {
+    setTab(inTab)
     setFlash(id)
+    // Once its tab is on the page.
+    window.setTimeout(() => document.getElementById(id)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }))
     window.setTimeout(() => setFlash((current) => (current === id ? null : current)), 1600)
   }
   // The default opens with its + button on a new draft; once rules are
@@ -130,17 +148,17 @@ function CycleRules({ page }: { page: Page }) {
 
   const people = peopleByTile(page.rated)
   const { lines, missing } = defaultLines(defaults, page.rating_levels)
-  const set: RuleSet = { default: lines, exceptions }
-  const pending = diff(page.rule_set ? evaluate(page.rule_set, page) : new Map(), evaluate(set, page), people)
-  const changed = !sameRuleSet(page.rule_set, set)
-  const overlaps = replacedBy(exceptions, page)
-  const nothingTyped = lines.length === 0 && exceptions.length === 0
+  const set: RuleSet = { default: lines, countries: countryLines(countries, defaults, page), exceptions }
+  const pending = diff(inForce ? evaluate(inForce, page) : new Map(), evaluate(set, page), people)
+  const changed = !sameRuleSet(inForce, set)
+  const nothingTyped = lines.length === 0 && set.countries.length === 0 && exceptions.length === 0
 
   const startFrom = (from: RuleSet) => {
     setDefaultOpen(true)
     setDefaults(defaultDraft(from, page.rating_levels))
-    setExceptions(oneRatingEach(from.exceptions))
-    setEditing(null)
+    setCountries(countryDraft(from.countries))
+    setExceptions(perCountry(from).exceptions)
+    setImported(withRules(perCountry(from)))
   }
 
   const apply = useMutation({
@@ -158,6 +176,10 @@ function CycleRules({ page }: { page: Page }) {
           default: fields.default ?? {},
           exceptions: fields.exceptions ?? {},
         })
+        // Show the tab with the first problem.
+        const line = exceptions[Number(Object.keys(fields.exceptions ?? {})[0])]
+        if (Object.keys(fields.default ?? {}).length) setTab('default')
+        else if (line) setTab(String(line.country_ids[0]))
       } else {
         setErrors({ ...noErrors, base: ["Couldn't apply the rules. Please try again."] })
       }
@@ -187,172 +209,132 @@ function CycleRules({ page }: { page: Page }) {
               </Title>
             </Group>
 
-            <Group
-              id="rule-default"
-              justify="space-between"
-              align="center"
-              mb="xs"
-              wrap="nowrap"
-              bg={flash === 'rule-default' ? 'grape.0' : undefined}
-              style={{ borderRadius: 6, transition: 'background-color 300ms' }}
-            >
-              <Text fw={700}>
-                Default · for <b>every country</b> and <b>every department</b>
-              </Text>
-              <Group gap="sm" wrap="nowrap">
-                {draft && !page.rule_set && (
-                  <OpenCloseButton
-                    open={defaultOpen}
-                    label={defaultOpen ? 'Close: Default rule' : 'Open: Add the default rule'}
-                    onClick={() => {
-                      // × clears what was typed, overrides too; nothing was applied yet.
-                      if (defaultOpen) {
-                        setDefaults(defaultDraft(null, page.rating_levels))
-                        setExceptions([])
-                        setEditing(null)
-                      }
-                      setDefaultOpen(!defaultOpen)
-                    }}
-                  />
+            <Tabs value={tab} onChange={(value) => value && setTab(value)} keepMounted={false}>
+              <Tabs.List mb="md" className={classes.tabs} aria-label="Rules for">
+                <CountryTab value="default" name="Default" note="every country" />
+                {page.countries.map((c) => {
+                  const count = changesIn(set, c.id)
+                  return (
+                    <CountryTab
+                      key={c.id}
+                      value={String(c.id)}
+                      name={`${c.name} ${currencySymbol(c.currency).trim()}`}
+                      note={count === 0 ? 'uses the default' : count === 1 ? '1 change' : `${count} changes`}
+                      changed={count > 0}
+                      // A country starts from the default.
+                      disabled={!defaultOpen}
+                    />
+                  )
+                })}
+              </Tabs.List>
+              <Tabs.Panel value="default">
+                <Group
+                  id="rule-default"
+                  justify="space-between"
+                  align="center"
+                  mb="xs"
+                  wrap="nowrap"
+                  bg={flash === 'rule-default' ? 'grape.0' : undefined}
+                  style={{ borderRadius: 6, transition: 'background-color 300ms' }}
+                >
+                  <Text fw={700}>
+                    Default · for <b>every country</b> and <b>every department</b>
+                  </Text>
+                  <Group gap="sm" wrap="nowrap">
+                    {draft && !page.rule_set && (
+                      <OpenCloseButton
+                        open={defaultOpen}
+                        label={defaultOpen ? 'Close: Default rule' : 'Open: Add the default rule'}
+                        onClick={() => {
+                          // × clears what was typed, overrides too; nothing was applied yet.
+                          if (defaultOpen) {
+                            setDefaults(defaultDraft(null, page.rating_levels))
+                            setCountries({})
+                            setExceptions([])
+                            setImported([])
+                          }
+                          setDefaultOpen(!defaultOpen)
+                        }}
+                      />
+                    )}
+                  </Group>
+                </Group>
+                {defaultOpen && (
+                  <Stack gap={0} aria-label="Default by rating">
+                    {page.rating_levels.map((level, index) => {
+                      const value = defaults[level.id]
+                      const problems = errors.default[String(level.score)]
+                      const set = (key: 'raise' | 'promo') => (v: string | number) =>
+                        setDefaults({ ...defaults, [level.id]: { ...value, [key]: v === '' ? '' : Number(v) } })
+                      return (
+                        <div key={level.id} data-testid={`default-${level.score}`} className={classes.row}>
+                          <RatingWho level={level} index={index} />
+                          {draft ? (
+                            <Group gap={10} className={classes.sentence}>
+                              <span>gets</span>
+                              <PercentInput label={`Rating ${level.score} raise`} value={value.raise} onChange={set('raise')} bold />
+                              <span>raise</span>
+                              <Dot />
+                              <span className={classes.promo}>
+                                {level.promotion_allowed ? (
+                                  <>
+                                    <PercentInput label={`Rating ${level.score} promotion adds`} prefix="+" value={value.promo} onChange={set('promo')} />
+                                    <span>more if promoted</span>
+                                  </>
+                                ) : (
+                                  <Text component="span" size="sm" c="dimmed">
+                                    no promotion at this rating
+                                  </Text>
+                                )}
+                              </span>
+                            </Group>
+                          ) : (
+                            value.raise !== '' && (
+                              <GivenSentence
+                                raise={value.raise}
+                                promo={value.promo === '' ? null : value.promo}
+                              />
+                            )
+                          )}
+                          {problems && (
+                            <Text size="xs" c="red" className={classes.problems}>
+                              {problems.join(' · ')}
+                            </Text>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </Stack>
                 )}
-              </Group>
-            </Group>
-            {defaultOpen && (
-              <Stack gap={0} aria-label="Default by rating">
-                {page.rating_levels.map((level, index) => {
-                  const value = defaults[level.id]
-                  const problems = errors.default[String(level.score)]
-                  const set = (key: 'raise' | 'promo') => (v: string | number) =>
-                    setDefaults({ ...defaults, [level.id]: { ...value, [key]: v === '' ? '' : Number(v) } })
-                  return (
-                    <div key={level.id} data-testid={`default-${level.score}`} className={classes.row}>
-                      <RatingWho level={level} index={index} />
-                      {draft ? (
-                        <Group gap={10} className={classes.sentence}>
-                          <span>gets</span>
-                          <PercentInput label={`Rating ${level.score} raise`} value={value.raise} onChange={set('raise')} bold />
-                          <span>raise</span>
-                          <Dot />
-                          <span className={classes.promo}>
-                            {level.promotion_allowed ? (
-                              <>
-                                <PercentInput label={`Rating ${level.score} promotion adds`} prefix="+" value={value.promo} onChange={set('promo')} />
-                                <span>more if promoted</span>
-                              </>
-                            ) : (
-                              <Text component="span" size="sm" c="dimmed">
-                                no promotion at this rating
-                              </Text>
-                            )}
-                          </span>
-                        </Group>
-                      ) : (
-                        value.raise !== '' && (
-                          <GivenSentence
-                            raise={value.raise}
-                            promo={value.promo === '' ? null : value.promo}
-                          />
-                        )
-                      )}
-                      {problems && (
-                        <Text size="xs" c="red" className={classes.problems}>
-                          {problems.join(' · ')}
-                        </Text>
-                      )}
-                    </div>
-                  )
-                })}
-              </Stack>
-            )}
-
-
-            {/* Overrides come after the default: they change it for some. */}
-            {defaultOpen && (
-              <>
-            <Text fw={700} mt="xl" mb="xs">
-              Rule overrides
-            </Text>
-            {exceptions.length === 0 ? (
-              <Text c="dimmed">None: the default applies everywhere.</Text>
-            ) : (
-              <Stack gap={0} aria-label="Rule overrides">
-                {exceptions.map((line, index) => {
-                  const overlap = overlaps[index]
-                  const problems = errors.exceptions[String(index)]
-                  const by = andList(overlap.by.map((j) => `Override ${j + 1}`))
-                  return (
-                    <Group
-                      key={index}
-                      id={`rule-override-${index + 1}`}
-                      justify="space-between"
-                      wrap="nowrap"
-                      py="sm"
-                      px="sm"
-                      bg={editing === index ? 'yellow.0' : flash === `rule-override-${index + 1}` ? 'grape.0' : undefined}
-                      style={{ borderTop: '1px solid var(--mantine-color-gray-2)', transition: 'background-color 300ms' }}
-                      data-testid="exception"
-                    >
-                      <div>
-                        <Text fw={700}>Override {index + 1}</Text>
-                        <Text>
-                          <ExceptionSentence line={line} lists={page} />
-                        </Text>
-                        {overlap.replaced > 0 && (
-                          <Text size="xs" c="orange.8" fw={600}>
-                            {overlap.replaced === overlap.total
-                              ? `Fully replaced by ${by}${draft ? ': remove it?' : ''}`
-                              : `Partly replaced by ${by}`}
-                          </Text>
-                        )}
-                        {problems && (
-                          <Text size="xs" c="red">
-                            {problems.join(' · ')}
-                          </Text>
-                        )}
-                      </div>
-                      {draft && (
-                        <Group gap={4} wrap="nowrap">
-                          <Button size="compact-sm" variant="subtle" onClick={() => setEditing(index)}>
-                            Edit
-                          </Button>
-                          <ActionIcon
-                            variant="subtle"
-                            color="red"
-                            onClick={() => {
-                              setExceptions(exceptions.filter((_, i) => i !== index))
-                              setEditing(null)
-                            }}
-                            aria-label={`Remove override ${index + 1}`}
-                          >
-                            ✕
-                          </ActionIcon>
-                        </Group>
-                      )}
-                    </Group>
-                  )
-                })}
-              </Stack>
-            )}
-              </>
-            )}
+              </Tabs.Panel>
+              {page.countries.map((country) => (
+                <Tabs.Panel key={country.id} value={String(country.id)}>
+                  <CountryRules
+                    country={country}
+                    page={page}
+                    draft={draft}
+                    defaults={defaults}
+                    set={forCountry(set, country.id)}
+                    typed={countries}
+                    onType={setCountries}
+                    imported={imported.includes(country.id)}
+                    onImport={() => setImported([...imported, country.id])}
+                    onBackToDefault={() => {
+                      setImported(imported.filter((id) => id !== country.id))
+                      setCountries(Object.fromEntries(Object.entries(countries).filter(([key]) => !key.startsWith(`${country.id}-`))))
+                      setExceptions(exceptions.filter((line) => !line.country_ids.includes(country.id)))
+                    }}
+                    onOverrides={(lines) =>
+                      setExceptions(inTabOrder([...exceptions.filter((line) => !line.country_ids.includes(country.id)), ...lines], page.countries))
+                    }
+                    problems={exceptions.flatMap((line, i) => (line.country_ids.includes(country.id) ? [errors.exceptions[String(i)]] : []))}
+                    people={people}
+                    flash={flash}
+                  />
+                </Tabs.Panel>
+              ))}
+            </Tabs>
           </Paper>
-
-          {draft && defaultOpen && (
-            <ExceptionComposer
-              key={editing ?? 'new'}
-              lists={page}
-              people={people}
-              set={set}
-              editing={editing}
-              onSave={(line) => {
-                setExceptions(
-                  editing === null ? [...exceptions, line] : exceptions.map((l, i) => (i === editing ? line : l)),
-                )
-                setEditing(null)
-              }}
-              onCancel={() => setEditing(null)}
-            />
-          )}
 
           {draft && (
             <Paper
@@ -371,7 +353,7 @@ function CycleRules({ page }: { page: Page }) {
                     </Text>
                   ) : changed ? (
                     <Text fw={600} data-testid="pending">
-                      Not applied yet{pending.people > 0 && ` · changes the rules for ${peopleLabel(pending.people)}`}
+                      Not applied yet{pending.people > 0 && ` · changes the rules for ${employeesLabel(pending.people)}`}
                     </Text>
                   ) : (
                     <Group gap="md">
@@ -391,7 +373,7 @@ function CycleRules({ page }: { page: Page }) {
                 </div>
                 <Group gap="sm">
                   {changed && !nothingTyped && (
-                    <Button variant="default" onClick={() => startFrom(page.rule_set ?? { default: [], exceptions: [] })}>
+                    <Button variant="default" onClick={() => startFrom(inForce ?? nothing)}>
                       Discard changes
                     </Button>
                   )}
@@ -405,7 +387,7 @@ function CycleRules({ page }: { page: Page }) {
         </>
       )}
 
-      <RuleAudit page={page} onPick={pick} />
+      <RuleAudit set={inForce} countries={page.countries} onPick={pick} />
       <ReviewRules
         opened={reviewing}
         cycleName={cycle.name}
@@ -416,5 +398,19 @@ function CycleRules({ page }: { page: Page }) {
         onSave={() => apply.mutate(undefined, { onError: () => setReviewing(false) })}
       />
     </>
+  )
+}
+
+// A tab's name, and under it what that country does with the default.
+function CountryTab({ value, name, note, changed, disabled }: { value: string; name: string; note: string; changed?: boolean; disabled?: boolean }) {
+  return (
+    <Tabs.Tab value={value} disabled={disabled} style={{ flex: 'none' }}>
+      <Text fw={600} size="sm" ta="left">
+        {name}
+      </Text>
+      <Text size="xs" ta="left" c={changed ? 'grape.8' : 'gray.7'} fw={changed ? 600 : undefined}>
+        {note}
+      </Text>
+    </Tabs.Tab>
   )
 }

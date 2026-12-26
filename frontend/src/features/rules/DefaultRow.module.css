@@ -29,6 +29,25 @@
   color: var(--mantine-color-gray-5);
 }
 
+.changed {
+  border: 2px solid var(--mantine-color-grape-7);
+  background: var(--mantine-color-grape-0);
+  color: var(--mantine-color-grape-8);
+}
+
+/* In a country's tab an empty box shows the default it follows. */
+.follows input::placeholder {
+  color: var(--mantine-color-gray-7);
+  opacity: 1;
+}
+
+/* One tab per country: on a narrow screen they scroll sideways. */
+.tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 /* On a narrow screen the sentence goes under the rating. */
 @media (max-width: 48em) {
   .row {

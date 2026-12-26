@@ -42,7 +42,7 @@ function Joined({ items }: { items: React.ReactNode[] }) {
   ))
 }
 
-// "Everyone rated 10 in [India] and every department gets [16%] raise,
+// In a country's tab: "Everyone rated 10 in every department gets [16%] raise,
 // +[6%] more if promoted, [₹5,00,000] variable pay, [₹2,00,000] more RSUs."
 // Only the parts the override sets; the rest stay.
 export function ExceptionSentence({ line, lists }: { line: ExceptionLine; lists: Lists }) {
@@ -60,8 +60,6 @@ export function ExceptionSentence({ line, lists }: { line: ExceptionLine; lists:
   return (
     <Text component="span" lh={2}>
       Everyone rated <b>{andList(levels.map((l) => String(l.score)))}</b> in{' '}
-      {countries.length === 0 ? <b>every country</b> : <Joined items={countries.map((c) => <CountryWord key={c.id}>{c.name}</CountryWord>)} />}{' '}
-      and{' '}
       {departments.length === 0 ? (
         <b>every department</b>
       ) : (

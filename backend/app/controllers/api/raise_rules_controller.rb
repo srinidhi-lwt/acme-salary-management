@@ -1,7 +1,7 @@
 module Api
   # GET /api/review_cycles/:review_cycle_id/raise_rules: a cycle's rule set
   # and its history. Gives the rule set in force (the latest batch's lines:
-  # the default and the exceptions), every batch applied (newest first),
+  # the default, what countries change in it, and the exceptions), every batch applied (newest first),
   # the previous cycle's rule set to start a new cycle from, the lists the
   # page picks from, and how many people were rated in each country,
   # department and rating.
@@ -32,14 +32,19 @@ module Api
     end
 
     def rule_set_json(batch)
-      defaults, exceptions = batch.lines.partition(&:default?)
       {
         batch_id: batch.id,
-        default: defaults.map do |line|
+        default: batch.lines.select(&:default?).map do |line|
           { rating_level_id: line.rating_level_ids.first, **percents_json(line) }
         end,
-        exceptions: exceptions.map { |line| exception_json(line) }
+        countries: batch.lines.select(&:country?).map { |line| country_json(line) },
+        exceptions: batch.lines.select(&:exception?).map { |line| exception_json(line) }
       }
+    end
+
+    def country_json(line)
+      { country_id: line.country_ids.first, rating_level_id: line.rating_level_ids.first,
+        **RaiseRuleLine::PERCENTS.to_h { |field| [ field, line[field]&.to_f ] } }
     end
 
     def exception_json(line)
@@ -57,13 +62,19 @@ module Api
 
     # The rule set in force, saying who added each rule override, and who
     # set the default as it is: the earliest Apply from which that line
-    # has stayed the same in every Apply since.
+    # has stayed the same in every Apply since. A country's own numbers
+    # count together, as one rule.
     def in_force_json(batches)
       json = rule_set_json(batches.first)
       json[:default_added] = added(batches) { |batch| batch.lines.select(&:default?).map { |l| signature(l) } }
-      json[:exceptions].zip(batches.first.lines.reject(&:default?)).each do |entry, line|
+      json[:countries].each do |entry|
+        entry[:added] = added(batches) do |batch|
+          batch.lines.select { |l| l.country? && l.country_ids == [ entry[:country_id] ] }.map { |l| signature(l) }
+        end
+      end
+      json[:exceptions].zip(batches.first.lines.select(&:exception?)).each do |entry, line|
         mine = signature(line)
-        entry[:added] = added(batches) { |batch| batch.lines.reject(&:default?).map { |l| signature(l) }.include?(mine) && mine }
+        entry[:added] = added(batches) { |batch| batch.lines.select(&:exception?).map { |l| signature(l) }.include?(mine) && mine }
       end
       json
     end

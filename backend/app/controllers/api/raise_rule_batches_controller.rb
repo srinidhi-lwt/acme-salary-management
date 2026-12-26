@@ -2,6 +2,7 @@ module Api
   # POST /api/review_cycles/:review_cycle_id/raise_rule_batches: applies a
   # rule set to a draft cycle. Body:
   #   default:    [{ rating_level_id, raise_percent, promotion_extra_percent }]  one per rating
+  #   countries:  [{ country_id, rating_level_id, raise_percent, promotion_extra_percent }]  only what a country changes
   #   exceptions: [{ rating_level_ids, country_ids, department_ids, raise_percent, promotion_extra_percent,
   #                  rsu_amount, variable_pay_amount }]  a part left out = keep
   # Adds one batch, its lines, and a rule row for each country, department
@@ -11,7 +12,8 @@ module Api
       cycle = ReviewCycle.find_by(id: params[:review_cycle_id])
       return render json: { error: "No appraisal cycle with id #{params[:review_cycle_id]}" }, status: :not_found unless cycle
 
-      set = RaiseRuleSet.new(review_cycle: cycle, user: current_user, default: default_params, exceptions: exception_params)
+      set = RaiseRuleSet.new(review_cycle: cycle, user: current_user, default: default_params,
+                             countries: country_params, exceptions: exception_params)
       if set.save
         render json: { batch_id: set.result.batch.id, rules_changed: set.result.rules_changed }, status: :created
       else
@@ -27,6 +29,12 @@ module Api
     def default_params
       rows(:default).map do |row|
         row.permit(:rating_level_id, *RaiseRuleLine::PERCENTS).to_h.symbolize_keys
+      end
+    end
+
+    def country_params
+      rows(:countries).map do |row|
+        row.permit(:country_id, :rating_level_id, *RaiseRuleLine::PERCENTS).to_h.symbolize_keys
       end
     end
 

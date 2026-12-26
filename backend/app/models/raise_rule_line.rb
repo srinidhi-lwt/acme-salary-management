@@ -1,5 +1,7 @@
 # One line of a rule set, as HR typed it. The default has one line per
-# rating, for every country and department; an exception names some
+# rating, for every country and department. A country line is what one
+# country changes in the default for a rating, for every department: the
+# raise, what a promotion adds, or both. An exception names some
 # ratings, and some countries and departments (none named means every).
 # Lines apply in position order, so a later line wins where they overlap.
 #
@@ -13,7 +15,7 @@
 class RaiseRuleLine < ApplicationRecord
   include AppendOnly
 
-  KINDS = %w[default exception].freeze
+  KINDS = %w[default country exception].freeze
   PERCENTS = %i[raise_percent promotion_extra_percent].freeze
   AMOUNTS = %i[rsu_amount variable_pay_amount].freeze
   # Everything a line can set.
@@ -52,6 +54,8 @@ class RaiseRuleLine < ApplicationRecord
   end
 
   def default? = kind == "default"
+  def country? = kind == "country"
+  def exception? = kind == "exception"
 
   def rating_levels = RatingLevel.where(id: rating_level_ids).by_score
 
@@ -78,6 +82,8 @@ class RaiseRuleLine < ApplicationRecord
 
       if default?
         errors.add(field, "can't be in the default: an amount needs one country")
+      elsif country?
+        errors.add(field, "can't be in a country's own rules: use an override")
       elsif country_ids.size != 1
         errors.add(field, "needs exactly one country, for its money")
       end
@@ -100,8 +106,11 @@ class RaiseRuleLine < ApplicationRecord
     if default? && (rating_level_ids.size != 1 || country_ids.any? || department_ids.any?)
       errors.add(:base, "A default line is one rating for every country and department")
     end
-    errors.add(:base, "An override is for one rating") if !default? && rating_level_ids.size > 1
-    errors.add(:base, "An override is for one country, or every country") if !default? && country_ids.size > 1
+    if country? && (rating_level_ids.size != 1 || country_ids.size != 1 || department_ids.any?)
+      errors.add(:base, "A country line is one rating in one country, for every department")
+    end
+    errors.add(:base, "An override is for one rating") if exception? && rating_level_ids.size > 1
+    errors.add(:base, "An override is for one country, or every country") if exception? && country_ids.size > 1
   end
 
   def promotion_matches_the_ratings

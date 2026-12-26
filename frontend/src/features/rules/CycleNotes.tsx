@@ -20,14 +20,14 @@ export function CycleNotes({ cycle }: { cycle: Pick<ReviewCycle, 'starts_on' | '
   const raiseOn = formatDate(cycle.raise_effective_on)
   const points: { text: string; draftOnly?: boolean }[] = [
     { text: `Ratings are for ${formatDate(cycle.starts_on)} – ${formatDate(cycle.ends_on)}, and the raise applies from ${raiseOn}.` },
-    { text: `People not rated by their manager are counted as rated ${NOT_RATED_SCORE}.`, draftOnly: true },
-    { text: `People leaving within ${NOTICE_DAYS} days after the raise date are not applicable for this appraisal cycle.` },
-    { text: `People who joined after ${formatDate(sixMonthsBefore(cycle.raise_effective_on))}, less than 6 months before the raise, are not applicable for this appraisal cycle.` },
-    { text: 'The default applies to every country and department; a rule override changes only the parts it sets, for some, and a later override wins where they overlap.' },
-    { text: 'The promotion % is added only for people who are promoted.' },
-    { text: 'People who joined 6 to 12 months before the raise get half of everything: raise, promotion, variable pay and RSUs.' },
-    { text: 'Variable pay is a fixed amount in one country\'s money, so only an override for one country can set it. It is paid once and never added to the salary.' },
-    { text: 'RSUs are also a fixed amount in one country\'s money, set only by an override for one country. Each grant is added to the RSUs the person already holds, and never to the salary.' },
+    { text: `Employees not rated by their manager are counted as rated ${NOT_RATED_SCORE}.`, draftOnly: true },
+    { text: `Employees leaving within ${NOTICE_DAYS} days after the raise date are not applicable for this appraisal cycle.` },
+    { text: `Employees who joined after ${formatDate(sixMonthsBefore(cycle.raise_effective_on))}, less than 6 months before the raise, are not applicable for this appraisal cycle.` },
+    { text: 'The default applies to every country and department. A country\'s tab changes it for that country, and a rule override there changes it for some; a later override wins where they overlap.' },
+    { text: 'The promotion % is added only for employees who are promoted.' },
+    { text: 'Employees who joined 6 to 12 months before the raise get half of everything: raise, promotion, variable pay and RSUs.' },
+    { text: 'Variable pay is a fixed amount in one country\'s money, set by a rule override in that country\'s tab. It is paid once and never added to the salary.' },
+    { text: 'RSUs are also a fixed amount in one country\'s money, set by a rule override in that country\'s tab. Each grant is added to the RSUs the employee already holds, and never to the salary.' },
     { text: 'Apply saves the rules; pay changes only when you publish the cycle.', draftOnly: true },
   ]
   const title = draft ? 'Read before you set rules' : 'Notes'

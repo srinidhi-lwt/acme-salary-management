@@ -1,5 +1,7 @@
 # Applies a rule set to a draft review cycle: the default (for each rating:
-# a raise, and what a promotion adds for 8 to 10) and overrides in order. An
+# a raise, and what a promotion adds for 8 to 10), what each country changes
+# in it, and overrides in order. A country keeps only what it changes, so the
+# rest follows the default. An
 # override sets only the parts it names (raise, promotion, RSUs, variable
 # pay); the rest stay as the lines before it set them. RSUs and variable pay
 # are fixed amounts, so only an override for one country can set them.
@@ -14,13 +16,15 @@ class RaiseRuleSet
   attr_reader :errors, :lines
 
   # default:    [{ rating_level_id:, raise_percent:, promotion_extra_percent: }, ...]
+  # countries:  [{ country_id:, rating_level_id:, raise_percent:, promotion_extra_percent: }, ...]
   # exceptions: [{ rating_level_ids:, country_ids:, department_ids:, raise_percent:, promotion_extra_percent:,
   #                rsu_amount:, variable_pay_amount: }, ...]
-  # In an override, a part left out (or blank) means keep.
-  def initialize(review_cycle:, user:, default:, exceptions:)
+  # In a country or an override, a part left out (or blank) means keep.
+  def initialize(review_cycle:, user:, default:, exceptions:, countries: [])
     @cycle = review_cycle
     @user = user
     @default = Array(default)
+    @countries = Array(countries)
     @exceptions = Array(exceptions)
     @errors = { base: [], default: {}, exceptions: {} }
   end
@@ -58,12 +62,16 @@ class RaiseRuleSet
       @batch.lines.build(kind: "default", rating_level_ids: [ level.id ], country_ids: [], department_ids: [],
                         **values(row))
     end
+    countries = @countries.map do |row|
+      @batch.lines.build(kind: "country", rating_level_ids: ids(row[:rating_level_id]), country_ids: ids(row[:country_id]),
+                        department_ids: [], **values(row))
+    end
     exceptions = @exceptions.map do |row|
       @batch.lines.build(kind: "exception", rating_level_ids: ids(row[:rating_level_ids]),
                         country_ids: ids(row[:country_ids]), department_ids: ids(row[:department_ids]),
                         **values(row))
     end
-    @lines = (defaults + exceptions).each.with_index(1) { |line, position| line.position = position }
+    @lines = (defaults + countries + exceptions).each.with_index(1) { |line, position| line.position = position }
   end
 
   def values(row)
@@ -79,9 +87,15 @@ class RaiseRuleSet
     end
     unknown = @default.map { |row| row[:rating_level_id].to_i } - levels.map(&:id)
     @errors[:base] << "The default names a rating that doesn't exist" if unknown.any?
-    defaults, exceptions = @lines.partition(&:default?)
-    defaults.zip(levels).each do |line, level|
+    exceptions = @lines.select(&:exception?)
+    @lines.select(&:default?).zip(levels).each do |line, level|
       @errors[:default][level.score] = line.errors.full_messages unless line.valid?
+    end
+    @lines.select(&:country?).each do |line|
+      next if line.valid?
+
+      name = [ Country.find_by(id: line.country_ids.first)&.name || "Country", "rating #{line.rating_levels.first&.score}" ].join(", ")
+      @errors[:base] << "#{name}: #{line.errors.full_messages.join(', ')}"
     end
     exceptions.each_with_index do |line, index|
       @errors[:exceptions][index] = line.errors.full_messages unless line.valid?

@@ -20,6 +20,15 @@ RSpec.describe RaiseRuleLine do
     expect(line.errors[:base]).to include("A default line is one rating for every country and department")
   end
 
+  it "keeps a country line to one rating in one country, for every department, and percentages only" do
+    good = { kind: "country", rating_level_ids: [ nine.id ], country_ids: [ india.id ], department_ids: [], raise_percent: 16 }
+
+    expect(build(:raise_rule_line, **good)).to be_valid
+    expect(build(:raise_rule_line, **good, country_ids: []).tap(&:valid?).errors[:base]).to eq([ "A country line is one rating in one country, for every department" ])
+    expect(build(:raise_rule_line, **good, department_ids: [ engineering.id ])).not_to be_valid
+    expect(build(:raise_rule_line, **good, rsu_amount: 100).tap(&:valid?).errors[:rsu_amount]).to eq([ "can't be in a country's own rules: use an override" ])
+  end
+
   it "keeps an override to one rating and one country, in as many departments as it names" do
     ten = create(:rating_level, score: 10, label: "Needle mover")
     two = build(:raise_rule_line, kind: "exception", rating_level_ids: [ nine.id, ten.id ], country_ids: [ india.id ], raise_percent: 12)

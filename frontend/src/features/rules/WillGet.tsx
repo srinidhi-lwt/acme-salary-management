@@ -11,7 +11,7 @@ type Lists = Pick<RaiseRulesPage, 'rating_levels' | 'countries' | 'departments'>
 
 type Part = { key: string; was: Range; now: Range; value: (r: NonNullable<Range>) => string; words: (value: string, r: NonNullable<Range>) => string }
 
-// "Rated 10 in India · Engineering will get ~~12%~~ 15% raise · +8% more if
+// "Rated 10 in Engineering will get ~~12%~~ 15% raise · +8% more if
 // promoted · ₹5,00,000 variable pay · ₹2,00,000 more RSUs".
 // What the picked people get with every rule above and this override:
 // grey where it stays the same; where it changes, the old value crossed
@@ -21,10 +21,10 @@ export function WillGet({ who, was, now, lists }: { who: Who; was: Summary; now:
   const names = <T extends { id: number }>(list: T[], ids: number[], name: (x: T) => string, every: string) =>
     ids.length ? andList(list.filter((x) => ids.includes(x.id)).map(name)) : every
   const rated = names(lists.rating_levels, who.rating_level_ids, (l) => String(l.score), '')
-  const countries = names(lists.countries, who.country_ids, (c) => c.name, 'every country')
   const departments = names(lists.departments, who.department_ids, (d) => d.name, 'every department')
 
-  const money = now.currencies.length === 1 ? now.currencies[0] : null
+  // One country's tab: its money.
+  const money = lists.countries[0].currency
   const every: Part[] = [
     { key: 'raise', was: was.raise, now: now.raise, value: (r) => rangeLabel(r, percent), words: (v) => `${v} raise` },
     { key: 'promo', was: was.promo, now: now.promo, value: (r) => `+${rangeLabel(r, percent)}`, words: (v) => `${v} more if promoted` },
@@ -32,16 +32,16 @@ export function WillGet({ who, was, now, lists }: { who: Who; was: Summary; now:
       key: 'pay',
       was: was.pay,
       now: now.pay,
-      value: (r) => (r.high === 0 ? 'none' : money ? rangeLabel(r, (v) => formatMoney(v, money)) : 'differs'),
-      words: (v, r) => (r.high === 0 ? 'no variable pay' : money ? `${v} variable pay` : 'variable pay differs by country'),
+      value: (r) => (r.high === 0 ? 'none' : rangeLabel(r, (v) => formatMoney(v, money))),
+      words: (v, r) => (r.high === 0 ? 'no variable pay' : `${v} variable pay`),
     },
     {
       key: 'rsu',
       was: was.rsu,
       now: now.rsu,
-      value: (r) => (r.high === 0 ? 'none' : money ? rangeLabel(r, (v) => formatMoney(v, money)) : 'differs'),
+      value: (r) => (r.high === 0 ? 'none' : rangeLabel(r, (v) => formatMoney(v, money))),
       // A grant added to the RSUs they hold.
-      words: (v, r) => (r.high === 0 ? 'no new RSUs' : money ? `${v} more RSUs` : 'RSUs differ by country'),
+      words: (v, r) => (r.high === 0 ? 'no new RSUs' : `${v} more RSUs`),
     },
   ]
   const parts = every.filter((p) => p.now !== null)
@@ -49,7 +49,7 @@ export function WillGet({ who, was, now, lists }: { who: Who; was: Summary; now:
   return (
     <Box bg="white" px="md" py={8} style={{ borderRadius: 8 }} data-testid="will-get" fz="md" lh={1.9}>
       <Text component="span" fw={600}>
-        Rated {rated} in {countries} · {departments} will get{' '}
+        Rated {rated} in {departments} will get{' '}
       </Text>
       {parts.map((p, i) => {
         const now = p.now as NonNullable<Range>

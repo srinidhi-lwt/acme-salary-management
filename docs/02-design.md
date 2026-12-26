@@ -66,7 +66,7 @@ Someone's pay today is their latest `salary_histories` line dated today or earli
 - Run April to March, are published oldest first, and raise pay from the next 1 April.
 - Cover full-time people. No rating counts as 6. A promotion needs 8 or more.
 - Joined 6 to 12 months before the raise: half. Under 6 months, or leaving within 60 days after it: not in the cycle.
-- The default sets the raise and promotion % per rating. Overrides change only the parts they name, and the last one wins.
+- The default sets the raise and promotion % per rating. A country can change it in its own tab; what it doesn't change follows the default. Overrides there are for one rating and some departments, change only the parts they name, and the last one wins.
 - RSUs and variable pay are fixed amounts for one country, and never part of the salary.
 - Set aside for HR: already has pay from the raise date, no pay recorded, or promoted past the top title.
 

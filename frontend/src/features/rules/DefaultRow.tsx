@@ -44,6 +44,7 @@ export function PercentInput({
   prefix,
   placeholder,
   bold,
+  changed,
 }: {
   label: string
   value: number | ''
@@ -51,10 +52,14 @@ export function PercentInput({
   prefix?: string
   placeholder?: string
   bold?: boolean
+  // Differs from the default: outlined in purple.
+  changed?: boolean
 }) {
   return (
     <NumberInput
       aria-label={label}
+      data-changed={changed || undefined}
+      classNames={{ input: changed ? classes.changed : undefined }}
       prefix={prefix}
       placeholder={placeholder}
       min={0}

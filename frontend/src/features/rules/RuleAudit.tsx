@@ -1,17 +1,27 @@
 import { Paper, Table, Text, Title, UnstyledButton } from '@mantine/core'
 
-import type { Added, RaiseRulesPage } from '../../api/raiseRules'
+import type { Added, Country, RaiseRulesPage } from '../../api/raiseRules'
 import { formatDateTime } from '../../lib/format'
+import { forCountry, overrideId } from './ruleSet'
 
 
-// The audit: one row per rule in force (the default, then each override),
-// with who set it and when. Clicking a row shows that rule above.
-export function RuleAudit({ page, onPick }: { page: RaiseRulesPage; onPick: (id: string) => void }) {
-  const set = page.rule_set
-  const rows: { id: string; name: string; added?: Added }[] = set
+// The audit: one row per rule in force (the default, then each country's
+// own numbers and overrides), with who set it and when. Clicking a row
+// opens its tab and shows that rule above.
+type Props = { set: RaiseRulesPage['rule_set']; countries: Country[]; onPick: (tab: string, id: string) => void }
+
+export function RuleAudit({ set, countries, onPick }: Props) {
+  const rows: { tab: string; id: string; name: string; added?: Added }[] = set
     ? [
-        { id: 'rule-default', name: 'Default', added: set.default_added },
-        ...set.exceptions.map((line, i) => ({ id: `rule-override-${i + 1}`, name: `Override ${i + 1}`, added: line.added })),
+        { tab: 'default', id: 'rule-default', name: 'Default', added: set.default_added },
+        ...countries.flatMap((c) => {
+          const own = forCountry(set, c.id)
+          const tab = String(c.id)
+          return [
+            ...own.countries.slice(0, 1).map((line) => ({ tab, id: `rule-country-${c.id}`, name: c.name, added: line.added })),
+            ...own.exceptions.map((line, i) => ({ tab, id: overrideId(c.id, i), name: `${c.name} · Override ${i + 1}`, added: line.added })),
+          ]
+        }),
       ]
     : []
 
@@ -35,9 +45,9 @@ export function RuleAudit({ page, onPick }: { page: RaiseRulesPage; onPick: (id:
           </Table.Thead>
           <Table.Tbody>
             {rows.map((row) => (
-              <Table.Tr key={row.id} onClick={() => onPick(row.id)} style={{ cursor: 'pointer' }}>
+              <Table.Tr key={row.id} onClick={() => onPick(row.tab, row.id)} style={{ cursor: 'pointer' }}>
                 <Table.Td>
-                  <UnstyledButton onClick={() => onPick(row.id)} c="grape.8" fw={600}>
+                  <UnstyledButton c="grape.8" fw={600}>
                     {row.name}
                   </UnstyledButton>
                 </Table.Td>
