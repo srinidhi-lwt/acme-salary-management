@@ -101,7 +101,7 @@ export function RaiseRulesPage() {
         </Alert>
       ) : cycles.data?.review_cycles.length === 0 ? (
         <Alert color="gray" title="No appraisal cycles yet">
-          Create one on <Link to="/cycles">Appraisal cycles</Link> first.
+          Plan one on <Link to="/cycles">Appraisal cycles</Link> first.
         </Alert>
       ) : !page.data ? (
         <Skeleton height={420} radius="md" />

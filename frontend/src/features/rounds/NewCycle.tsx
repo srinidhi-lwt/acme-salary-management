@@ -11,7 +11,7 @@ import { navigate } from '../../lib/router'
 // FY 2026–27: ratings 1 Apr 2026 – 31 Mar 2027, raise from 1 Apr 2027.
 const fyName = (year: number) => `FY ${year}–${String((year + 1) % 100).padStart(2, '0')}`
 
-// "Create new appraisal cycle": pick a financial year from FY 2023–24 to next; the cycle starts
+// "Plan next appraisal": pick a financial year from FY 2023–24 to next; the cycle starts
 // as a draft, with its ratings from Performance management.
 export function NewCycle({ years }: { years: number[] }) {
   const [open, setOpen] = useState(false)
@@ -35,8 +35,10 @@ export function NewCycle({ years }: { years: number[] }) {
   const start = Number(year)
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Create new appraisal cycle</Button>
-      <Modal opened={open} onClose={() => setOpen(false)} title="Create new appraisal cycle">
+      <Button leftSection={<Plus />} onClick={() => setOpen(true)}>
+        Plan next appraisal
+      </Button>
+      <Modal opened={open} onClose={() => setOpen(false)} title="Plan next appraisal">
         <Stack>
           <Select
             label="Financial year"
@@ -72,5 +74,13 @@ export function NewCycle({ years }: { years: number[] }) {
         </Stack>
       </Modal>
     </>
+  )
+}
+
+function Plus() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M7 1.5v11M1.5 7h11" />
+    </svg>
   )
 }

@@ -45,7 +45,7 @@ export function RoundsPage() {
           <Stack align="center" gap="sm">
             <Text fw={700}>No appraisal cycles yet</Text>
             <Text c="dimmed" size="sm">
-              Create one to set its appraisal rules and publish it
+              Plan one to set its appraisal rules and publish it
             </Text>
             <NewCycle years={cycles.data.years_to_create} />
           </Stack>
