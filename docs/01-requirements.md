@@ -9,7 +9,7 @@ ACME's HR team manages pay for 10,000 people in several countries in Excel. It i
 **It works if** the HR Manager can find anyone in seconds, change pay safely, and answer these without a pivot table:
 
 - What do we spend on salaries in India? What does a software engineer there earn?
-- Which team costs the most? How fast is the salary bill growing?
+- Which department costs the most? Is the number of employees going up, down or flat?
 - Who was promoted in Sales this year? How has this person's pay grown?
 
 ## What this app owns
@@ -24,7 +24,7 @@ It owns one thing: **pay**. Who works here and until when, ratings, and payroll 
 | **One person**: pay history, growth chart, promotions, ratings | "How has their pay grown?" |
 | **Record a pay change**: raise, promotion or correction, up to 30% in 12 months | Safe changes. Nothing is ever overwritten |
 | **Yearly appraisal cycle**: rules by rating, country and team; review; publish | One rule per group, not 10,000 typed raises |
-| **Pay insights** per country: total, middle and average pay; by job, team and years here; yearly growth | The main question: how do we pay people? |
+| **Overview**: active employees month by month; average pay, yearly total, variable pay and RSUs by country; pay by department, job and years here | The main question: how do we pay our employees? |
 | **Pay changes**: every change, filtered | "Who got promoted in Sales?" |
 | **Download to Excel** | HR still shares sheets |
 | **10,000 sample people** with realistic pay history | Tried at real size |

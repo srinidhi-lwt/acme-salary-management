@@ -46,7 +46,7 @@ Someone's pay today is their latest `salary_histories` line dated today or earli
 | Publishing is one transaction | All raises or none | Must stay quick (see below) |
 | People who can't be worked out are set aside | One person shouldn't stop 7,000 raises | HR checks those few by hand |
 | Publishing early gives a warning, not a block | HR may have a reason | Someone who then resigns keeps the raise on record |
-| Middle pay (median) beside the average | A few very high salaries pull the average up | One more figure to explain |
+| One Overview page, with average pay only | One place to look, one figure to explain | A few very high salaries pull the average up |
 | Rules saved as typed *and* worked out per country, team and rating | Shows who set what, and publishes from plain rows | Two tables |
 | Postgres, after starting on SQLite | The host keeps no files between runs | A local Postgres to install |
 | One container for screens and API | One address, one deploy | They can't be scaled apart |
@@ -76,7 +76,7 @@ Measured on a laptop with 10,000 people and about 44,000 pay lines (51,000 after
 
 | What | Time |
 |---|---|
-| Pay insights for India | 0.1–0.2 s |
+| Overview, and one country's pay | about 0.1 s each |
 | Pay changes, one page | about 0.1 s |
 | Download every pay change | 1.6 s |
 | Publish 7,385 raises | 1 s |

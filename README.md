@@ -6,9 +6,8 @@ A web app for an HR Manager to manage pay for 10,000 people in six countries, an
 
 ## What you can do
 
-- **Overview**: people, total and middle pay per country
+- **Overview**: active employees month by month, and pay by country, department, job and years here
 - **People & salaries**: find anyone, see their pay history, record a pay change
-- **Pay insights**: pay by job, team and years here, and how the salary bill grows
 - **Pay changes**: every raise, promotion and correction
 - **Appraisal cycles and rules**: set raises by rating, review them, publish them all at once
 - **Download to Excel** from the lists
