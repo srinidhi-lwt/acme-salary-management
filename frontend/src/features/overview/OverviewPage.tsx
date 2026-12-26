@@ -160,15 +160,15 @@ function ByJobAndYears({ data, department }: { data: PayInsights; department: Pa
   const money = (amount: number) => formatMoneyWords(amount, country.currency)
   return (
     <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-      <Card title={`Pay by job · ${department.name}, ${country.name}`} note="Average pay">
+      <Card title={`Average pay by role · ${department.name}, ${country.name}`} note="Per employee, a year">
         <BarRows
-          label="Average pay by job"
+          label="Average pay by role"
           rows={data.by_job
             .filter((job) => job.department_id === department.id)
             .map((job) => ({ key: job.id, name: job.title, employees: job.employees, value: job.average, text: money(job.average) }))}
         />
       </Card>
-      <Card title={`Pay by years here · ${country.name}`} note="Average pay. Do long-serving employees earn more?">
+      <Card title={`Average pay by years here · ${country.name}`} note="Per employee, a year. Do long-serving employees earn more?">
         <BarRows
           label="Average pay by years here"
           rows={data.by_years.map((y) => ({

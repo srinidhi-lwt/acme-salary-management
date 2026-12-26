@@ -85,12 +85,12 @@ describe('OverviewPage', () => {
     ])
   })
 
-  it('shows average pay by job and by years here for the country', async () => {
+  it('shows average pay by role and by years here for the country', async () => {
     fakeApi()
     renderWithProviders(<OverviewPage />)
 
-    expect(await screen.findByRole('heading', { name: 'Pay by job · Engineering, India' })).toBeInTheDocument()
-    expect(bars('Average pay by job')).toEqual(['Software Engineer 645 employees₹9.8 lakh', 'Engineering Director 1 employee₹46.1 lakh'])
+    expect(await screen.findByRole('heading', { name: 'Average pay by role · Engineering, India' })).toBeInTheDocument()
+    expect(bars('Average pay by role')).toEqual(['Software Engineer 645 employees₹9.8 lakh', 'Engineering Director 1 employee₹46.1 lakh'])
     expect(bars('Average pay by years here')).toEqual(['Under 1 661 employees₹9.3 lakh', '10 or more 0 employees—'])
   })
 
@@ -106,7 +106,7 @@ describe('OverviewPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Sales' }))
     expect(screen.getByRole('button', { name: 'Sales' })).toHaveAttribute('aria-pressed', 'true')
-    expect(bars('Average pay by job')).toEqual(['Sales Executive 229 employees₹8.7 lakh'])
+    expect(bars('Average pay by role')).toEqual(['Sales Executive 229 employees₹8.7 lakh'])
   })
 
   it('opens a country’s departments when it is clicked, and keeps that in the address', async () => {
@@ -119,7 +119,7 @@ describe('OverviewPage', () => {
     expect(window.location.search).toBe('?country=US&by=department')
 
     await userEvent.click(within(screen.getByRole('group', { name: 'Country' })).getByRole('button', { name: 'India' }))
-    expect(await screen.findByRole('heading', { name: 'Pay by job · Engineering, India' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Average pay by role · Engineering, India' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('radio', { name: 'By country' }))
     expect(window.location.search).toBe('?country=IN')
@@ -134,7 +134,7 @@ describe('OverviewPage', () => {
 
     window.history.replaceState(null, '', '/overview?country=XX')
     renderWithProviders(<OverviewPage />)
-    expect(await screen.findByRole('heading', { name: 'Pay by years here · India' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Average pay by years here · India' })).toBeInTheDocument()
   })
 
   it('downloads every country in one file', async () => {
