@@ -92,11 +92,4 @@ RSpec.describe "Employees API", type: :request do
       expect(response.parsed_body["meta"]["total"]).to eq(1)
     end
   end
-
-  it "gives figures for everyone the filters find" do
-    get "/api/employees/stats", params: { country: "XX" }
-
-    expect(response).to have_http_status(:ok)
-    expect(response.parsed_body).to include("people" => 0, "by_country" => [], "by_department" => [])
-  end
 end

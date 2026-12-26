@@ -7,7 +7,6 @@ import { ProfileMenu } from './components/ProfileMenu'
 import { EmployeePage } from './features/employee/EmployeePage'
 import { EmployeesPage } from './features/employees/EmployeesPage'
 import { PayChangesPage } from './features/changes/PayChangesPage'
-import { PayInsightsPage } from './features/insights/PayInsightsPage'
 import { OverviewPage } from './features/overview/OverviewPage'
 import { RoundPage } from './features/rounds/RoundPage'
 import { ReviewPage } from './features/rounds/ReviewPage'
@@ -21,7 +20,6 @@ import { navigate, useRoute } from './lib/router'
 const SCREENS: { to: string; label: string; routes: Route['name'][] }[] = [
   { to: '/overview', label: 'Overview', routes: ['overview'] },
   { to: '/', label: 'People & salaries', routes: ['list', 'employee'] },
-  { to: '/pay-insights', label: 'Pay insights', routes: ['pay_insights'] },
   { to: '/pay-changes', label: 'Pay changes', routes: ['pay_changes'] },
   { to: '/cycles', label: 'Appraisal cycles', routes: ['rounds', 'round', 'round_review'] },
   { to: '/appraisal-rules', label: 'Appraisal rules', routes: ['raise_rules'] },
@@ -57,7 +55,6 @@ export default function App() {
           {route.name === 'raise_rules' && <RaiseRulesPage />}
           {route.name === 'rounds' && <RoundsPage />}
           {route.name === 'overview' && <OverviewPage />}
-          {route.name === 'pay_insights' && <PayInsightsPage />}
           {route.name === 'pay_changes' && <PayChangesPage />}
           {route.name === 'round' && <RoundPage key={route.id} id={route.id} />}
           {route.name === 'round_review' && <ReviewPage key={route.id} id={route.id} />}

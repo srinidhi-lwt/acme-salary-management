@@ -10,8 +10,8 @@ RSpec.describe "Pay insights and downloads", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body).to include("country" => { "code" => "IN", "name" => "India", "currency" => "INR" })
-    expect(response.parsed_body["totals"]).to include("people" => 1, "total" => 1_000_000, "median" => 1_000_000)
-    expect(response.parsed_body.keys).to include("by_job", "by_department", "by_years", "growth")
+    expect(response.parsed_body["totals"]).to eq("employees" => 1, "lowest" => 1_000_000, "highest" => 1_000_000)
+    expect(response.parsed_body.keys).to include("by_job", "by_department", "by_years")
   end
 
   it "says plainly when there is no such country" do
@@ -21,11 +21,25 @@ RSpec.describe "Pay insights and downloads", type: :request do
     end
   end
 
-  it "downloads pay by job" do
-    get "/api/pay_insights/export", params: { country: "IN" }
+  it "gives the overview: active employees by month, and pay by country" do
+    get "/api/overview"
 
-    expect(response.headers["Content-Disposition"]).to include("pay-by-job-in-#{Date.current.iso8601}.csv")
-    expect(rows.last).to eq("India,Engineering,Software Engineer,1,INR,1000000,1000000,1000000,1000000")
+    expect(response.parsed_body["months"].last).to include("on" => Date.current.iso8601, "active" => 1)
+    expect(response.parsed_body["countries"]).to eq(
+      [ { "code" => "IN", "name" => "India", "currency" => "INR", "employees" => 1, "average" => 1_000_000, "total" => 1_000_000,
+          "variable_pay" => 0, "rsus_held" => 0 } ]
+    )
+  end
+
+  it "downloads pay by job in every country, each in its own currency" do
+    create(:employee, :with_salary, annual_salary: 150_000, country: create(:country, code: "US", name: "United States", currency: "USD"))
+
+    get "/api/overview/export"
+
+    expect(response.headers["Content-Disposition"]).to include("pay-by-job-#{Date.current.iso8601}.csv")
+    expect(rows).to eq([ "Country,Department,Job,Employees,Currency,Average pay,Lowest pay,Highest pay",
+                         "India,Engineering,Software Engineer,1,INR,1000000,1000000,1000000",
+                         "United States,Engineering,Software Engineer,1,USD,150000,150000,150000" ])
   end
 
   it "downloads the people the list's filters find, not only one page" do

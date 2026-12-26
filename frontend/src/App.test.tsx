@@ -13,15 +13,15 @@ afterEach(() => {
 describe('Main menu', () => {
   it('has every screen behind one button on a small screen, marking the one you are on', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
-    window.history.replaceState(null, '', '/pay-insights')
+    window.history.replaceState(null, '', '/overview')
     renderWithProviders(<App />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
     const menu = await screen.findByRole('menu')
     expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-      'Overview', 'People & salaries', 'Pay insights', 'Pay changes', 'Appraisal cycles', 'Appraisal rules',
+      'Overview', 'People & salaries', 'Pay changes', 'Appraisal cycles', 'Appraisal rules',
     ])
-    expect(within(menu).getByRole('menuitem', { name: 'Pay insights' })).toHaveAttribute('aria-current', 'page')
+    expect(within(menu).getByRole('menuitem', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
 
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Pay changes' }))
     expect(window.location.pathname).toBe('/pay-changes')

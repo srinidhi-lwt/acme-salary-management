@@ -9,7 +9,6 @@ export type Route =
   | { name: 'raise_rules' }
   | { name: 'rounds' }
   | { name: 'overview' }
-  | { name: 'pay_insights' }
   | { name: 'pay_changes' }
   | { name: 'round'; id: number }
   // A cycle's review page: before publishing, and its pay changes after.
@@ -24,8 +23,8 @@ export function matchRoute(pathname: string): Route {
   if (/^\/(appraisal-rules|raise-rules)\/?$/.test(pathname)) return { name: 'raise_rules' }
   // /rounds is the old address of the appraisal cycles; it still works.
   if (/^\/(cycles|rounds)\/?$/.test(pathname)) return { name: 'rounds' }
-  if (/^\/overview\/?$/.test(pathname)) return { name: 'overview' }
-  if (/^\/pay-insights\/?$/.test(pathname)) return { name: 'pay_insights' }
+  // /pay-insights is now part of the overview; its old links still work.
+  if (/^\/(overview|pay-insights)\/?$/.test(pathname)) return { name: 'overview' }
   if (/^\/pay-changes\/?$/.test(pathname)) return { name: 'pay_changes' }
   const round = /^\/(cycles|rounds)\/(\d+)\/?$/.exec(pathname)
   if (round) return { name: 'round', id: Number(round[2]) }

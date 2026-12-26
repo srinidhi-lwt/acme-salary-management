@@ -1,28 +1,32 @@
-import { Alert, Group, Paper, SimpleGrid, Skeleton, Stack, Table, Text, Title } from '@mantine/core'
-import { useQuery } from '@tanstack/react-query'
+import { Alert, Button, Group, Paper, SegmentedControl, SimpleGrid, Skeleton, Stack, Text, Title } from '@mantine/core'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { useState } from 'react'
 
-import type { PeopleStats } from '../../api/employees'
-import { fetchPeopleStats } from '../../api/employees'
-import { DEFAULT_QUERY } from '../employees/listQuery'
-import { formatMoney, formatMoneyWords } from '../../lib/format'
-import { Link } from '../../lib/Link'
+import type { Overview } from '../../api/overview'
+import { fetchOverview, PAY_BY_JOB_DOWNLOAD } from '../../api/overview'
+import type { PayInsights } from '../../api/payInsights'
+import { fetchPayInsights } from '../../api/payInsights'
+import { DownloadButton } from '../../components/DownloadButton'
+import { readParam, writeParams } from '../../lib/addressParams'
+import { currencySymbol, formatMoneyWords } from '../../lib/format'
+import { ActiveEmployees } from './ActiveEmployees'
+import { BarRows } from './BarRows'
+import { PayTable } from './PayTable'
 
 const count = (n: number) => n.toLocaleString('en-IN')
 
-// The company at a glance: active employees, and who joined or left in
-// the last 12 months. The figures open the people list, filtered.
+// The company at a glance: active employees month by month, then how ACME
+// pays them, by country, department, job and years here.
 export function OverviewPage() {
-  const { data, isError } = useQuery({ queryKey: ['employee-stats'], queryFn: () => fetchPeopleStats(DEFAULT_QUERY) })
+  const { data, isError } = useQuery({ queryKey: ['overview'], queryFn: fetchOverview })
 
   return (
     <Stack gap="md">
-      <div>
+      <Group justify="space-between">
         <Title order={2}>Overview</Title>
-        <Text c="dimmed" size="sm">
-          Active employees, and who joined or left in the last 12 months
-        </Text>
-      </div>
+        <DownloadButton href={PAY_BY_JOB_DOWNLOAD} disabled={!data || data.countries.length === 0} />
+      </Group>
       {isError ? (
         <Alert color="red" title="Couldn't load the overview">
           Please try again in a moment.
@@ -30,142 +34,181 @@ export function OverviewPage() {
       ) : !data ? (
         <Skeleton height={420} radius="md" />
       ) : (
-        <Stats data={data} />
+        <>
+          <ActiveEmployees months={data.months} />
+          {data.countries.length > 0 && <Pay overview={data} />}
+        </>
       )}
     </Stack>
   )
 }
 
-function Stats({ data }: { data: PeopleStats }) {
-  const fullTime = data.by_employment_type.full_time ?? 0
-  const contractors = data.by_employment_type.contractor ?? 0
-  const topDepartment = Math.max(...data.by_department.map((d) => d.people), 1)
+type View = 'country' | 'department'
+
+// Pay is never added up across currencies, so one country is always picked:
+// its departments, jobs and years here follow it. The choices stay in the
+// address, for a reload or a shared link.
+function Pay({ overview }: { overview: Overview }) {
+  const { countries, variable_pay_year } = overview
+  const [asked, setAsked] = useState(() => readParam('country'))
+  const [view, setView] = useState<View>(() => (readParam('by') === 'department' ? 'department' : 'country'))
+  const [departmentId, setDepartmentId] = useState<number | null>(null)
+  const country = countries.find((c) => c.code === asked) ?? countries[0]
+  const insights = useQuery({
+    queryKey: ['pay-insights', country.code],
+    queryFn: () => fetchPayInsights(country.code),
+    placeholderData: keepPreviousData,
+  })
+  const data = insights.data
+  // The one asked for, or the one that costs the most.
+  const department = data?.by_department.find((d) => d.id === departmentId) ?? data?.by_department[0]
+
+  function show(code: string, by: View) {
+    setAsked(code)
+    setView(by)
+    writeParams({ country: code, by: by === 'department' ? by : '' })
+  }
 
   return (
-    <section aria-label="Stats">
-      <SimpleGrid cols={{ base: 2, md: 4 }} spacing="md" mb="md">
-        <Tile
-          label="Active employees"
-          value={<Link to="/" c="grape.8" fz={30} fw={800}>{count(data.people)}</Link>}
-          note={<Link to="/?status=on_notice" c="dimmed" size="xs">{count(data.on_notice)} on notice</Link>}
-          strong
-        />
-        <Tile
-          label="Full-time · Contractors"
-          value={<Link to="/?type=full_time" c="dark" fz={30} fw={800}>{count(fullTime)}</Link>}
-          extra={<Link to="/?type=contractor" c="dimmed" fz={20} fw={600}>· {count(contractors)}</Link>}
-          note={`${Math.round((fullTime / Math.max(data.people, 1)) * 100)}% full-time`}
-        />
-        <Tile
-          label="Joined · last 12 months"
-          value={<Link to="/?tenure=under_1" c="dark" fz={30} fw={800}>{count(data.joined_last_year)}</Link>}
-          note="from Joining & Leaving"
-        />
-        <Tile
-          label="Left · last 12 months"
-          value={<Link to="/?status=left" c="dark" fz={30} fw={800}>{count(data.left_last_year)}</Link>}
-          note="from Joining & Leaving"
-        />
-      </SimpleGrid>
-
-      <Group align="flex-start" gap="md" wrap="wrap">
-        <Paper withBorder radius="md" style={{ flex: '999 1 640px', minWidth: 0 }}>
-          <Group gap={6} px="lg" pt="md" pb="xs" align="baseline">
-            <Title order={3} fz={17}>
-              Pay by country
-            </Title>
-            <Text size="sm" c="dimmed">
-              · current yearly pay, in each country’s currency. Middle: half earn less, half more
-            </Text>
-          </Group>
-          <Table.ScrollContainer minWidth={820}>
-            <Table verticalSpacing="xs" horizontalSpacing="lg" aria-label="Pay by country">
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Country</Table.Th>
-                  <Table.Th ta="right">Employees</Table.Th>
-                  <Table.Th ta="right">Total a year</Table.Th>
-                  <Table.Th ta="right">Middle pay</Table.Th>
-                  <Table.Th ta="right">Average pay</Table.Th>
-                  <Table.Th ta="right">Lowest</Table.Th>
-                  <Table.Th ta="right">Highest</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {data.by_country.map((row) => (
-                  <Table.Tr key={row.code}>
-                    <Table.Th scope="row" fw={600}>
-                      <Link to={`/?country=${row.code}`} c="blue.8" size="sm" fw={600}>
-                        {row.name}
-                      </Link>
-                    </Table.Th>
-                    <Table.Td ta="right">{count(row.people)}</Table.Td>
-                    <Table.Td ta="right" fw={700}>
-                      {formatMoneyWords(row.total_salary, row.currency)}
-                    </Table.Td>
-                    {[row.median_salary, row.average_salary, row.lowest_salary, row.highest_salary].map((pay, i) => (
-                      // Whole amounts: decimals say nothing at this size.
-                      <Table.Td key={i} ta="right" fw={i === 0 ? 700 : undefined}>
-                        {formatMoney(Math.round(pay), row.currency)}
-                      </Table.Td>
-                    ))}
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-        </Paper>
-
-        <Paper withBorder radius="md" p="md" style={{ flex: '1 1 340px', minWidth: 0 }}>
-          <Title order={3} fz={17} mb="sm">
-            Active employees by department
+    <>
+      <Paper withBorder radius="md" p="md" component="section" aria-label="Pay">
+        <Group justify="space-between" gap="xs">
+          <Title order={3} fz={17}>
+            {view === 'country' ? 'Pay by country' : `Pay by department · ${country.name}`}
           </Title>
-          <ul aria-label="Active employees by department" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {data.by_department.map((row) => (
-              <li
-                key={row.name}
-                style={{ display: 'grid', gridTemplateColumns: '100px minmax(0, 1fr) 56px', alignItems: 'center', gap: 10, padding: '4px 0' }}
-              >
-                <Link to={`/?department=${row.id}`} size="sm" fw={600} c="teal.8">
-                  {row.name}
-                </Link>
-                <div style={{ height: 10, background: 'var(--mantine-color-gray-1)', borderRadius: 4 }} aria-hidden="true">
-                  <div
-                    style={{
-                      width: `${(row.people / topDepartment) * 100}%`,
-                      height: 10,
-                      background: 'var(--mantine-color-teal-7)',
-                      borderRadius: 4,
-                    }}
-                  />
-                </div>
-                <Text size="sm" fw={700} ta="right">
-                  {count(row.people)}
-                </Text>
-              </li>
-            ))}
-          </ul>
-        </Paper>
-      </Group>
-    </section>
+          <SegmentedControl
+            aria-label="Show pay by"
+            color="grape"
+            value={view}
+            onChange={(by) => show(country.code, by as View)}
+            data={[
+              { value: 'country', label: 'By country' },
+              { value: 'department', label: 'By department' },
+            ]}
+          />
+        </Group>
+        {view === 'country' ? (
+          <>
+            <Text size="sm" c="dimmed" mb="xs">
+              In each country’s own money. Click a country to see its departments.
+            </Text>
+            <PayTable
+              label="Pay by country"
+              minWidth={700}
+              headings={['Country', 'Employees', 'Average pay', 'Salary a year', `Variable pay ${variable_pay_year}`, 'RSUs held']}
+              selected={country.code}
+              onPick={(code) => show(String(code), 'department')}
+              rows={countries.map((c) => ({
+                key: c.code,
+                name: c.name,
+                cells: [
+                  count(c.employees), wholeAmount(c.average, c.currency), formatMoneyWords(c.total, c.currency),
+                  amountOrDash(c.variable_pay, c.currency), amountOrDash(c.rsus_held, c.currency),
+                ],
+              }))}
+            />
+          </>
+        ) : (
+          <>
+            <Text size="sm" c="dimmed">
+              {data && !insights.isPlaceholderData ? totalsText(data) : 'Loading…'}
+            </Text>
+            <Group gap="xs" my="xs" role="group" aria-label="Country">
+              {countries.map((c) => (
+                <Button key={c.code} radius="xl" size="sm" variant={c.code === country.code ? 'filled' : 'default'} aria-pressed={c.code === country.code} onClick={() => show(c.code, 'department')}>
+                  {c.name}
+                </Button>
+              ))}
+            </Group>
+            {data && department && (
+              <Faded when={insights.isPlaceholderData}>
+                <PayTable
+                  label="Pay by department"
+                  minWidth={420}
+                  headings={['Department', 'Employees', 'Average pay', 'Salary a year']}
+                  selected={department.id}
+                  onPick={(id) => setDepartmentId(Number(id))}
+                  rows={data.by_department.map((d) => ({
+                    key: d.id,
+                    name: d.name,
+                    cells: [count(d.employees), wholeAmount(d.average, data.country.currency), formatMoneyWords(d.total, data.country.currency)],
+                  }))}
+                />
+              </Faded>
+            )}
+          </>
+        )}
+      </Paper>
+
+      {insights.isError ? (
+        <Alert color="red" title={`Couldn't load the pay figures for ${country.name}`}>
+          Pick another country, or try again in a moment.
+        </Alert>
+      ) : !data || !department ? (
+        <Skeleton height={260} radius="md" />
+      ) : (
+        <Faded when={insights.isPlaceholderData}>
+          <ByJobAndYears data={data} department={department} />
+        </Faded>
+      )}
+    </>
   )
 }
 
-type TileProps = { label: string; value: ReactNode; extra?: ReactNode; note: ReactNode; strong?: boolean }
-
-function Tile({ label, value, extra, note, strong = false }: TileProps) {
+function ByJobAndYears({ data, department }: { data: PayInsights; department: PayInsights['by_department'][number] }) {
+  const { country } = data
+  const money = (amount: number) => formatMoneyWords(amount, country.currency)
   return (
-    <Paper withBorder radius="md" p="md" bg={strong ? 'grape.0' : undefined} data-testid={`stat-${label}`}>
-      <Text size="sm" c="dimmed">
-        {label}
-      </Text>
-      <Text fz={30} fw={800} c={strong ? 'grape.8' : undefined}>
-        {value}
-        {extra && <> {extra}</>}
-      </Text>
-      <Text size="xs" c="dimmed" component="div">
+    <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+      <Card title={`Pay by job · ${department.name}, ${country.name}`} note="Average pay">
+        <BarRows
+          label="Average pay by job"
+          rows={data.by_job
+            .filter((job) => job.department_id === department.id)
+            .map((job) => ({ key: job.id, name: job.title, employees: job.employees, value: job.average, text: money(job.average) }))}
+        />
+      </Card>
+      <Card title={`Pay by years here · ${country.name}`} note="Average pay. Do long-serving employees earn more?">
+        <BarRows
+          label="Average pay by years here"
+          rows={data.by_years.map((y) => ({
+            key: y.years, name: y.years, employees: y.employees, value: y.average ?? 0, text: y.average === null ? '—' : money(y.average),
+          }))}
+        />
+      </Card>
+    </SimpleGrid>
+  )
+}
+
+// C$ and S$ here: the dollars sit in one column.
+const wholeAmount = (amount: number, currency: string) =>
+  currencySymbol(currency) + Math.round(amount).toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US')
+const amountOrDash = (amount: number, currency: string) => (amount === 0 ? '—' : formatMoneyWords(amount, currency))
+
+function totalsText({ totals, country }: PayInsights) {
+  const money = (amount: number | null) => (amount === null ? '—' : formatMoneyWords(amount, country.currency))
+  return `${count(totals.employees)} employees · lowest pay ${money(totals.lowest)} · highest ${money(totals.highest)}`
+}
+
+// The last country's figures stay, faded, until the next one's arrive.
+function Faded({ when, children }: { when: boolean; children: ReactNode }) {
+  return (
+    <div aria-busy={when} style={{ opacity: when ? 0.45 : 1 }}>
+      {children}
+    </div>
+  )
+}
+
+function Card({ title, note, children }: { title: string; note: string; children: ReactNode }) {
+  return (
+    <Paper withBorder radius="md" p="md" component="section" aria-label={title}>
+      <Title order={3} fz={17}>
+        {title}
+      </Title>
+      <Text size="sm" c="dimmed" mb="xs">
         {note}
       </Text>
+      {children}
     </Paper>
   )
 }

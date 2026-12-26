@@ -104,12 +104,6 @@ export function toApiParams(query: ListQuery): Record<string, string | number | 
   }
 }
 
-// The filters alone, for the stats: no paging or sort.
-export function toFilterParams(query: ListQuery): Record<string, string | number | undefined> {
-  const { sort: _sort, dir: _dir, page: _page, per_page: _perPage, ...filters } = toApiParams(query)
-  return filters
-}
-
 // Any change except moving between pages starts again at page 1, so a
 // new filter never lands on an empty page 37.
 export function applyChange(query: ListQuery, change: Partial<ListQuery>): ListQuery {

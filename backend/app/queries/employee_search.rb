@@ -33,43 +33,12 @@ class EmployeeSearch
   # Everyone the filters find, in the same order, for the download.
   def everyone = sorted(filtered).includes(:country, current_salary: { job_title: :department })
 
-  # Figures for the people the filters find (paging and sort aside): how
-  # many, on notice, full-time and contractors, joined and left in the
-  # last 12 months, pay by country (each in its own currency) and people
-  # by department. "Left" ignores the status filter, which would hide them.
-  def stats
-    scope = filtered
-    year_ago = today - 1.year
-    {
-      people: scope.count,
-      on_notice: scope.merge(Employee.on_notice(today)).count,
-      by_employment_type: scope.group(:employment_type).count,
-      joined_last_year: scope.where(joined_on: year_ago..today).count,
-      left_last_year: filtered(with_status: false).where(last_working_day: year_ago...today).count,
-      by_country: scope.joins(:country).group("countries.code", "countries.name", "countries.currency")
-                       .pluck(Arel.sql("countries.code, countries.name, countries.currency, COUNT(*), " \
-                                       "ROUND(AVG(current_salaries.annual_salary)), " \
-                                       "ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY current_salaries.annual_salary)::numeric), " \
-                                       "SUM(current_salaries.annual_salary), MIN(current_salaries.annual_salary), " \
-                                       "MAX(current_salaries.annual_salary)"))
-                       .map do |code, name, currency, people, average, median, total, lowest, highest|
-                         { code:, name:, currency:, people:, average_salary: average.to_i, median_salary: median.to_i,
-                           total_salary: SalaryHistory.money(total), lowest_salary: SalaryHistory.money(lowest),
-                           highest_salary: SalaryHistory.money(highest) }
-                       end.sort_by { |row| -row[:people] },
-      by_department: scope.joins("INNER JOIN departments ON departments.id = job_titles.department_id")
-                          .group("departments.id", "departments.name").count
-                          .map { |(id, name), people| { id:, name:, people: } }.sort_by { |row| -row[:people] }
-    }
-  end
-
   private
 
   attr_reader :params, :today
 
-  def filtered(with_status: true)
-    scope = Employee.joins(current_salary: :job_title)
-    scope = by_status(scope) if with_status
+  def filtered
+    scope = by_status(Employee.joins(current_salary: :job_title))
     scope = scope.where(country_id: Country.where(code: list(:country)).select(:id)) if list(:country).any?
     scope = scope.where(job_titles: { department_id: list(:department) }) if list(:department).any?
     scope = scope.where(current_salaries: { job_title_id: list(:job_title) }) if list(:job_title).any?

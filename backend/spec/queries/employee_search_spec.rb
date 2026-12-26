@@ -143,42 +143,4 @@ RSpec.describe EmployeeSearch do
       expect(described_class.new({ per_page: "900" }, today:).call.per_page).to eq(100)
     end
   end
-
-  describe "#stats" do
-    def stats(params = {}) = described_class.new(params, today:).stats
-
-    before do
-      person("Ananya Rao", salary: 1_000_000)
-      person("Kavya Iyer", salary: 2_000_001, title: sales_exec, employment_type: "contractor")
-      person("Rohan Das", salary: 3_000_000, joined: Date.new(2026, 6, 1), last_working_day: Date.new(2027, 1, 31))
-      person("Arjun Sharma", last_working_day: Date.new(2026, 3, 31))
-      person("Mia Clark", country: us, salary: 90_000)
-    end
-
-    it "counts the people the filters find, with pay by country in its own currency" do
-      result = stats
-
-      expect(result.slice(:people, :on_notice, :joined_last_year, :left_last_year))
-        .to eq(people: 4, on_notice: 1, joined_last_year: 1, left_last_year: 1)
-      expect(result[:by_employment_type]).to eq("full_time" => 3, "contractor" => 1)
-      expect(result[:by_country]).to eq([
-        { code: "IN", name: "India", currency: "INR", people: 3, average_salary: 2_000_000,
-          median_salary: 2_000_001, total_salary: 6_000_001, lowest_salary: 1_000_000,
-          highest_salary: 3_000_000 },
-        { code: "US", name: "United States", currency: "USD", people: 1, average_salary: 90_000,
-          median_salary: 90_000, total_salary: 90_000, lowest_salary: 90_000,
-          highest_salary: 90_000 }
-      ])
-      # Numbers, not text, so the screens can format them.
-      expect(result[:by_country].first.values_at(:total_salary, :lowest_salary, :highest_salary)).to all(be_a(Float))
-      expect(result[:by_department]).to eq([ { id: engineering.id, name: "Engineering", people: 3 }, { id: sales.id, name: "Sales", people: 1 } ])
-    end
-
-    it "follows the filters, but still counts who left when only active people are shown" do
-      expect(stats(country: "US")[:people]).to eq(1)
-      expect(stats(department: sales.id.to_s)[:by_department]).to eq([ { id: sales.id, name: "Sales", people: 1 } ])
-      expect(stats(country: "IN")[:left_last_year]).to eq(1)
-      expect(stats(status: "left")[:people]).to eq(1)
-    end
-  end
 end

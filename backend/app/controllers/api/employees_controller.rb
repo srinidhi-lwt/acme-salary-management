@@ -9,11 +9,6 @@ module Api
       }
     end
 
-    # GET /api/employees/stats: figures for everyone the same filters find.
-    def stats
-      render json: EmployeeSearch.new(params).stats
-    end
-
     EXPORT_HEADINGS = [ "Code", "Name", "Email", "Status", "Country", "Department", "Job title", "Employment type", "Joined",
                         "Last working day", "Currency", "Yearly salary" ].freeze
     STATUS_TEXT = { "active" => "Active", "on_notice" => "On notice", "exited" => "Left" }.freeze

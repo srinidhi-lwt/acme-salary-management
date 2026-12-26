@@ -1,0 +1,82 @@
+.chart {
+  position: relative;
+  min-width: 660px;
+}
+
+/* Behind the dots; stretched to the chart's width. */
+.line {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 200px;
+}
+
+.line polygon {
+  fill: var(--mantine-color-grape-0);
+}
+
+.line polyline {
+  fill: none;
+  stroke: var(--mantine-color-grape-8);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.months {
+  position: relative;
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.month {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.plot {
+  position: relative;
+  display: block;
+  height: 200px;
+  border-bottom: 1px solid var(--mantine-color-gray-3);
+  margin-bottom: 6px;
+}
+
+.dot {
+  position: absolute;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mantine-color-grape-8);
+  transform: translate(-50%, -50%);
+}
+
+.month:last-child .dot {
+  width: 13px;
+  height: 13px;
+}
+
+.active {
+  position: absolute;
+  inset-inline: 0;
+  font-weight: 700;
+  transform: translateY(calc(-100% - 8px));
+}
+
+.joined,
+.left {
+  display: block;
+  font-weight: 700;
+}
+
+.joined {
+  color: var(--mantine-color-grape-8);
+}
+
+.left {
+  color: var(--mantine-color-orange-9);
+}
