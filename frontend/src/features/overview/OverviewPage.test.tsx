@@ -78,7 +78,7 @@ describe('OverviewPage', () => {
 
     await screen.findByRole('table', { name: 'Pay by country' })
     expect(rows('Pay by country')).toEqual([
-      'CountryEmployeesAverage payTotal salaries per yearVariable pay 2026RSUs held',
+      'CountryEmployeesAverage payTotal salaries per yearTotal variable pay 2026Total RSUs held',
       'India3,636₹13,98,346₹508 crore₹9.4 crore₹9.6 crore',
       'United States2,056$168,758$347M—$6.21M',
       'Canada648C$119,771C$77.6MC$280KC$1.32M',
