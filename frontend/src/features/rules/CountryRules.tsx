@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Button, Group, Stack, Text } from '@mantine/core'
+import { ActionIcon, Box, Button, Group, Paper, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 
 import type { Country, ExceptionLine, RaiseRulesPage, RuleSet } from '../../api/raiseRules'
@@ -20,6 +20,7 @@ type Props = {
   // What every country has typed; an empty box follows the default.
   typed: CountryDraft
   onType: (typed: CountryDraft) => void
+  // Its own numbers are open to change. Overrides don't need it.
   imported: boolean
   onImport: () => void
   onBackToDefault: () => void
@@ -30,25 +31,39 @@ type Props = {
   flash: string | null
 }
 
-// One country's tab: the default, with what this country changes in it,
+// One country's tab: the default, or what this country changes in it,
 // then its rule overrides. The country is the tab, so nothing here asks
 // for one.
 export function CountryRules(props: Props) {
-  const { country, page, draft, defaults, set, typed, onType, imported, onImport, onBackToDefault, flash } = props
+  return (
+    <>
+      {props.imported ? <OwnNumbers {...props} /> : <UsesDefault {...props} />}
+      <Overrides {...props} />
+    </>
+  )
+}
 
-  if (!imported)
-    return (
-      <Stack align="flex-start" gap="sm" py="md">
+function UsesDefault({ country, draft, onImport }: Props) {
+  return (
+    <Paper withBorder radius="md" p="md" style={{ borderStyle: 'dashed' }}>
+      <Stack align="flex-start" gap="sm">
         <Text fw={700}>{country.name} uses the default</Text>
         {draft && (
           <>
-            <Text c="gray.7">Nothing to do if that’s fine. To change something, import it first.</Text>
-            <Button onClick={onImport}>Import from the default</Button>
+            <Text c="gray.7">
+              To change a raise for the whole country, import it. For some departments only, just add an override below.
+            </Text>
+            <Button variant="default" onClick={onImport}>
+              Import from the default
+            </Button>
           </>
         )}
       </Stack>
-    )
+    </Paper>
+  )
+}
 
+function OwnNumbers({ country, page, draft, defaults, typed, onType, onBackToDefault, flash }: Props) {
   return (
     <>
       <Group
@@ -140,12 +155,12 @@ export function CountryRules(props: Props) {
           )
         })}
       </Stack>
-      <Overrides {...props} lines={set.exceptions} />
     </>
   )
 }
 
-function Overrides({ country, page, draft, set, lines, onOverrides, problems, people, flash }: Props & { lines: ExceptionLine[] }) {
+function Overrides({ country, page, draft, set, imported, onOverrides, problems, people, flash }: Props) {
+  const lines = set.exceptions
   const [editing, setEditing] = useState<number | null>(null)
   // Only this country, so everything below counts within its tab.
   const lists = { ...page, countries: [country] }
@@ -157,7 +172,7 @@ function Overrides({ country, page, draft, set, lines, onOverrides, problems, pe
         Rule overrides
       </Text>
       {lines.length === 0 ? (
-        <Text c="gray.7">None: every department in {country.name} gets the rules above.</Text>
+        <Text c="gray.7">None: every department in {country.name} gets {imported ? 'the numbers above' : 'the default'}.</Text>
       ) : (
         <Stack gap={0} aria-label="Rule overrides">
           {lines.map((line, index) => {

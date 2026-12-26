@@ -125,10 +125,10 @@ function CycleRules({ page }: { page: Page }) {
   const inForce = page.rule_set && perCountry(page.rule_set)
   const [countries, setCountries] = useState<CountryDraft>(() => countryDraft(page.rule_set?.countries ?? []))
   const [exceptions, setExceptions] = useState<ExceptionLine[]>(() => inForce?.exceptions ?? [])
-  // Countries that have their own rules, or were opened with Import. One
-  // that ends up changing nothing isn't saved: it still uses the default.
-  const withRules = (from: RuleSet) => page.countries.map((c) => c.id).filter((id) => changesIn(from, id) > 0)
-  const [imported, setImported] = useState<number[]>(() => (inForce ? withRules(inForce) : []))
+  // Countries with their own numbers, or opened with Import to change them.
+  // One that ends up changing nothing isn't saved: it still uses the default.
+  const withNumbers = (from: RuleSet) => from.countries.map((line) => line.country_id)
+  const [imported, setImported] = useState<number[]>(() => (inForce ? withNumbers(inForce) : []))
   const [tab, setTab] = useState('default')
   // A rule picked in the audit: scrolled to and lit up for a moment.
   const [flash, setFlash] = useState<string | null>(null)
@@ -158,7 +158,7 @@ function CycleRules({ page }: { page: Page }) {
     setDefaults(defaultDraft(from, page.rating_levels))
     setCountries(countryDraft(from.countries))
     setExceptions(perCountry(from).exceptions)
-    setImported(withRules(perCountry(from)))
+    setImported(withNumbers(from))
   }
 
   const apply = useMutation({
@@ -322,7 +322,6 @@ function CycleRules({ page }: { page: Page }) {
                     onBackToDefault={() => {
                       setImported(imported.filter((id) => id !== country.id))
                       setCountries(Object.fromEntries(Object.entries(countries).filter(([key]) => !key.startsWith(`${country.id}-`))))
-                      setExceptions(exceptions.filter((line) => !line.country_ids.includes(country.id)))
                     }}
                     onOverrides={(lines) =>
                       setExceptions(inTabOrder([...exceptions.filter((line) => !line.country_ids.includes(country.id)), ...lines], page.countries))

@@ -63,12 +63,8 @@ const page = (cycle: ReviewCycleSummary, batches: RuleBatch[] = [], previous: Pa
   ],
 })
 
-// Opens a country's tab, importing the default if it only follows it.
-async function openCountry(name: string) {
-  await userEvent.click(await screen.findByRole('tab', { name: new RegExp(`^${name}`) }))
-  const open = screen.queryByRole('button', { name: 'Import from the default' })
-  if (open) await userEvent.click(open)
-}
+const openCountry = async (name: string) =>
+  userEvent.click(await screen.findByRole('tab', { name: new RegExp(`^${name}`) }))
 
 // The rule override form opens with its + button.
 const openOverride = async () => userEvent.click(await screen.findByRole('button', { name: 'Open: Add a rule override' }))
@@ -345,6 +341,24 @@ describe('Appraisal rules page', () => {
     expect(body(fetchMock).countries).toEqual([{ country_id: 3, rating_level_id: 5, raise_percent: 16, promotion_extra_percent: null }])
   })
 
+  it('adds an override for one department straight away, with nothing to import', async () => {
+    const fetchMock = fakeApi({ 15: page(draft, [batch(1, lastYear)]) })
+    renderWithProviders(<RaiseRulesPage />)
+
+    await openCountry('Germany')
+    expect(screen.getByText('None: every department in Germany gets the default.')).toBeInTheDocument()
+    await pickOverride({ ratings: [9], departments: ['Sales'], raise: '18' })
+    await userEvent.click(screen.getByRole('button', { name: '+ Add rule override' }))
+
+    // The rest of the country still uses the default.
+    expect(screen.getByText('Germany uses the default')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Germany € 1 change' })).toBeInTheDocument()
+    await applyAndSave()
+    await waitFor(() => expect(posted(fetchMock)).toHaveLength(1))
+    expect(body(fetchMock).countries).toEqual([])
+    expect(body(fetchMock).exceptions).toHaveLength(1)
+  })
+
   it('follows the default when it changes, except where the country has its own number', async () => {
     const own = { ...lastYear, countries: [{ country_id: 3, rating_level_id: 5, raise_percent: 16, promotion_extra_percent: null }] }
     fakeApi({ 15: page(draft, [batch(1, own)]) })
@@ -358,7 +372,7 @@ describe('Appraisal rules page', () => {
     expect(screen.getByRole('textbox', { name: 'Germany rating 9 raise' })).toHaveValue('16')
   })
 
-  it('takes a country back to the default: its numbers and its overrides, no other country’s', async () => {
+  it('takes a country’s own numbers back to the default, and keeps its overrides', async () => {
     const indiaNine = { ...germanyNine, country_ids: [2] }
     const own = { ...lastYear, countries: [{ country_id: 3, rating_level_id: 5, raise_percent: 16, promotion_extra_percent: null }], exceptions: [germanyNine, indiaNine] }
     fakeApi({ 15: page(draft, [batch(1, own)]) })
@@ -368,7 +382,9 @@ describe('Appraisal rules page', () => {
     expect(screen.getByTestId('pending')).toHaveTextContent('✓ All applied')
     await openCountry('Germany')
     await userEvent.click(screen.getByRole('button', { name: 'Go back to the default' }))
-    expect(screen.getByRole('tab', { name: 'Germany € uses the default' })).toBeInTheDocument()
+    expect(screen.getByText('Germany uses the default')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Germany € 1 change' })).toBeInTheDocument()
+    expect(screen.getByTestId('exception')).toHaveTextContent('Everyone rated 9 in every department gets 12% raise')
     expect(screen.getByRole('tab', { name: 'India ₹ 1 change' })).toBeInTheDocument()
   })
 
