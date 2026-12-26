@@ -21,7 +21,7 @@ module ReferenceData
     "Sales" => [ "Sales Executive", "Account Manager", "Sales Manager", "Sales Head" ],
     "Marketing" => [ "Marketing Executive", "Marketing Manager", "Marketing Head" ],
     "Operations" => [ "Operations Associate", "Operations Manager", "Operations Head" ],
-    "People" => [ "HR Associate", "HR Manager", "HR Head" ],
+    "HR" => [ "HR Associate", "HR Manager", "HR Head" ],
     "Finance" => [ "Accountant", "Finance Manager", "Finance Head" ]
   }.freeze
 

@@ -13,7 +13,7 @@ module SampleData
   COUNTRY_WEIGHTS = { "IN" => 42, "US" => 23, "GB" => 12, "DE" => 10, "CA" => 7, "SG" => 6 }.freeze
   DEPARTMENT_WEIGHTS = {
     "Engineering" => 40, "Sales" => 15, "Operations" => 11, "Product" => 8,
-    "Marketing" => 8, "Finance" => 7, "Design" => 6, "People" => 5
+    "Marketing" => 8, "Finance" => 7, "Design" => 6, "HR" => 5
   }.freeze
   # Most people join at the first levels; few join as directors or heads.
   STARTING_LEVEL_WEIGHTS = { 1 => 60, 2 => 25, 3 => 10, 4 => 4, 5 => 1 }.freeze
@@ -25,7 +25,7 @@ module SampleData
   LEVEL_MULTIPLIER = { 1 => 1.0, 2 => 1.45, 3 => 2.0, 4 => 2.7, 5 => 3.6 }.freeze
   DEPARTMENT_FACTOR = {
     "Engineering" => 1.0, "Product" => 1.05, "Design" => 0.92, "Sales" => 0.85,
-    "Marketing" => 0.85, "Operations" => 0.75, "People" => 0.8, "Finance" => 0.9
+    "Marketing" => 0.85, "Operations" => 0.75, "HR" => 0.8, "Finance" => 0.9
   }.freeze
   ROUND_TO = Hash.new(1_000).merge("IN" => 10_000).freeze
 
@@ -239,7 +239,7 @@ module SampleData
       years = (FIRST_HIRING_YEAR..as_of.year).to_a
       year = weighted(years.each_with_index.to_h { |y, i| [ y, (i + 1)**1.6 ] })
       first_day = Date.new(year, 1, 1)
-      last_day = [ Date.new(year, 12, 31), as_of - 30 ].min
+      last_day = [ Date.new(year, 12, 31), as_of ].min
       first_day + @random.rand(0..[ (last_day - first_day).to_i, 0 ].max)
     end
 
