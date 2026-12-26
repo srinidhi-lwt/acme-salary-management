@@ -95,7 +95,7 @@ function Pay({ overview }: { overview: Overview }) {
             <PayTable
               label="Pay by country"
               minWidth={700}
-              headings={['Country', 'Employees', 'Average pay', 'Salary a year', `Variable pay ${variable_pay_year}`, 'RSUs held']}
+              headings={['Country', 'Employees', 'Average pay', 'Total salaries per year', `Variable pay ${variable_pay_year}`, 'RSUs held']}
               selected={country.code}
               onPick={(code) => show(String(code), 'department')}
               rows={countries.map((c) => ({
@@ -125,7 +125,7 @@ function Pay({ overview }: { overview: Overview }) {
                 <PayTable
                   label="Pay by department"
                   minWidth={420}
-                  headings={['Department', 'Employees', 'Average pay', 'Salary a year']}
+                  headings={['Department', 'Employees', 'Average pay', 'Total salaries per year']}
                   selected={department.id}
                   onPick={(id) => setDepartmentId(Number(id))}
                   rows={data.by_department.map((d) => ({
